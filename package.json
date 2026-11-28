@@ -31,7 +31,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "node -e \"if (!process.env.CI && !process.env.VERCEL && process.env.NODE_ENV !== 'production') try { require('child_process').execSync('npx husky', { stdio: 'inherit' }); } catch {}\""
+    "prepare": "node -e \"if (!process.env.CI && !process.env.VERCEL && !process.env.RENDER && process.env.NODE_ENV !== 'production') try { require('child_process').execSync('npx husky', { stdio: 'inherit' }); } catch {}\""
   },
   "lint-staged": {
     "*.{js,jsx}": [
