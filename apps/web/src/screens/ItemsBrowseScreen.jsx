@@ -266,7 +266,7 @@ export function ItemsBrowseScreen({ onSelectItem, onCreateItem }) {
                 className="bg-white border border-neutral-200 rounded-2xl overflow-hidden hover:shadow-lg transition-all duration-200 cursor-pointer flex flex-col group"
               >
                 {/* Photo Preview */}
-                <div className="relative aspect-4/3 bg-neutral-100 overflow-hidden">
+                <div className="relative aspect-[4/3] w-full bg-neutral-100 overflow-hidden">
                   <img
                     src={cardImg}
                     alt={item.title}

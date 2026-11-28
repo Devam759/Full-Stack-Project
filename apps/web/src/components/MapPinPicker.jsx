@@ -1,20 +1,17 @@
 /**
  * @file apps/web/src/components/MapPinPicker.jsx
- * Interactive Leaflet map pin dropper for proposing handover meeting locations.
+ * Interactive Google Maps pin dropper for proposing handover meeting locations.
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
 import { MapPin, X } from 'lucide-react';
-
-const TILE_URL =
-  import.meta.env.VITE_MAPS_TILE_URL || 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+import { loadGoogleMaps } from '../utils/googleMapsLoader.js';
 
 export function MapPinPicker({ initialCenter = [12.9716, 77.5946], onSelectPin, onCancel }) {
   const mapContainerRef = useRef(null);
-  const mapInstanceRef = useRef(null);
-  const markerRef = useRef(null);
+  const [useEmbedFallback, setUseEmbedFallback] = useState(
+    !import.meta.env.VITE_GOOGLE_MAPS_API_KEY,
+  );
 
   const [selectedCoord, setSelectedCoord] = useState({
     lat: initialCenter[0],
@@ -24,46 +21,57 @@ export function MapPinPicker({ initialCenter = [12.9716, 77.5946], onSelectPin, 
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!mapContainerRef.current) return;
+    let cancelled = false;
+    const listeners = [];
 
-    if (!mapInstanceRef.current) {
-      const map = L.map(mapContainerRef.current, {
-        center: [initialCenter[0], initialCenter[1]],
+    async function initMap() {
+      const maps = await loadGoogleMaps();
+      if (cancelled || !mapContainerRef.current) return;
+
+      if (!maps) {
+        setUseEmbedFallback(true);
+        return;
+      }
+
+      setUseEmbedFallback(false);
+      const startPos = { lat: initialCenter[0], lng: initialCenter[1] };
+      const map = new maps.Map(mapContainerRef.current, {
+        center: startPos,
         zoom: 14,
-        attributionControl: true,
+        mapTypeControl: false,
+        streetViewControl: false,
       });
 
-      L.tileLayer(TILE_URL, {
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        maxZoom: 18,
-      }).addTo(map);
-
-      // Create initial marker
-      const marker = L.marker([initialCenter[0], initialCenter[1]], {
+      const marker = new maps.Marker({
+        position: startPos,
+        map,
         draggable: true,
-      }).addTo(map);
-
-      marker.on('dragend', () => {
-        const pos = marker.getLatLng();
-        setSelectedCoord({ lat: pos.lat, lng: pos.lng });
       });
 
-      markerRef.current = marker;
+      listeners.push(
+        marker.addListener('dragend', () => {
+          const pos = marker.getPosition();
+          if (pos) {
+            setSelectedCoord({ lat: pos.lat(), lng: pos.lng() });
+          }
+        }),
+      );
 
-      // Click to move marker
-      map.on('click', (e) => {
-        marker.setLatLng(e.latlng);
-        setSelectedCoord({ lat: e.latlng.lat, lng: e.latlng.lng });
-      });
-
-      mapInstanceRef.current = map;
+      listeners.push(
+        map.addListener('click', (e) => {
+          if (!e.latLng) return;
+          marker.setPosition(e.latLng);
+          setSelectedCoord({ lat: e.latLng.lat(), lng: e.latLng.lng() });
+        }),
+      );
     }
 
+    initMap();
+
     return () => {
-      if (mapInstanceRef.current) {
-        mapInstanceRef.current.remove();
-        mapInstanceRef.current = null;
+      cancelled = true;
+      for (const listener of listeners) {
+        listener?.remove?.();
       }
     };
   }, [initialCenter]);
@@ -108,13 +116,25 @@ export function MapPinPicker({ initialCenter = [12.9716, 77.5946], onSelectPin, 
 
         <div className="p-4 flex-1 flex flex-col gap-3">
           <p className="text-xs text-slate-600">
-            Click on the map or drag the pin to choose an agreed public meeting location.
+            {useEmbedFallback
+              ? 'Google Maps preview centered on your handover coordinates.'
+              : 'Click on the map or drag the pin to choose an agreed public meeting location.'}
           </p>
 
-          <div
-            ref={mapContainerRef}
-            className="w-full h-64 rounded-xl border border-slate-200 overflow-hidden relative z-0"
-          />
+          {useEmbedFallback ? (
+            <iframe
+              title="Handover meeting location on Google Maps"
+              src={`https://maps.google.com/maps?q=${selectedCoord.lat},${selectedCoord.lng}&z=15&output=embed`}
+              className="w-full h-64 rounded-xl border border-slate-200 overflow-hidden"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+            />
+          ) : (
+            <div
+              ref={mapContainerRef}
+              className="w-full h-64 rounded-xl border border-slate-200 overflow-hidden relative z-0"
+            />
+          )}
 
           <div className="text-[11px] text-slate-500 font-mono bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
             Coordinates: {selectedCoord.lat.toFixed(5)}, {selectedCoord.lng.toFixed(5)}

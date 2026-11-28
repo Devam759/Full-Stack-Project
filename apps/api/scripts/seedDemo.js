@@ -390,36 +390,54 @@ async function seedDemo() {
       createdUsers.push({ doc: user, spec: u });
     }
 
-    // 2. Seed Public Communities
+    // 2. Replace old communities with JKLU, Jaipur neighborhood communities
     const communityDefs = [
       {
-        name: 'Indiranagar Creators & Gear Hub',
-        slug: 'indiranagar-creators-hub',
+        name: 'JKLU Campus (JK Lakshmipat University)',
+        slug: 'jklu-campus-jaipur',
         description:
-          'Neighborhood sharing circle for photography, audio, and weekend gear in Indiranagar.',
-        city: 'Bengaluru',
-        coordinates: [77.6412, 12.9784],
+          'Students, faculty, and staff at JKLU Mahapura sharing electronics, books, lab gear, and daily essentials.',
+        city: 'Jaipur',
+        coordinates: [75.6503, 26.8366],
         owner: createdUsers[0].doc._id,
       },
       {
-        name: 'Koramangala Makers Circle',
-        slug: 'koramangala-makers-circle',
+        name: 'Aasra Apartments',
+        slug: 'aasra-apartments-jaipur',
         description:
-          'Community tools, outdoor adventure equipment, and electronics in Koramangala.',
-        city: 'Bengaluru',
-        coordinates: [77.6245, 12.9352],
+          'Neighborhood sharing circle for residents of Samanvay Aasra Apartments near Mahindra SEZ, Ajmer Road.',
+        city: 'Jaipur',
+        coordinates: [75.648, 26.8375],
         owner: createdUsers[1].doc._id,
       },
       {
-        name: 'Hauz Khas & South Delhi Club',
-        slug: 'hauz-khas-south-delhi-club',
+        name: 'Aashiyana Apartments (Ashiana Umang)',
+        slug: 'aashiyana-apartments-jaipur',
         description:
-          'Trusted peer-to-peer equipment, DIY hardware, and travel gear sharing across South Delhi.',
-        city: 'New Delhi',
-        coordinates: [77.2066, 28.5494],
+          'Community tools, home appliances, sports kits, and event gear for Ashiana Umang residents near Mahapura.',
+        city: 'Jaipur',
+        coordinates: [75.654, 26.8243],
         owner: createdUsers[2].doc._id,
       },
+      {
+        name: 'New Door Apartments (Samanvay The New Door)',
+        slug: 'new-door-apartments-jaipur',
+        description:
+          'Peer-to-peer borrowing and lending for Samanvay The New Door residents on Mahapura Road, Jaipur.',
+        city: 'Jaipur',
+        coordinates: [75.661, 26.842],
+        owner: createdUsers[3].doc._id,
+      },
     ];
+
+    const targetSlugs = communityDefs.map((c) => c.slug);
+    const oldCommunities = await Community.find({ slug: { $nin: targetSlugs } }, { _id: 1 }).lean();
+    if (oldCommunities.length > 0) {
+      const oldIds = oldCommunities.map((c) => c._id);
+      await Membership.deleteMany({ communityId: { $in: oldIds } });
+      await Community.deleteMany({ _id: { $in: oldIds } });
+      console.info(`Deleted ${oldCommunities.length} old communities and their memberships.`);
+    }
 
     const communities = [];
     for (const cDef of communityDefs) {
@@ -460,6 +478,11 @@ async function seedDemo() {
     // 3. Seed 4-5 Product Listings per Account
     let itemsCreated = 0;
     const allCommunityIds = communities.map((c) => c._id);
+
+    await Item.updateMany(
+      { ownerId: { $in: createdUsers.map((u) => u.doc._id) } },
+      { $set: { communityIds: allCommunityIds } },
+    );
 
     for (const { doc: userDoc, spec } of createdUsers) {
       for (const itemSpec of spec.items) {

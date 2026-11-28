@@ -7,7 +7,7 @@ import { CardGridSkeleton } from '../components/Skeleton.jsx';
 
 export function CommunitiesScreen({ onSelectCommunity }) {
   const { user } = useAuth();
-  const [location, setLocation] = useState({ lat: 12.97, lng: 77.59, city: 'Bengaluru' });
+  const [location, setLocation] = useState({ lat: 26.8366, lng: 75.6503, city: 'Jaipur' });
   const [communities, setCommunities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');

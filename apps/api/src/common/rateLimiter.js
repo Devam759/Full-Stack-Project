@@ -1,5 +1,16 @@
 import { ERROR_CODES, formatErrorResponse } from '@borrowloop/shared';
 
+const activeMemoryStores = new Set();
+
+/**
+ * Clears all in-memory rate limit buckets (intended for test isolation).
+ */
+export function clearInMemoryRateLimits() {
+  for (const store of activeMemoryStores) {
+    store.clear();
+  }
+}
+
 /**
  * Creates a rate limiting middleware backed by Redis, with an in-memory fallback.
  *
@@ -18,6 +29,7 @@ export function createRateLimiter({
   keyGenerator = (req) => req.ip || req.connection.remoteAddress || 'unknown',
 } = {}) {
   const memoryStore = new Map();
+  activeMemoryStores.add(memoryStore);
 
   return async function rateLimiter(req, res, next) {
     const limit = typeof maxRequests === 'function' ? maxRequests(req) : maxRequests;

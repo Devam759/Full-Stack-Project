@@ -154,6 +154,38 @@ export async function getNearbyCommunities({ lat, lng, radius = 10000, userId })
 }
 
 /**
+ * Fetches all active communities where the user is an active member.
+ */
+export async function getMyCommunities(userId) {
+  const memberships = await Membership.find({ userId, status: 'active' }).lean();
+  if (memberships.length === 0) return [];
+
+  const membershipByCommId = new Map(memberships.map((m) => [m.communityId.toString(), m]));
+  const communities = await Community.find({
+    _id: { $in: memberships.map((m) => m.communityId) },
+    status: 'active',
+  })
+    .sort({ name: 1 })
+    .lean();
+
+  return communities.map((comm) => {
+    const m = membershipByCommId.get(comm._id.toString());
+    return {
+      _id: comm._id,
+      id: comm._id,
+      name: comm.name,
+      slug: comm.slug,
+      city: comm.city,
+      type: comm.type,
+      description: comm.description,
+      memberCount: comm.memberCount,
+      membershipStatus: m?.status || 'active',
+      userRole: m?.role || null,
+    };
+  });
+}
+
+/**
  * Searches communities by text with cursor-based pagination.
  */
 export async function searchCommunities({ q, city, cursor, limit = 20, userId }) {

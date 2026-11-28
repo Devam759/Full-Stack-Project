@@ -1,58 +1,72 @@
-import React, { useEffect, useRef } from 'react';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import React, { useEffect, useRef, useState } from 'react';
+import { loadGoogleMaps } from '../utils/googleMapsLoader.js';
 
-const TILE_URL =
-  import.meta.env.VITE_MAPS_TILE_URL || 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-
-export function MapArea({ center = [12.97, 77.59], radiusMeters = 800, className = 'h-48' }) {
+export function MapArea({ center = [77.59, 12.97], radiusMeters = 800, className = 'h-48' }) {
   const mapContainerRef = useRef(null);
-  const mapInstanceRef = useRef(null);
+  const [useEmbedFallback, setUseEmbedFallback] = useState(
+    !import.meta.env.VITE_GOOGLE_MAPS_API_KEY,
+  );
+
+  // center is GeoJSON [lng, lat]
+  const lat = Number(center[1]);
+  const lng = Number(center[0]);
 
   useEffect(() => {
-    if (!mapContainerRef.current) return;
+    let cancelled = false;
 
-    if (!mapInstanceRef.current) {
-      const map = L.map(mapContainerRef.current, {
-        center: [center[1], center[0]], // Leaflet uses [lat, lng]
+    async function initMap() {
+      const maps = await loadGoogleMaps();
+      if (cancelled || !mapContainerRef.current) return;
+
+      if (!maps) {
+        setUseEmbedFallback(true);
+        return;
+      }
+
+      setUseEmbedFallback(false);
+      const position = { lat, lng };
+      const map = new maps.Map(mapContainerRef.current, {
+        center: position,
         zoom: 14,
-        zoomControl: false,
-        attributionControl: true,
+        disableDefaultUI: true,
+        gestureHandling: 'cooperative',
       });
 
-      L.tileLayer(TILE_URL, {
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors',
-        maxZoom: 18,
-      }).addTo(map);
-
       // Draw an approximate privacy circle rather than an exact pinpoint
-      L.circle([center[1], center[0]], {
+      new maps.Circle({
+        map,
+        center: position,
         radius: radiusMeters,
-        color: '#0d9488',
+        strokeColor: '#0d9488',
+        strokeOpacity: 0.9,
+        strokeWeight: 1.5,
         fillColor: '#0d9488',
         fillOpacity: 0.15,
-        weight: 1.5,
-      }).addTo(map);
-
-      mapInstanceRef.current = map;
-    } else {
-      mapInstanceRef.current.setView([center[1], center[0]], 14);
+      });
     }
 
+    initMap();
+
     return () => {
-      if (mapInstanceRef.current) {
-        mapInstanceRef.current.remove();
-        mapInstanceRef.current = null;
-      }
+      cancelled = true;
     };
-  }, [center, radiusMeters]);
+  }, [lat, lng, radiusMeters]);
 
   return (
     <div
       className={`w-full rounded-brand overflow-hidden relative border border-slate-200 ${className}`}
     >
-      <div ref={mapContainerRef} className="w-full h-full z-0" />
+      {useEmbedFallback ? (
+        <iframe
+          title="Approximate area on Google Maps"
+          src={`https://maps.google.com/maps?q=${lat},${lng}&z=14&output=embed`}
+          className="w-full h-full border-0"
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+        />
+      ) : (
+        <div ref={mapContainerRef} className="w-full h-full z-0" />
+      )}
       <div className="absolute top-2 left-2 z-10 bg-white/90 backdrop-blur-xs px-2 py-0.5 rounded text-[10px] font-medium text-slate-700 shadow-xs border border-slate-200">
         Approximate Area
       </div>

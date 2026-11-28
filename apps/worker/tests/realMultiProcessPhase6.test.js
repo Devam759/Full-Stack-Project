@@ -32,7 +32,7 @@ describe('Item 1: Real-Process Multi-Instance Tests (Worker & API)', () => {
     } catch {
       redisAvailable = false;
       console.warn(
-        'NOTICE: Redis on 127.0.0.1:6379 is unavailable (Docker container down). Marking dependent tests UNVERIFIED.',
+        'NOTICE: Redis on 127.0.0.1:6379 is unavailable. Marking dependent tests UNVERIFIED.',
       );
     }
   }, 30000);

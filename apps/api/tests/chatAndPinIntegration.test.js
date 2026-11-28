@@ -13,6 +13,7 @@ import {
   Conversation,
 } from '@borrowloop/server-core';
 import { signAccessToken } from '../src/common/jwt.js';
+import { clearInMemoryRateLimits } from '../src/common/rateLimiter.js';
 
 describe('Chat and Map Pin Integration (Phase 6)', () => {
   let app;
@@ -119,6 +120,7 @@ describe('Chat and Map Pin Integration (Phase 6)', () => {
   });
 
   beforeEach(async () => {
+    clearInMemoryRateLimits();
     if (redisClient && redisClient.status === 'ready') {
       const keys = await redisClient.keys('rl:chat:*');
       if (keys.length > 0) {
@@ -372,6 +374,7 @@ describe('Chat and Map Pin Integration (Phase 6)', () => {
 
     it('runs send racing with cancel 20 times without inconsistency', async () => {
       for (let i = 0; i < 20; i++) {
+        clearInMemoryRateLimits();
         if (redisClient && redisClient.status === 'ready') {
           await redisClient.del(`rl:chat:msg:${borrower._id}`);
         }

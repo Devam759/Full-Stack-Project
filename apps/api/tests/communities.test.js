@@ -496,4 +496,37 @@ describe('Communities and Location (Phase 2)', () => {
       expect(finalComm.memberCount).toBe(101);
     }, 90000);
   });
+
+  describe('GET /v1/communities/mine', () => {
+    it('returns active joined communities across any city and requires auth', async () => {
+      const unauthRes = await request(app).get('/v1/communities/mine');
+      expect(unauthRes.status).toBe(401);
+
+      const jaipurRes = await request(app)
+        .post('/v1/communities')
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({
+          name: 'Jaipur Makers',
+          type: 'public',
+          city: 'Jaipur',
+          location: { type: 'Point', coordinates: [75.7873, 26.9124] },
+        });
+      expect(jaipurRes.status).toBe(201);
+      const jaipurId = jaipurRes.body.community._id;
+
+      await request(app)
+        .post(`/v1/communities/${jaipurId}/join`)
+        .set('Authorization', `Bearer ${memberToken}`);
+
+      const mineRes = await request(app)
+        .get('/v1/communities/mine')
+        .set('Authorization', `Bearer ${memberToken}`);
+
+      expect(mineRes.status).toBe(200);
+      expect(mineRes.body.communities).toHaveLength(1);
+      expect(mineRes.body.communities[0]._id).toBe(jaipurId);
+      expect(mineRes.body.communities[0].city).toBe('Jaipur');
+      expect(mineRes.body.communities[0].membershipStatus).toBe('active');
+    });
+  });
 });

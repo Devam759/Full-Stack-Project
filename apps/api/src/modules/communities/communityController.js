@@ -16,6 +16,15 @@ export async function getNearby(req, res, next) {
   }
 }
 
+export async function getMine(req, res, next) {
+  try {
+    const communities = await communityService.getMyCommunities(req.user._id);
+    res.status(200).json({ communities });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function search(req, res, next) {
   try {
     const { q, city, cursor, limit } = req.query;

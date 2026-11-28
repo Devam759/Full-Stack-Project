@@ -164,7 +164,7 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking }) {
         <div className="lg:col-span-7 space-y-6">
           {/* Photo Carousel & Gallery */}
           <div className="space-y-3">
-            <div className="relative aspect-4/3 bg-neutral-100 rounded-3xl overflow-hidden border border-neutral-200 shadow-xs">
+            <div className="relative aspect-[4/3] w-full bg-neutral-100 rounded-3xl overflow-hidden border border-neutral-200 shadow-xs">
               {photos.length > 0 ? (
                 <img
                   src={photos[activePhotoIdx]}

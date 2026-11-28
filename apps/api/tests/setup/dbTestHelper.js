@@ -3,7 +3,7 @@ import { MongoMemoryReplSet } from 'mongodb-memory-server';
 
 let replSet = null;
 
-export const DEFAULT_DOCKER_MONGODB_URI =
+export const DEFAULT_LOCAL_MONGODB_URI =
   'mongodb://127.0.0.1:27018/borrowloop_test?replicaSet=rs0&directConnection=true';
 
 /**

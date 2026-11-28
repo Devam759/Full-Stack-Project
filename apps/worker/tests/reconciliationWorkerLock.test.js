@@ -40,7 +40,7 @@ describe('Suite 8: Worker Distributed Lock & Real Redis BullMQ Registration', ()
       }
     } catch (err) {
       throw new Error(
-        `[CRITICAL: REDIS UNAVAILABLE] Real Redis is required for worker distributed lock testing but could not connect at ${redisUrl}. Error: ${err.message}. Start Redis via 'docker compose up -d redis'.`,
+        `[CRITICAL: REDIS UNAVAILABLE] Real Redis is required for worker distributed lock testing but could not connect at ${redisUrl}. Error: ${err.message}.`,
       );
     }
 

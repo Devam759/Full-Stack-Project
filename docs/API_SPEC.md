@@ -51,6 +51,7 @@ Base URL: `https://api.<domain>/v1`. JSON only. Authentication uses `Authorizati
 
 ## Communities
 
+- `GET /communities/mine` (authenticated, returns all active joined communities)
 - `GET /communities/nearby?lat&lng&radius`
 - `GET /communities/:id`
 - `POST /communities`

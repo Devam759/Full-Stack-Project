@@ -55,7 +55,7 @@ describe('Item 3: Worker Real Process Startup, Scheduled Execution & Package Iso
     expect(stdout + stderr).toMatch(/failed to connect to MongoDB/i);
   }, 20000);
 
-  it('2. real worker process runs reconciliation and booking expiry jobs on schedule against Docker Mongo & Redis', async () => {
+  it('2. real worker process runs reconciliation and booking expiry jobs on schedule against local MongoDB & Redis', async () => {
     await clearTestDB();
 
     // Spawn the actual worker process with 1000ms schedules for testing

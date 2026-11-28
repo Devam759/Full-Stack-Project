@@ -68,6 +68,8 @@ communityRouter.get(
   communityController.search,
 );
 
+communityRouter.get('/mine', authenticate(), communityController.getMine);
+
 // Detail route
 communityRouter.get('/:id', optionalAuth, communityController.getDetail);
 

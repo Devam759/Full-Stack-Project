@@ -61,8 +61,7 @@ export function CreateItemScreen({ onBack, onSuccess }) {
   useEffect(() => {
     async function loadCommunities() {
       try {
-        const data = await apiRequest('/communities/nearby?city=Bengaluru');
-        // Filter to communities where user is a member
+        const data = await apiRequest('/communities/mine');
         const joined = (data.communities || []).filter((c) => c.membershipStatus === 'active');
         setAvailableCommunities(joined);
         if (joined.length > 0) {

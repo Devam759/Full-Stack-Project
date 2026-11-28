@@ -262,7 +262,7 @@ export function OnboardingScreen({ onNavigate }) {
 
           {/* Right Column: Hero Visual Artwork */}
           <div className="lg:col-span-6 relative">
-            <div className="relative rounded-3xl overflow-hidden shadow-xl aspect-4/3 border border-neutral-200 bg-neutral-100">
+            <div className="relative rounded-3xl overflow-hidden shadow-xl aspect-[4/3] border border-neutral-200 bg-neutral-100">
               <img
                 src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1200&q=80"
                 alt="Community members collaborating and sharing equipment"

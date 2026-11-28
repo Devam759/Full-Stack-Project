@@ -47,7 +47,7 @@ describe('Stage 1.1: Worker MongoDB Connection & Scheduled Reconciliation Execut
     await teardownTestDB();
   });
 
-  it('starts the real worker process against Docker Mongo & Redis, executes scheduled job, and writes ReconciliationRun', async () => {
+  it('starts the real worker process against local MongoDB & Redis, executes scheduled job, and writes ReconciliationRun', async () => {
     // 1. Seed data that needs reconciliation
     const user = await User.create({
       name: 'Recon Test User',
