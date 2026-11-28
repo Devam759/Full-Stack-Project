@@ -42,7 +42,7 @@ export default async function handler(req, res) {
 
   res.statusCode = upstream.status;
   upstream.headers.forEach((value, key) => {
-    if (!['content-encoding', 'transfer-encoding'].includes(key.toLowerCase())) {
+    if (!['content-encoding', 'content-length', 'transfer-encoding'].includes(key.toLowerCase())) {
       res.setHeader(key, value);
     }
   });
