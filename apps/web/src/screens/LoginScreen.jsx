@@ -78,7 +78,7 @@ export function LoginScreen({ onNavigate }) {
 
         {clerkEnabled && authMode === 'clerk' ? (
           <div className="flex justify-center">
-            <SignIn routing="virtual" signUpUrl="/signup" />
+            <SignIn routing="hash" signUpUrl="/signup" fallbackRedirectUrl="/" />
           </div>
         ) : (
           <form

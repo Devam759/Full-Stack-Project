@@ -12,8 +12,9 @@ export function SignUpScreen({ onNavigate }) {
         {clerkEnabled ? (
           <div className="flex justify-center">
             <SignUp
-              routing="virtual"
+              routing="hash"
               signInUrl="/login"
+              fallbackRedirectUrl="/"
               appearance={{
                 elements: {
                   formFieldRow__name: 'hidden',

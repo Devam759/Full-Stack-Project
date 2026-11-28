@@ -25,7 +25,14 @@ const clerkProxyUrl =
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     {clerkPublishableKey ? (
-      <ClerkProvider publishableKey={clerkPublishableKey} proxyUrl={clerkProxyUrl}>
+      <ClerkProvider
+        publishableKey={clerkPublishableKey}
+        proxyUrl={clerkProxyUrl}
+        signInUrl="/login"
+        signUpUrl="/signup"
+        signInFallbackRedirectUrl="/"
+        signUpFallbackRedirectUrl="/"
+      >
         <App />
       </ClerkProvider>
     ) : (
