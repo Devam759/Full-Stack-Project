@@ -133,6 +133,23 @@ export function OnboardingScreen({ onNavigate }) {
 
   return (
     <div ref={rootRef} className="w-full bg-white text-slate-900 font-sans">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'FAQPage',
+            mainEntity: faqs.map((faq) => ({
+              '@type': 'Question',
+              name: faq.q,
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: faq.a,
+              },
+            })),
+          }),
+        }}
+      />
       {/* DEMO MONEY BANNER (Pinned at top of home page) */}
       <section className="sticky top-[60px] z-30 bg-amber-500 text-black py-2.5 px-4 font-medium text-xs border-b border-amber-600/20">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">

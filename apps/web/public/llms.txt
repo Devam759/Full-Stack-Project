@@ -1,0 +1,27 @@
+# BorrowLoop
+
+> Hyper-local peer-to-peer equipment and everyday item rental platform for trusted neighborhood and campus communities.
+
+BorrowLoop lets members borrow tools, cameras, electronics, camping gear, and musical instruments from nearby community members instead of buying items used only a few times a year.
+
+## Key Facts
+
+- **Type**: Community-based peer-to-peer item rental marketplace
+- **Escrow & Payments**: Built-in **Demo Money** wallet (non-real demo currency for risk-free testing). Deposits and rental fees are held in escrow when a lender accepts a request and released after verified return.
+- **Handover Verification**: 4-digit PIN and QR code verification at both pickup and return, plus timestamped condition photos.
+- **Privacy**: Exact user coordinates are never shared with other users; distances are displayed as approximate bands.
+- **Trust & Disputes**: Trust scores, blind post-rental reviews, and a Care Team dispute resolution workflow.
+
+## Public Pages
+
+- [Home](https://full-stack-project-six-opal.vercel.app/): Overview, how BorrowLoop works, and FAQs
+- [Explore Communities](https://full-stack-project-six-opal.vercel.app/communities): Browse local neighborhood and campus sharing hubs
+- [Browse Items](https://full-stack-project-six-opal.vercel.app/items): Search available tools, cameras, electronics, and gear
+
+## Frequently Asked Questions
+
+- **How does the security deposit work?** When you book an item, the required deposit is held by BorrowLoop and protected until you return the item and complete the handover check.
+- **How do pickup and return QR codes protect me?** Both parties scan a QR code (or verify a 4-digit PIN) in person to confirm handover, record condition photos, and start or end the rental timer.
+- **What is Demo Money?** Every account starts with free Demo Money to test bookings, security deposits, and payouts without using real cash.
+- **Can I earn rent by lending my own idle equipment?** Yes. Join a community, list your item with photos, daily rent, and deposit, and earn 90% of the daily rental rate on completed bookings.
+- **What happens if an item is returned damaged or late?** Standard late fees are covered from the held deposit, and either party can pause the deposit and submit photo evidence to the Care Team.

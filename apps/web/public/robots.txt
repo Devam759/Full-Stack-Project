@@ -6,6 +6,7 @@ Allow: /communities
 Allow: /items
 Allow: /login
 Allow: /signup
+Allow: /llms.txt
 
 # Disallow private user authenticated, monetary, and sensitive routes
 Disallow: /wallet
@@ -22,6 +23,57 @@ Disallow: /forgot-password
 Disallow: /verify-email
 Disallow: /api/
 Disallow: /__clerk/
+
+# AI Search & Answer Engine Crawlers (public pages & llms.txt only)
+User-agent: GPTBot
+Allow: /
+Allow: /communities
+Allow: /items
+Allow: /llms.txt
+Disallow: /wallet
+Disallow: /bookings
+Disallow: /profile
+Disallow: /api/
+
+User-agent: OAI-SearchBot
+Allow: /
+Allow: /communities
+Allow: /items
+Allow: /llms.txt
+Disallow: /wallet
+Disallow: /bookings
+Disallow: /profile
+Disallow: /api/
+
+User-agent: PerplexityBot
+Allow: /
+Allow: /communities
+Allow: /items
+Allow: /llms.txt
+Disallow: /wallet
+Disallow: /bookings
+Disallow: /profile
+Disallow: /api/
+
+User-agent: ClaudeBot
+Allow: /
+Allow: /communities
+Allow: /items
+Allow: /llms.txt
+Disallow: /wallet
+Disallow: /bookings
+Disallow: /profile
+Disallow: /api/
+
+User-agent: Google-Extended
+Allow: /
+Allow: /communities
+Allow: /items
+Allow: /llms.txt
+Disallow: /wallet
+Disallow: /bookings
+Disallow: /profile
+Disallow: /api/
 
 # Canonical Sitemap
 Sitemap: https://full-stack-project-six-opal.vercel.app/sitemap.xml
