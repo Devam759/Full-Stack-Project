@@ -308,7 +308,7 @@ export function CommunityDetailScreen({ communityId, onBack }) {
               {community.inviteCode}
             </div>
             <p className="text-[11px] text-neutral-500">
-              Share this invite code with neighbors or campus peers to let them join instantly
+              Share this invite code with neighbors or team members to let them join instantly
               without admin approval.
             </p>
           </div>
@@ -427,13 +427,13 @@ export function CommunityDetailScreen({ communityId, onBack }) {
                       <div className="font-semibold text-slate-900 flex items-center gap-1.5">
                         <span>{m.name}</span>
                         {m.role === 'owner' && (
-                          <span className="text-[10px] px-1 py-0.2 rounded bg-teal-100 text-teal-800">
+                          <span className="text-[10px] px-1 py-0.2 rounded bg-black text-white font-bold">
                             Owner
                           </span>
                         )}
                       </div>
                       <div className="text-[10px] text-text-muted flex items-center gap-1">
-                        <ShieldCheck className="w-3 h-3 text-teal-600" />
+                        <ShieldCheck className="w-3 h-3 text-black" />
                         <span>Trust: {m.trustScore}</span>
                       </div>
                     </div>

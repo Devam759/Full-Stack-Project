@@ -1,7 +1,7 @@
 /**
  * @file apps/api/src/docs/openapiSpec.js
  * OpenAPI 3.0 Specification for BorrowLoop REST API.
- * Fulfills Part C (Interactive API documentation) for CS1237 Semester Project.
+ * Interactive API documentation for BorrowLoop Enterprise Platform.
  */
 
 export const openapiSpec = {
@@ -10,11 +10,10 @@ export const openapiSpec = {
     title: 'BorrowLoop REST API',
     version: '1.0.0',
     description:
-      'Interactive OpenAPI specification for BorrowLoop — a community peer-to-peer rental and borrowing platform with double-entry financial ledger, escrow deposits, QR handovers, dispute resolution, and real-time Socket.IO communication.\n\n' +
-      '**CS1237 Full Stack Application Development - Semester Project**\n\n' +
+      'Interactive OpenAPI specification for BorrowLoop | Enterprise community peer-to-peer rental and borrowing platform with double-entry financial ledger, escrow deposits, QR handovers, dispute resolution, and real-time event updates.\n\n' +
       '### Key Conventions:\n' +
       '- **Money**: All monetary values are strictly integers in **paise** (₹1 = 100 paise). Floating point values are never accepted.\n' +
-      '- **Transactions**: All mutating booking and wallet operations require a valid `Idempotency-Key` header (8–128 characters).\n' +
+      '- **Transactions**: All mutating booking and wallet operations require a valid `Idempotency-Key` header (8-128 characters).\n' +
       '- **Errors**: RFC 9457 compliant error objects with machine-readable error codes.\n' +
       '- **Auth**: Bearer JWT tokens in the `Authorization` header (`Bearer <accessToken>`).',
     contact: {
@@ -235,7 +234,7 @@ export const openapiSpec = {
     { name: 'Disputes', description: 'Filing disputes and customer care resolution workflows' },
     {
       name: 'Admin Analytics',
-      description: 'Executive platform metrics powered by MongoDB $facet aggregation',
+      description: 'Executive platform metrics powered by real-time analytics aggregation',
     },
   ],
   paths: {
@@ -756,7 +755,7 @@ export const openapiSpec = {
     '/admin/analytics/overview': {
       get: {
         tags: ['Admin Analytics'],
-        summary: 'Executive dashboard analytics (MongoDB $facet aggregation + 60s Redis cache)',
+        summary: 'Executive dashboard analytics (multi-dimensional real-time metric pipeline)',
         security: [{ bearerAuth: [] }],
         responses: {
           200: {

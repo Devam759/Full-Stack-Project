@@ -284,7 +284,7 @@ export function AdminOverview({ token }) {
             </ResponsiveContainer>
           </div>
           <div className="text-[11px] text-slate-400 text-center">
-            MongoDB $facet aggregation across all booking state machine records
+            Real-time status breakdown across all booking lifecycle records
           </div>
         </div>
       </div>

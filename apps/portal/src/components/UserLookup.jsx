@@ -56,7 +56,7 @@ export function UserLookup({ token }) {
             required
             value={userIdInput}
             onChange={(e) => setUserIdInput(e.target.value)}
-            placeholder="Enter MongoDB User ID (e.g. 6af9...)"
+            placeholder="Enter User ID (e.g. 6af9...)"
             className="w-full text-xs pl-9 pr-3 py-2 border border-slate-300 rounded outline-none focus:border-teal-600 font-mono"
           />
         </div>

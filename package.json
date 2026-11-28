@@ -20,6 +20,8 @@
     "server": "npm run dev:api",
     "docs:pdf": "node scripts/generate-presentation-pdf.js",
     "dev": "concurrently -n \"api,worker,web,portal\" -c \"blue,cyan,green,magenta\" \"npm:dev:api\" \"npm:dev:worker\" \"npm:dev:web\" \"npm:dev:portal\"",
+    "start": "node apps/api/src/server.js",
+    "start:all": "concurrently -n \"api,worker\" -c \"blue,cyan\" \"node apps/api/src/server.js\" \"node apps/worker/src/index.js\"",
     "create-admin": "node apps/api/scripts/createAdmin.js",
     "build": "npm run build --workspaces --if-present",
     "test": "vitest run",
@@ -29,7 +31,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "husky"
+    "prepare": "node -e \"if (!process.env.CI && !process.env.VERCEL && process.env.NODE_ENV !== 'production') try { require('child_process').execSync('npx husky', { stdio: 'inherit' }); } catch {}\""
   },
   "lint-staged": {
     "*.{js,jsx}": [

@@ -137,7 +137,7 @@ describe('Suite 11: Booking Extensions (Request, Approval, Rejection, Max Limit 
       bookingId: new Booking()._id,
     });
 
-    // Attempt to extend Booking 1 to Dec 6 (covers Dec 4, 5, 6 — but Dec 5 is taken!)
+    // Attempt to extend Booking 1 to Dec 6 (covers Dec 4, 5, 6, but Dec 5 is taken!)
     const conflictExtRes = await request(app)
       .post(`/v1/bookings/${booking1Id}/extensions`)
       .set('Authorization', `Bearer ${fixtures.borrowerToken}`)

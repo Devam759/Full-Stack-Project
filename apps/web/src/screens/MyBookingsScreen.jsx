@@ -121,7 +121,7 @@ export function MyBookingsScreen({ onSelectBooking, onNavigate }) {
           </h3>
           <p className="text-xs text-neutral-500 max-w-sm mx-auto mb-5 leading-relaxed">
             {activeTab === 'borrower'
-              ? 'Browse catalog items in your campus or neighborhood to borrow tools, cameras, and gear.'
+              ? 'Browse catalog items in your local area or neighborhood to borrow tools, cameras, and gear.'
               : 'List items you own to start earning demo rental returns.'}
           </p>
           {activeTab === 'borrower' ? (

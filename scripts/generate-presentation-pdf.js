@@ -17,7 +17,7 @@ const htmlContent = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>BorrowLoop — Engineering Presentation & Defense</title>
+  <title>BorrowLoop | Engineering Presentation & Defense</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
 

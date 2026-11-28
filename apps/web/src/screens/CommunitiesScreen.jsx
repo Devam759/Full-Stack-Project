@@ -84,7 +84,7 @@ export function CommunitiesScreen({ onSelectCommunity }) {
             Communities
           </h1>
           <p className="text-sm text-neutral-500 mt-1">
-            Discover verified campus circles and neighborhood sharing hubs near you.
+            Discover verified local circles and neighborhood sharing hubs near you.
           </p>
         </div>
 
@@ -107,7 +107,7 @@ export function CommunitiesScreen({ onSelectCommunity }) {
             <Search className="w-4 h-4 text-neutral-400 absolute left-4 top-3.5" />
             <input
               type="text"
-              placeholder="Search city, campus, or neighborhood..."
+              placeholder="Search city, district, or neighborhood..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full text-sm pl-11 pr-4 py-3 bg-white border border-neutral-200 focus:border-black rounded-xl outline-none transition"
@@ -174,8 +174,8 @@ export function CommunitiesScreen({ onSelectCommunity }) {
             <div>
               <h2 className="text-lg font-bold text-black">No communities nearby yet</h2>
               <p className="text-sm text-neutral-500 mt-1 max-w-md mx-auto">
-                Be the first to start a borrowing loop in {location.city}! Invite your hostel mates,
-                campus peers, or neighbors.
+                Be the first to start a borrowing loop in {location.city}! Invite your colleagues,
+                peers, or neighbors.
               </p>
             </div>
             {user ? (

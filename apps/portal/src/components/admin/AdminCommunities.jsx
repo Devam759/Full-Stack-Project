@@ -176,7 +176,7 @@ export function AdminCommunities({ token }) {
                     <div className="text-slate-500 font-mono text-[11px]">/{c.slug}</div>
                   </td>
                   <td className="p-3 uppercase text-slate-700 font-medium text-[11px]">{c.type}</td>
-                  <td className="p-3 text-slate-700">{c.city || '—'}</td>
+                  <td className="p-3 text-slate-700">{c.city || '-'}</td>
                   <td className="p-3">
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${

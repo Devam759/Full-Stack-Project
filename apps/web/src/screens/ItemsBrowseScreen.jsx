@@ -303,7 +303,7 @@ export function ItemsBrowseScreen({ onSelectItem, onCreateItem }) {
                 {/* Card Content */}
                 <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
                   <div>
-                    <h2 className="font-bold text-neutral-900 text-sm line-clamp-1 group-hover:text-teal-700 transition">
+                    <h2 className="font-bold text-neutral-900 text-sm line-clamp-1 group-hover:text-neutral-600 transition">
                       {item.title}
                     </h2>
                     <p className="text-xs text-neutral-500 line-clamp-2 mt-1 leading-relaxed">

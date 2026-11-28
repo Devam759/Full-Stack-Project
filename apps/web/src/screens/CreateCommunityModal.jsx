@@ -84,7 +84,7 @@ export function CreateCommunityModal({
               maxLength={60}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Green Glen Layout, IIT Delhi Campus"
+              placeholder="e.g. Green Glen Layout, Indiranagar Hub"
               className="w-full text-sm px-4 py-3 bg-neutral-100 hover:bg-neutral-100/80 focus:bg-white border border-transparent focus:border-black rounded-xl outline-none transition"
             />
           </div>
@@ -112,7 +112,7 @@ export function CreateCommunityModal({
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Tell members about this neighborhood, hostel, or campus group..."
+              placeholder="Tell members about this neighborhood, community, or professional group..."
               className="w-full text-sm px-4 py-3 bg-neutral-100 hover:bg-neutral-100/80 focus:bg-white border border-transparent focus:border-black rounded-xl outline-none resize-none transition"
             />
           </div>

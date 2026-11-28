@@ -24,7 +24,7 @@ const swaggerOptions = {
     .swagger-ui .btn.authorize { background-color: #0d9488; border-color: #0d9488; color: #ffffff; }
     .swagger-ui .btn.authorize svg { fill: #ffffff; }
   `,
-  customSiteTitle: 'BorrowLoop API Documentation | CS1237 MERN Project',
+  customSiteTitle: 'BorrowLoop API Documentation | Enterprise Developer Portal',
 };
 
 // Mount Swagger UI

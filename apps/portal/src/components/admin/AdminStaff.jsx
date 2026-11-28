@@ -318,9 +318,7 @@ export function AdminStaff({ token }) {
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Target User MongoDB ID
-                  </label>
+                  <label className="block font-semibold text-slate-700 mb-1">Target User ID</label>
                   <input
                     type="text"
                     required

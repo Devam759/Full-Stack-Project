@@ -170,26 +170,26 @@ function MainAppShell() {
     if (typeof document === 'undefined') return;
 
     const titles = {
-      onboarding: 'BorrowLoop — Peer-to-Peer Community Rental & Sharing Marketplace',
-      communities: 'Explore Communities & Local Hubs — BorrowLoop',
-      'community-detail': 'Community Items & Members — BorrowLoop',
-      items: 'Browse Available Items & Equipment — BorrowLoop',
-      'item-detail': 'Item Details & Availability — BorrowLoop',
-      'create-item': 'List an Item for Rent — BorrowLoop',
-      'booking-request': 'Reserve Item & Escrow Hold — BorrowLoop',
-      'my-bookings': 'My Rentals & Lending Activity — BorrowLoop',
-      'booking-detail': 'Rental Booking Details — BorrowLoop',
-      wallet: 'Demo Money Wallet & Payouts — BorrowLoop',
-      profile: 'Member Profile & Trust Score — BorrowLoop',
-      notifications: 'Notifications & Alerts — BorrowLoop',
+      onboarding: 'BorrowLoop | Peer-to-Peer Community Rental & Sharing Marketplace',
+      communities: 'Explore Communities & Local Hubs | BorrowLoop',
+      'community-detail': 'Community Items & Members | BorrowLoop',
+      items: 'Browse Available Items & Equipment | BorrowLoop',
+      'item-detail': 'Item Details & Availability | BorrowLoop',
+      'create-item': 'List an Item for Rent | BorrowLoop',
+      'booking-request': 'Reserve Item & Escrow Hold | BorrowLoop',
+      'my-bookings': 'My Rentals & Lending Activity | BorrowLoop',
+      'booking-detail': 'Rental Booking Details | BorrowLoop',
+      wallet: 'Demo Money Wallet & Payouts | BorrowLoop',
+      profile: 'Member Profile & Trust Score | BorrowLoop',
+      notifications: 'Notifications & Alerts | BorrowLoop',
       login: 'Log In to BorrowLoop',
       signup: 'Join BorrowLoop Community',
-      'forgot-password': 'Reset Your Password — BorrowLoop',
-      'reset-password': 'Create New Password — BorrowLoop',
-      'dispute-detail': 'Dispute Resolution Case — BorrowLoop',
+      'forgot-password': 'Reset Your Password | BorrowLoop',
+      'reset-password': 'Create New Password | BorrowLoop',
+      'dispute-detail': 'Dispute Resolution Case | BorrowLoop',
     };
 
-    document.title = titles[currentScreen] || 'BorrowLoop — Community Sharing Marketplace';
+    document.title = titles[currentScreen] || 'BorrowLoop | Community Sharing Marketplace';
 
     // Protect private user screens from web crawler indexing
     const privateScreens = new Set([
@@ -309,7 +309,7 @@ function MainAppShell() {
                 onClick={() => navigateTo('wallet')}
                 className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-white rounded-full text-xs font-bold transition border border-neutral-700"
               >
-                <Wallet className="w-3.5 h-3.5 text-teal-400" />
+                <Wallet className="w-3.5 h-3.5 text-white" />
                 <span>Wallet</span>
               </button>
               <button
@@ -317,7 +317,7 @@ function MainAppShell() {
                 onClick={() => navigateTo('profile')}
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white rounded-full text-xs font-semibold transition border border-neutral-700"
               >
-                <UserIcon className="w-3.5 h-3.5 text-teal-400" />
+                <UserIcon className="w-3.5 h-3.5 text-white" />
                 <span className="max-w-[90px] truncate">
                   {user.name?.split(' ')[0] || 'Account'}
                 </span>
