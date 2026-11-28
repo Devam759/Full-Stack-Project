@@ -53,7 +53,11 @@ export const HANDLED_EVENT_TYPES = new Set([
   'dispute.opened',
 ]);
 
-export const NO_NOTIFICATION_EVENT_TYPES = new Set(['trust_score.penalty', 'trust_score.reward']);
+export const NO_NOTIFICATION_EVENT_TYPES = new Set([
+  'trust_score.penalty',
+  'trust_score.reward',
+  'booking.dates_revised',
+]);
 
 function getEmailQueue(redisClient) {
   if (!redisClient) return null;

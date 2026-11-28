@@ -96,7 +96,7 @@ All booking lifecycle endpoints require authentication (`Authorization: Bearer <
 
 ### Headers
 
-- `Idempotency-Key`: Required on `POST /bookings`, `POST /bookings/:id/accept`, `POST /bookings/:id/reject`, `POST /bookings/:id/cancel`, `POST /bookings/:id/extensions`, `POST /bookings/:id/extensions/accept`, `POST /bookings/:id/extensions/reject`.
+- `Idempotency-Key`: Required on `POST /bookings`, `PATCH /bookings/:id/dates`, `POST /bookings/:id/accept`, `POST /bookings/:id/reject`, `POST /bookings/:id/cancel`, `POST /bookings/:id/extensions`, `POST /bookings/:id/extensions/accept`, `POST /bookings/:id/extensions/reject`.
 - `X-Idempotent-Replay`: Returned as `true` on duplicate request replay.
 
 ### Endpoints
@@ -115,6 +115,11 @@ All booking lifecycle endpoints require authentication (`Authorization: Bearer <
   - Lender only. Secures `ItemDayLock` for all days in range and freezes funds via `ledgerService.freezeBookingFunds`.
   - Concurrency protected: auto-rejects overlapping pending requests; fails with `409 BOOKING_DATES_TAKEN` if another booking locked any day.
   - Response: `{ "booking": { ... }, "demo": true }` (status `accepted`)
+- `PATCH /bookings/:id/dates`
+  - Borrower or Lender (while status is `requested`).
+  - Request body: `{ "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD" }`
+  - Validation: dates in YYYY-MM-DD format, `startDate <= endDate`, within item min/max days, no locked day conflicts, borrower wallet balance sufficient. Recalculates `days` and `rentPaise`.
+  - Response: `{ "booking": { ... }, "demo": true }`
 - `POST /bookings/:id/reject`
   - Lender only (status `requested`).
   - Request body: `{ "reason": "Optional rejection reason" }`

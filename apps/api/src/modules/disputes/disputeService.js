@@ -121,7 +121,7 @@ export async function openDispute({
         403,
       );
     }
-    const startDate = new Date(booking.startDate);
+    const startDate = new Date(`${booking.startDate}T00:00:00.000+05:30`);
     const pickupDeadlineHours = BUSINESS_CONFIG.PICKUP_DEADLINE_HOURS || 24;
     const pickupDeadline = new Date(startDate.getTime() + pickupDeadlineHours * 3600 * 1000);
 

@@ -52,21 +52,24 @@ describe('Portal TOTP Authentication (Phase 1)', () => {
       totpSecret: encryptedSecret,
     });
 
-    // Step 1: Login with password
+    // Login directly with email + password (2FA disabled in portal)
     const step1Res = await request(app).post('/v1/portal/auth/login').send({ email, password });
 
     expect(step1Res.status).toBe(200);
-    expect(step1Res.body.totpRequired).toBe(true);
-    const tempToken = step1Res.body.tempToken;
-    expect(tempToken).toBeDefined();
+    expect(step1Res.body).toHaveProperty('accessToken');
+    expect(step1Res.body.user.role).toBe('care_agent');
 
-    // Verify pre-TOTP token cannot be used on normal endpoints
+    // Verify portal token cannot be used on regular user endpoints (audience mismatch)
     const meRes = await request(app)
       .get('/v1/users/me')
-      .set('Authorization', `Bearer ${tempToken}`);
+      .set('Authorization', `Bearer ${step1Res.body.accessToken}`);
     expect(meRes.status).toBe(401);
 
-    // Generate valid TOTP code
+    // Verify TOTP anti-replay still works when /v1/portal/auth/totp is called directly with a pre-TOTP token
+    const tempToken = (await import('../src/common/jwt.js')).signPreTotpToken({
+      sub: (await User.findOne({ email }))._id.toString(),
+    });
+
     const totp = new OTPAuth.TOTP({
       issuer: BUSINESS_CONFIG.TOTP_SETTINGS.ISSUER,
       label: email,
@@ -77,7 +80,6 @@ describe('Portal TOTP Authentication (Phase 1)', () => {
     });
     const code = totp.generate();
 
-    // Step 2: Submit TOTP code
     const step2Res = await request(app)
       .post('/v1/portal/auth/totp')
       .send({ tempToken, totpCode: code });
