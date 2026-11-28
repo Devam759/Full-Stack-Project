@@ -17,11 +17,15 @@ if (typeof window !== 'undefined') {
 }
 
 const clerkPublishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
+const clerkProxyUrl =
+  clerkPublishableKey?.startsWith('pk_live_') && typeof window !== 'undefined'
+    ? `${window.location.origin}/__clerk`
+    : undefined;
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     {clerkPublishableKey ? (
-      <ClerkProvider publishableKey={clerkPublishableKey}>
+      <ClerkProvider publishableKey={clerkPublishableKey} proxyUrl={clerkProxyUrl}>
         <App />
       </ClerkProvider>
     ) : (
