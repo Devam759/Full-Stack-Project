@@ -254,34 +254,130 @@ function MainAppShell() {
     }
   }, [user, requiresPhoto]);
 
-  // Dynamic SEO Page Title & Robots Directive Management
+  // Dynamic SEO Page Title, Meta Description, Canonical URL & Robots Management
   useEffect(() => {
     if (typeof document === 'undefined') return;
 
-    const titles = {
-      onboarding: 'BorrowLoop | Peer-to-Peer Community Rental & Sharing Marketplace',
-      communities: 'Explore Communities & Local Hubs | BorrowLoop',
-      'community-detail': 'Community Items & Members | BorrowLoop',
-      items: 'Browse Available Items & Equipment | BorrowLoop',
-      'item-detail': 'Item Details & Availability | BorrowLoop',
-      'create-item': 'List an Item for Rent | BorrowLoop',
-      'booking-request': 'Reserve Item & Escrow Hold | BorrowLoop',
-      'my-bookings': 'My Rentals & Lending Activity | BorrowLoop',
-      'booking-detail': 'Rental Booking Details | BorrowLoop',
-      wallet: 'Demo Money Wallet & Payouts | BorrowLoop',
-      profile: 'Member Profile & Trust Score | BorrowLoop',
-      notifications: 'Notifications & Alerts | BorrowLoop',
-      login: 'Log In to BorrowLoop',
-      signup: 'Join BorrowLoop Community',
-      'forgot-password': 'Reset Your Password | BorrowLoop',
-      'reset-password': 'Create New Password | BorrowLoop',
-      'dispute-detail': 'Dispute Resolution Case | BorrowLoop',
-      'not-found': 'Page Not Found | BorrowLoop',
+    const seoMap = {
+      onboarding: {
+        title: 'BorrowLoop | Peer-to-Peer Community Rental & Sharing Marketplace',
+        description:
+          'Borrow drills, cameras, camping gear, and electronics from verified neighbors with escrow-protected demo deposits and QR handovers.',
+      },
+      communities: {
+        title: 'Explore Communities & Local Hubs | BorrowLoop',
+        description:
+          'Join trusted neighborhood and campus communities on BorrowLoop to borrow and lend everyday equipment locally.',
+      },
+      'community-detail': {
+        title: 'Community Items & Members | BorrowLoop',
+        description: 'View shared items, members, and local pickup area for this BorrowLoop hub.',
+      },
+      items: {
+        title: 'Browse Available Items & Equipment | BorrowLoop',
+        description:
+          'Search tools, cameras, musical instruments, and outdoor gear available to borrow from neighbors near you.',
+      },
+      'item-detail': {
+        title: 'Item Details & Availability | BorrowLoop',
+        description:
+          'Check daily rental rates, refundable demo deposit, and live calendar availability.',
+      },
+      'create-item': {
+        title: 'List an Item for Rent | BorrowLoop',
+        description:
+          'Share idle tools, cameras, or gear with your community and earn demo rental returns.',
+      },
+      'booking-request': {
+        title: 'Reserve Item & Escrow Hold | BorrowLoop',
+        description: 'Select reservation dates and review your refundable demo escrow hold.',
+      },
+      'my-bookings': {
+        title: 'My Rentals & Lending Activity | BorrowLoop',
+        description: 'Manage your active borrows, incoming lending requests, and handover PINs.',
+      },
+      'booking-detail': {
+        title: 'Rental Booking Details | BorrowLoop',
+        description:
+          'Approve requests, revise dates, verify handover QR codes, and message participants.',
+      },
+      wallet: {
+        title: 'Demo Money Wallet & Payouts | BorrowLoop',
+        description:
+          'Track your demo wallet balance, escrow holds, and rental ledger transactions.',
+      },
+      profile: {
+        title: 'Member Profile & Trust Score | BorrowLoop',
+        description: 'Manage your BorrowLoop profile, trust score, and account settings.',
+      },
+      notifications: {
+        title: 'Notifications & Alerts | BorrowLoop',
+        description: 'Stay updated on booking approvals, date revisions, and handover reminders.',
+      },
+      login: {
+        title: 'Log In to BorrowLoop',
+        description: 'Sign in to BorrowLoop to borrow equipment or manage your community listings.',
+      },
+      signup: {
+        title: 'Join BorrowLoop Community',
+        description:
+          'Create your BorrowLoop account and start sharing tools and gear with neighbors.',
+      },
+      'forgot-password': {
+        title: 'Reset Your Password | BorrowLoop',
+        description: 'Request a password reset link for your BorrowLoop account.',
+      },
+      'reset-password': {
+        title: 'Create New Password | BorrowLoop',
+        description: 'Set a new password for your BorrowLoop account.',
+      },
+      'dispute-detail': {
+        title: 'Dispute Resolution Case | BorrowLoop',
+        description: 'Review dispute evidence, timeline, and resolution status.',
+      },
+      'not-found': {
+        title: 'Page Not Found | BorrowLoop',
+        description: 'The requested BorrowLoop page could not be found.',
+      },
     };
 
-    document.title = titles[currentScreen] || 'BorrowLoop | Community Sharing Marketplace';
+    const currentSeo = seoMap[currentScreen] || {
+      title: 'BorrowLoop | Community Sharing Marketplace',
+      description: 'BorrowLoop peer-to-peer neighborhood rental and sharing marketplace.',
+    };
+    document.title = currentSeo.title;
 
-    // Protect private user screens from web crawler indexing
+    const upsertMeta = (attrName, attrValue, content) => {
+      let el = document.querySelector(`meta[${attrName}="${attrValue}"]`);
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attrName, attrValue);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', content);
+    };
+
+    const baseUrl = 'https://full-stack-project-six-opal.vercel.app';
+    const currentPath =
+      typeof window !== 'undefined' && window.location.pathname ? window.location.pathname : '/';
+    const canonicalUrl = `${baseUrl}${currentPath === '/' ? '/' : currentPath}`;
+
+    upsertMeta('name', 'description', currentSeo.description);
+    upsertMeta('property', 'og:title', currentSeo.title);
+    upsertMeta('property', 'og:description', currentSeo.description);
+    upsertMeta('property', 'og:url', canonicalUrl);
+    upsertMeta('name', 'twitter:title', currentSeo.title);
+    upsertMeta('name', 'twitter:description', currentSeo.description);
+
+    let canonicalLink = document.querySelector('link[rel="canonical"]');
+    if (!canonicalLink) {
+      canonicalLink = document.createElement('link');
+      canonicalLink.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalLink);
+    }
+    canonicalLink.setAttribute('href', canonicalUrl);
+
+    // Protect private, authenticated, and transient routes from search indexing
     const privateScreens = new Set([
       'wallet',
       'my-bookings',
@@ -289,23 +385,22 @@ function MainAppShell() {
       'profile',
       'notifications',
       'reset-password',
+      'forgot-password',
+      'verify-email',
+      'photo-step',
+      'create-item',
       'dispute-detail',
       'booking-request',
       'not-found',
     ]);
 
-    let robotsMeta = document.querySelector('meta[name="robots"]');
-    if (!robotsMeta) {
-      robotsMeta = document.createElement('meta');
-      robotsMeta.name = 'robots';
-      document.head.appendChild(robotsMeta);
-    }
-    if (privateScreens.has(currentScreen)) {
-      robotsMeta.content = 'noindex, nofollow';
-    } else {
-      robotsMeta.content =
-        'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
-    }
+    upsertMeta(
+      'name',
+      'robots',
+      privateScreens.has(currentScreen)
+        ? 'noindex, nofollow'
+        : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+    );
   }, [currentScreen]);
 
   return (
