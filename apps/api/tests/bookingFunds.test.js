@@ -10,6 +10,11 @@ import ItemDayLock from '../src/models/ItemDayLock.js';
 import LedgerEntry from '../src/models/LedgerEntry.js';
 import LedgerOperation from '../src/models/LedgerOperation.js';
 
+function dateOffset(days) {
+  const d = new Date(Date.now() + days * 86400_000);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(d);
+}
+
 describe('Booking Funds & Escrow Hold', () => {
   beforeAll(async () => {
     await setupTestDB();
@@ -34,14 +39,18 @@ describe('Booking Funds & Escrow Hold', () => {
       depositPaise: 100000,
     });
 
+    const d0 = dateOffset(5);
+    const d1 = dateOffset(6);
+    const d2 = dateOffset(7);
+
     const createRes = await request(app)
       .post('/v1/bookings')
       .set('Authorization', `Bearer ${fixtures.borrowerToken}`)
       .set('Idempotency-Key', 'ik-funds-create-1')
       .send({
         itemId: fixtures.item._id.toString(),
-        startDate: '2026-11-20',
-        endDate: '2026-11-22',
+        startDate: d0,
+        endDate: d2,
       });
 
     expect(createRes.status).toBe(201);
@@ -95,7 +104,7 @@ describe('Booking Funds & Escrow Hold', () => {
     const locks = await ItemDayLock.find({ bookingId: booking._id });
     expect(locks.length).toBe(3);
     const lockedDays = locks.map((l) => l.day).sort();
-    expect(lockedDays).toEqual(['2026-11-20', '2026-11-21', '2026-11-22']);
+    expect(lockedDays).toEqual([d0, d1, d2].sort());
   });
 
   it('rejects accept if borrower balance became insufficient after request was created', async () => {
@@ -112,8 +121,8 @@ describe('Booking Funds & Escrow Hold', () => {
       .set('Idempotency-Key', 'ik-insufficient-create')
       .send({
         itemId: fixtures.item._id.toString(),
-        startDate: '2026-11-20',
-        endDate: '2026-11-22',
+        startDate: dateOffset(5),
+        endDate: dateOffset(7),
       });
     expect(createRes.status).toBe(201);
     const bookingId = createRes.body.booking._id;

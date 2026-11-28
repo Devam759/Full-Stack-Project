@@ -4,18 +4,19 @@
 _Academic Term: 2026–2027_  
 _Project Name:_ **BorrowLoop** — Community Peer-to-Peer Rental & Borrowing Platform  
 _Repository:_ [https://github.com/Devam759/Full-Stack-Project](https://github.com/Devam759/Full-Stack-Project)  
-_Live Demo URL:_ [https://borrowloop.vercel.app](https://borrowloop.vercel.app)  
-_API Documentation:_ [https://borrowloop-api.onrender.com/v1/docs](https://borrowloop-api.onrender.com/v1/docs)
+_Live Demo URL:_ [https://full-stack-project-six-opal.vercel.app](https://full-stack-project-six-opal.vercel.app)  
+_Portal URL:_ [https://full-stack-project-olpd.vercel.app](https://full-stack-project-olpd.vercel.app)  
+_API Documentation:_ [https://borrowloop.onrender.com/v1/docs](https://borrowloop.onrender.com/v1/docs)
 
 ---
 
 ## Team Members & Responsibilities
 
-| Student Name      | Role                                     | Core Contributions                                                                                                                                                                                                    | Viva Focus                                                                                                    |
-| :---------------- | :--------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------ |
-| **Team Member 1** | **Backend Core & Financial Ledger**      | MongoDB Mongoose Schema design, Double-entry append-only ledger (`LedgerEntry`, `Wallet`), Booking state machine, MongoDB multi-document ACID transactions, Zod validation, RFC 9457 standard errors.                 | Ledger invariant proofs, ACID isolation levels, Idempotency pattern, State machine transitions.               |
-| **Team Member 2** | **Frontend Client & UI/UX**              | React 18 SPA (Vite + Tailwind CSS), Item catalog with geospatial `$geoWithin` distance bands, Community discovery & membership flows, PWA service worker, blind two-sided rating flow, Toast & error feedback states. | React Hooks, Context API architecture, Geospatial distance calculations, Responsive UI patterns, PWA caching. |
-| **Team Member 3** | **Platform Portals, Real-Time & DevOps** | Customer Care & Admin Portal (`apps/portal`), Real-time Socket.IO with Redis Adapter, BullMQ async background queues, Redis caching, 18 Vitest test suites, GitHub Actions CI/CD automation.                          | Socket room lifecycle & horizontal scaling, Redis caching strategies, Worker outbox pattern, CI/CD pipeline.  |
+| Student Name       | Phases Owned            | Core Contributions                                                                                                                                                                                                             | Viva Focus                                                                                                  |
+| :----------------- | :---------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------- |
+| **Devam Gupta**    | **Phases 0–3 & Deploy** | Monorepo foundation, Auth & Users (Argon2, JWT + refresh rotation, TOTP 2FA), Communities & `2dsphere` geo search, Item Catalog & Availability Calendar, Signed Uploads, SEO, URL Routing, and Vercel/Render Deployment.       | JWT Auth & Security, `2dsphere` Geospatial Queries, Item Availability, Production Deployment.               |
+| **Prashant Singh** | **Phases 4, 5 & 6**     | Double-entry append-only financial ledger (`LedgerEntry`, `Wallet`), Booking state machine with ACID transactions & day locks, Real-time Socket.IO chat with Redis Pub/Sub adapter, Notifications, and BullMQ background jobs. | Ledger Zero-Sum Invariants, ACID Race-Condition Prevention, Socket.IO Horizontal Scaling, BullMQ Queues.    |
+| **Komal Jangid**   | **Phases 7, 8 & 9**     | Rotating 30s QR handover with proximity check & condition photos, Settlement with 15% commission, Blind ratings & trust/strike system, Disputes & Care Portal, Admin Portal with Recharts `$facet` analytics & AdSense.        | Rotating QR Security, Dispute Money Splits, Trust/Strike Rules, MongoDB `$facet` Aggregation & Care Portal. |
 
 ---
 

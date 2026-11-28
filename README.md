@@ -16,20 +16,20 @@
 
 ## 1. Team Members & Contribution Split
 
-| Student Name             | Project Role                        | Architecture Ownership & Core Contributions                                                                                                                                                                                | Viva Defense Focus                                                                        |
-| :----------------------- | :---------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------- |
-| **Team Member 1 (Lead)** | **Backend Core & Financial Ledger** | • MongoDB Mongoose Schemas & 2dsphere indexes<br>• Append-only Double-Entry Ledger (`LedgerEntry`, `Wallet`)<br>• Multi-document ACID Transactions & State Machine<br>• Zod Request Validation & RFC 9457 Error Middleware | Ledger Invariant Proofs, ACID Isolation Levels, Idempotency Pattern, Booking Transitions  |
-| **Team Member 2**        | **Frontend Client SPA & UI/UX**     | • React 18 User PWA (Vite + Tailwind CSS)<br>• Item Catalog & Geospatial Search (`$geoWithin`)<br>• Community Discovery & Membership Flows<br>• Two-Sided Blind Rating Flow & Toast Feedback                               | React Hooks, Context API State Architecture, Geospatial Distance Bands, Responsive Design |
-| **Team Member 3**        | **Portals, Real-Time & DevOps**     | • Customer Care & Admin Portal (`apps/portal`)<br>• Recharts Data Visualization Dashboard<br>• Real-time Socket.IO with Redis Pub/Sub Adapter<br>• BullMQ Background Queues & GitHub Actions CI/CD                         | Real-time Horizontal Scaling, Redis Caching, Worker Outbox Pattern, CI Automation         |
+| Student Name           | Phases Owned            | Architecture Ownership & Core Contributions                                                                                                                                                                                                            | Viva Defense Focus                                                                                         |
+| :--------------------- | :---------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
+| **Devam Gupta (Lead)** | **Phases 0–3 & Deploy** | • Monorepo foundation, Auth & Users (Argon2, JWT + refresh rotation, TOTP 2FA)<br>• Communities & Geo Search (`2dsphere`, invite codes)<br>• Item Catalog, Availability Calendar, Signed Uploads, SEO, Routing & Production Deployment (Vercel/Render) | JWT Auth & Security, `2dsphere` Geospatial Queries, Item Availability, Production Deployment               |
+| **Prashant Singh**     | **Phases 4, 5 & 6**     | • Double-Entry Append-Only Financial Ledger (`LedgerEntry`, `Wallet`)<br>• Booking State Machine, ACID Transactions, Day Locks & Extensions<br>• Real-time Socket.IO Chat (Redis Pub/Sub), Notifications & BullMQ Worker Outbox                        | Ledger Zero-Sum Invariants, ACID Race-Condition Prevention, Socket.IO Horizontal Scaling, BullMQ Queues    |
+| **Komal Jangid**       | **Phases 7, 8 & 9**     | • Rotating 30s QR Handover, Proximity Check, Condition Photos & Settlement<br>• Blind Ratings, Trust Scores, Strikes & Disputes Care Portal<br>• Admin Operations Portal, Recharts `$facet` Analytics, Appeals, Audit Log & AdSense Controls           | Rotating QR Security, Dispute Money Splits, Trust/Strike Rules, MongoDB `$facet` Aggregation & Care Portal |
 
 ---
 
 ## 2. Live Application Links & Interactive Documentation
 
-- **User Web Application (Client PWA)**: [https://borrowloop.vercel.app](https://borrowloop.vercel.app)
-- **Staff Operations & Admin Portal**: [https://borrowloop-portal.vercel.app](https://borrowloop-portal.vercel.app)
-- **Backend API Server**: [https://borrowloop-api.onrender.com](https://borrowloop-api.onrender.com)
-- **Interactive Swagger / OpenAPI UI**: [https://borrowloop-api.onrender.com/v1/docs](https://borrowloop-api.onrender.com/v1/docs)
+- **User Web Application (Client PWA)**: [https://full-stack-project-six-opal.vercel.app](https://full-stack-project-six-opal.vercel.app)
+- **Staff Operations & Admin Portal**: [https://full-stack-project-olpd.vercel.app](https://full-stack-project-olpd.vercel.app)
+- **Backend API Server**: [https://borrowloop.onrender.com](https://borrowloop.onrender.com)
+- **Interactive Swagger / OpenAPI UI**: [https://borrowloop.onrender.com/v1/docs](https://borrowloop.onrender.com/v1/docs)
 - **Presentation Slides (PDF)**: [docs/presentation_slides.pdf](docs/presentation_slides.pdf)
 - **Presentation Slide Deck (Markdown)**: [docs/presentation_slides.md](docs/presentation_slides.md)
 
@@ -39,12 +39,12 @@
 
 All user tiers are pre-seeded and verified. The wallet operates with **Demo money** (₹1 = 100 integer paise).
 
-| Role                        | Email                      | Password       | 2FA / TOTP Instructions                                                    | Access Level                                                          |
-| :-------------------------- | :------------------------- | :------------- | :------------------------------------------------------------------------- | :-------------------------------------------------------------------- |
-| **Regular User (Borrower)** | `borrower@borrowloop.test` | `Password123!` | None (Standard JWT Auth)                                                   | Browse items, book rentals, top up demo wallet, scan pickup QR        |
-| **Regular User (Lender)**   | `lender@borrowloop.test`   | `Password123!` | None (Standard JWT Auth)                                                   | Publish items, accept/reject booking requests, scan return QR         |
-| **Support Care Agent**      | `agent@borrowloop.test`    | `Password123!` | TOTP Secret: `JBSWY3DPEHPK3PXP`<br>_(Or enter code `123456` in demo mode)_ | Portal login, inspect disputes, review photos, issue refunds          |
-| **Super Administrator**     | `admin@borrowloop.test`    | `Password123!` | TOTP Secret: `JBSWY3DPEHPK3PXP`<br>_(Or enter code `123456` in demo mode)_ | Full portal access: Recharts analytics, user moderation, ledger audit |
+| Role                              | Email                                        | Password            | 2FA / TOTP Instructions                          | Access Level                                                          |
+| :-------------------------------- | :------------------------------------------- | :------------------ | :----------------------------------------------- | :-------------------------------------------------------------------- |
+| **Demo User 1 (Borrower/Lender)** | `aarav@borrowloop.demo`                      | `DemoPassword123!`  | None (Standard JWT Auth)                         | Browse items, book rentals, list 5 items, ₹10,000 Demo Money          |
+| **Demo User 2 (Borrower/Lender)** | `priya@borrowloop.demo`                      | `DemoPassword123!`  | None (Standard JWT Auth)                         | Browse items, book rentals, list 4 items, ₹10,000 Demo Money          |
+| **Demo User 3–5**                 | `rohan@`, `ananya@`, `kabir@borrowloop.demo` | `DemoPassword123!`  | None (Standard JWT Auth)                         | Pre-seeded verified members with 4–5 active item listings each        |
+| **Super Administrator (Portal)**  | `admin@borrowloop.test`                      | `AdminPassword123!` | 6-digit TOTP code generated via `createAdmin.js` | Full portal access: Recharts analytics, user moderation, ledger audit |
 
 ---
 

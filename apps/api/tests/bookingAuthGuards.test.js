@@ -8,6 +8,11 @@ import Membership from '../src/models/Membership.js';
 import Booking from '../src/models/Booking.js';
 import { signAccessToken } from '../src/common/jwt.js';
 
+function dateOffset(days) {
+  const d = new Date(Date.now() + days * 86400_000);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(d);
+}
+
 describe('Booking Authorization & Guard Checks', () => {
   beforeAll(async () => {
     await setupTestDB();
@@ -36,8 +41,8 @@ describe('Booking Authorization & Guard Checks', () => {
       .set('Idempotency-Key', 'ik-auth-nomember')
       .send({
         itemId: fixtures.item._id.toString(),
-        startDate: '2026-11-20',
-        endDate: '2026-11-22',
+        startDate: dateOffset(5),
+        endDate: dateOffset(7),
       });
 
     expect(res.status).toBe(403);
@@ -53,8 +58,8 @@ describe('Booking Authorization & Guard Checks', () => {
       .set('Idempotency-Key', 'ik-auth-ownitem')
       .send({
         itemId: fixtures.item._id.toString(),
-        startDate: '2026-11-20',
-        endDate: '2026-11-22',
+        startDate: dateOffset(5),
+        endDate: dateOffset(7),
       });
 
     expect(res.status).toBe(403);
@@ -70,8 +75,8 @@ describe('Booking Authorization & Guard Checks', () => {
       .set('Idempotency-Key', 'ik-auth-paused')
       .send({
         itemId: fixtures.item._id.toString(),
-        startDate: '2026-11-20',
-        endDate: '2026-11-22',
+        startDate: dateOffset(5),
+        endDate: dateOffset(7),
       });
 
     expect(res.status).toBe(403);
@@ -89,8 +94,8 @@ describe('Booking Authorization & Guard Checks', () => {
       .set('Idempotency-Key', 'ik-auth-unverified')
       .send({
         itemId: fixtures.item._id.toString(),
-        startDate: '2026-11-20',
-        endDate: '2026-11-22',
+        startDate: dateOffset(5),
+        endDate: dateOffset(7),
       });
 
     expect(res.status).toBe(403);
@@ -109,8 +114,8 @@ describe('Booking Authorization & Guard Checks', () => {
         .set('Idempotency-Key', `ik-auth-${status}`)
         .send({
           itemId: fixtures.item._id.toString(),
-          startDate: '2026-11-20',
-          endDate: '2026-11-22',
+          startDate: dateOffset(5),
+          endDate: dateOffset(7),
         });
 
       expect(res.status).toBe(403);
@@ -128,8 +133,8 @@ describe('Booking Authorization & Guard Checks', () => {
       .set('Idempotency-Key', 'ik-auth-create-view')
       .send({
         itemId: fixtures.item._id.toString(),
-        startDate: '2026-11-20',
-        endDate: '2026-11-22',
+        startDate: dateOffset(5),
+        endDate: dateOffset(7),
       });
 
     expect(createRes.status).toBe(201);
@@ -192,8 +197,8 @@ describe('Booking Authorization & Guard Checks', () => {
         .set('Idempotency-Key', `ik-lender-pre-${status}`)
         .send({
           itemId: fixtures.item._id.toString(),
-          startDate: '2026-11-20',
-          endDate: '2026-11-22',
+          startDate: dateOffset(5),
+          endDate: dateOffset(7),
         });
       expect(createRes.status).toBe(201);
       const bookingId = createRes.body.booking._id;

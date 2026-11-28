@@ -179,11 +179,16 @@ describe('Disputes User Endpoints & Models (Sub-step 8b)', () => {
   });
 
   it('allows borrower or lender to open no_show dispute when accepted and within pickup window', async () => {
-    // Current date in system is November 15, 2026.
-    // Setting startDate to '2026-11-15' ensures startDate <= now <= pickupDeadline (24h)
+    // Setting startDate to today in IST ensures startDate <= now <= pickupDeadline (24h)
+    const todayIst = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(
+      new Date(),
+    );
+    const twoDaysLaterIst = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(
+      new Date(Date.now() + 2 * 86400_000),
+    );
     const booking = await createTestBooking({
-      startDate: '2026-11-15',
-      endDate: '2026-11-17',
+      startDate: todayIst,
+      endDate: twoDaysLaterIst,
       days: 2,
       status: 'accepted',
     });
@@ -209,9 +214,15 @@ describe('Disputes User Endpoints & Models (Sub-step 8b)', () => {
   });
 
   it('rejects no_show dispute before booking startDate', async () => {
+    const futureStart = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(
+      new Date(Date.now() + 10 * 86400_000),
+    );
+    const futureEnd = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(
+      new Date(Date.now() + 14 * 86400_000),
+    );
     const booking = await createTestBooking({
-      startDate: '2026-12-01',
-      endDate: '2026-12-05',
+      startDate: futureStart,
+      endDate: futureEnd,
       days: 4,
       status: 'accepted',
     });

@@ -240,36 +240,36 @@ const htmlContent = `<!DOCTYPE html>
         <thead>
           <tr>
             <th>Student Team Member</th>
-            <th>Project Role</th>
+            <th>Phases Owned</th>
             <th>Primary Module Contributions</th>
             <th>Viva Defense Focus</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td><strong>Team Member 1 (Lead)</strong></td>
-            <td>Backend Core & Financial Ledger</td>
-            <td>Mongoose Schemas, Double-entry append-only ledger, Booking finite state machine, ACID transactions, Zod validations</td>
-            <td>Ledger invariant proofs, ACID isolation levels, Idempotency pattern</td>
+            <td><strong>Devam Gupta (Lead)</strong></td>
+            <td>Phases 0–3 &amp; Deployment</td>
+            <td>Auth &amp; Users (JWT, TOTP 2FA), Communities &amp; 2dsphere geo search, Item Catalog &amp; Calendar, Signed Uploads, Routing, SEO &amp; Vercel/Render Deploy</td>
+            <td>Auth &amp; Security, Geospatial Queries, Item Availability, Production Deployment</td>
           </tr>
           <tr>
-            <td><strong>Team Member 2</strong></td>
-            <td>Frontend Client SPA & UI/UX</td>
-            <td>React 18 SPA (Vite + Tailwind), Geospatial $geoWithin search, Community feeds, PWA, Blind 2-sided ratings</td>
-            <td>React Hooks & Context, Geospatial distance bands, Mobile responsiveness</td>
+            <td><strong>Prashant Singh</strong></td>
+            <td>Phases 4, 5 &amp; 6</td>
+            <td>Double-entry financial ledger, Booking state machine &amp; ACID day locks, Socket.IO chat (Redis Pub/Sub), Notifications &amp; BullMQ Worker</td>
+            <td>Ledger Zero-Sum Invariants, ACID Race Conditions, Socket.IO Scaling, BullMQ Queues</td>
           </tr>
           <tr>
-            <td><strong>Team Member 3</strong></td>
-            <td>Admin Portal, Real-Time & DevOps</td>
-            <td>Customer Care & Admin Portal, Socket.IO + Redis adapter, BullMQ async queues, Recharts visualization, CI/CD</td>
-            <td>Real-time socket scaling, Redis caching strategies, GitHub Actions CI</td>
+            <td><strong>Komal Jangid</strong></td>
+            <td>Phases 7, 8 &amp; 9</td>
+            <td>Rotating 30s QR handover &amp; settlement, Blind ratings &amp; strikes, Disputes &amp; Care Portal, Admin Portal, Recharts $facet analytics &amp; Ads</td>
+            <td>Rotating QR Security, Dispute Money Splits, Trust/Strike Rules, $facet Analytics</td>
           </tr>
         </tbody>
       </table>
     </div>
     <div class="slide-footer">
-      <span>Repository: https://github.com/Devam759/Full-Stack-Project</span>
-      <span>API Docs: https://borrowloop-api.onrender.com/v1/docs</span>
+      <span>Live App: https://full-stack-project-six-opal.vercel.app</span>
+      <span>API Docs: https://borrowloop.onrender.com/v1/docs</span>
       <span>Slide 1 of 7</span>
     </div>
   </div>
