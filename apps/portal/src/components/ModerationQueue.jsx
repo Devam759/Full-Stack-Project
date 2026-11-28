@@ -158,7 +158,7 @@ export function ModerationQueue({ token }) {
             onClick={() => setTargetType('item')}
             className={`flex items-center gap-1.5 px-4 py-2 text-xs font-bold border-b-2 transition -mb-px ${
               targetType === 'item'
-                ? 'border-teal-600 text-teal-700'
+                ? 'border-black text-black'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -170,7 +170,7 @@ export function ModerationQueue({ token }) {
             onClick={() => setTargetType('user')}
             className={`flex items-center gap-1.5 px-4 py-2 text-xs font-bold border-b-2 transition -mb-px ${
               targetType === 'user'
-                ? 'border-teal-600 text-teal-700'
+                ? 'border-black text-black'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -182,7 +182,7 @@ export function ModerationQueue({ token }) {
             onClick={() => setTargetType('message')}
             className={`flex items-center gap-1.5 px-4 py-2 text-xs font-bold border-b-2 transition -mb-px ${
               targetType === 'message'
-                ? 'border-teal-600 text-teal-700'
+                ? 'border-black text-black'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -196,7 +196,7 @@ export function ModerationQueue({ token }) {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="text-xs border border-slate-300 rounded px-2.5 py-1.5 bg-white outline-none focus:border-teal-600"
+            className="text-xs border border-slate-300 rounded px-2.5 py-1.5 bg-white outline-none focus:border-black"
           >
             <option value="pending">Pending Review</option>
             <option value="reviewed">Already Reviewed</option>
@@ -208,7 +208,7 @@ export function ModerationQueue({ token }) {
       <div className="space-y-4">
         {loading && (
           <div className="p-8 text-center text-xs text-slate-500 bg-white rounded-lg border border-slate-200">
-            <RefreshCw className="w-5 h-5 mx-auto mb-2 animate-spin text-teal-600" />
+            <RefreshCw className="w-5 h-5 mx-auto mb-2 animate-spin text-black" />
             Loading moderation queue...
           </div>
         )}
@@ -406,7 +406,7 @@ export function ModerationQueue({ token }) {
             <div className="flex items-center justify-between pb-2 border-b border-slate-200">
               <h3 className="font-bold text-sm text-slate-900">
                 Execute Moderation Action:{' '}
-                <span className="uppercase text-teal-700">{selectedAction}</span>
+                <span className="uppercase text-black">{selectedAction}</span>
               </h3>
               <button
                 type="button"
@@ -435,7 +435,7 @@ export function ModerationQueue({ token }) {
                   value={actionNote}
                   onChange={(e) => setActionNote(e.target.value)}
                   placeholder="Detail the justification for this moderation action..."
-                  className="w-full border border-slate-300 rounded p-2 outline-none focus:border-teal-600"
+                  className="w-full border border-slate-300 rounded p-2 outline-none focus:border-black"
                 />
               </div>
 
@@ -450,7 +450,7 @@ export function ModerationQueue({ token }) {
                 <button
                   type="submit"
                   disabled={submittingAction || !actionNote.trim()}
-                  className="px-4 py-1.5 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 rounded transition disabled:opacity-50"
+                  className="px-4 py-1.5 text-xs font-bold text-white bg-black hover:bg-neutral-800 rounded transition disabled:opacity-50"
                 >
                   {submittingAction ? 'Executing...' : 'Confirm Action'}
                 </button>

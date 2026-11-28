@@ -172,7 +172,7 @@ export function AdminStaff({ token }) {
           <button
             type="button"
             onClick={openPromoteModal}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded text-xs font-semibold shadow-sm transition"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-black hover:bg-neutral-800 text-white rounded text-xs font-semibold shadow-sm transition"
           >
             <UserPlus className="w-3.5 h-3.5" />
             <span>Promote New Agent</span>
@@ -325,7 +325,7 @@ export function AdminStaff({ token }) {
                     value={promoteUserId}
                     onChange={(e) => setPromoteUserId(e.target.value)}
                     placeholder="e.g. 64b8a1c92f1a9b2c3d4e5f60"
-                    className="w-full p-2 border border-slate-300 rounded outline-none focus:border-teal-600 font-mono"
+                    className="w-full p-2 border border-slate-300 rounded outline-none focus:border-black font-mono"
                   />
                 </div>
 
@@ -339,7 +339,7 @@ export function AdminStaff({ token }) {
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
                     placeholder="Reason for granting customer care credentials (min 10 characters)..."
-                    className="w-full p-2 border border-slate-300 rounded outline-none focus:border-teal-600 font-sans"
+                    className="w-full p-2 border border-slate-300 rounded outline-none focus:border-black font-sans"
                   />
                 </div>
 
@@ -354,7 +354,7 @@ export function AdminStaff({ token }) {
                   <button
                     type="submit"
                     disabled={actionLoading}
-                    className="px-4 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded font-semibold transition disabled:opacity-50"
+                    className="px-4 py-1.5 bg-black hover:bg-neutral-800 text-white rounded font-semibold transition disabled:opacity-50"
                   >
                     {actionLoading ? 'Promoting...' : 'Promote Agent'}
                   </button>
@@ -429,7 +429,7 @@ export function AdminStaff({ token }) {
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="Reason for revoking care agent privileges (min 10 characters)..."
-                  className="w-full p-2 border border-slate-300 rounded outline-none focus:border-teal-600 font-sans"
+                  className="w-full p-2 border border-slate-300 rounded outline-none focus:border-black font-sans"
                 />
               </div>
 

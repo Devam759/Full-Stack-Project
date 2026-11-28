@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Search, Plus, Filter, MapPin, Tag } from 'lucide-react';
 import { formatPaise, BUSINESS_CONFIG } from '@borrowloop/shared';
+import { apiRequest, toFriendlyErrorMessage } from '../api/client.js';
 import AdSlot from '../components/AdSlot.jsx';
 
 const CATEGORIES = [
@@ -67,22 +68,10 @@ export function ItemsBrowseScreen({ onSelectItem, onCreateItem }) {
         queryParams.set('to', toDate);
       }
 
-      const token = localStorage.getItem('accessToken');
-      const res = await fetch(`/v1/items?${queryParams.toString()}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error?.message || 'Failed to load items');
-      }
-
-      const data = await res.json();
+      const data = await apiRequest(`/items?${queryParams.toString()}`);
       setItems(data.items || []);
     } catch (err) {
-      setError(err.message);
+      setError(toFriendlyErrorMessage(err, 'Unable to load items right now.'));
     } finally {
       setLoading(false);
     }

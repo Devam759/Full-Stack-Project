@@ -90,8 +90,9 @@ export function SignUpScreen({ onNavigate }) {
         <h1 className="text-3xl font-heading font-black tracking-tight text-black">
           Create an account
         </h1>
-        <p className="text-sm text-neutral-500 mt-1">
-          Step 1: Account credentials. Profile photo is required in Step 2.
+        <p className="text-[13px] text-neutral-500 mt-1">
+          Step 1: Account credentials. Photo required in{' '}
+          <span className="whitespace-nowrap">Step 2.</span>
         </p>
       </div>
 

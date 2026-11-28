@@ -23,45 +23,144 @@ import { BookingDetailScreen } from './screens/BookingDetailScreen.jsx';
 import { DisputeDetailScreen } from './screens/DisputeDetailScreen.jsx';
 import { ForgotPasswordScreen } from './screens/ForgotPasswordScreen.jsx';
 import { ResetPasswordScreen } from './screens/ResetPasswordScreen.jsx';
+import { NotFoundScreen } from './screens/NotFoundScreen.jsx';
+
+class AppErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-white px-4 text-center">
+          <div className="max-w-md space-y-4">
+            <h1 className="text-2xl font-heading font-black text-black">Something went wrong</h1>
+            <p className="text-sm text-neutral-500">
+              We hit an unexpected issue displaying this page. Please refresh to continue.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                window.location.href = '/';
+              }}
+              className="px-6 py-3 bg-black hover:bg-neutral-800 text-white text-xs font-bold rounded-full transition"
+            >
+              Back to home
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function parseRouteFromPath(path, isAuthenticated) {
+  if (!path || path === '/') {
+    return { screen: isAuthenticated ? 'communities' : 'onboarding' };
+  }
+  if (path === '/signup') return { screen: 'signup' };
+  if (path === '/login') return { screen: 'login' };
+  if (path === '/verify-email') return { screen: 'verify-email' };
+  if (path === '/forgot-password') return { screen: 'forgot-password' };
+  if (path === '/reset-password') return { screen: 'reset-password' };
+  if (path === '/notifications') return { screen: 'notifications' };
+  if (path === '/wallet') return { screen: 'wallet' };
+  if (path === '/profile') return { screen: 'profile' };
+  if (path === '/items') return { screen: 'items' };
+  if (path === '/items/new') return { screen: 'create-item' };
+  if (path === '/communities') return { screen: 'communities' };
+  if (path === '/bookings') return { screen: 'my-bookings' };
+
+  const itemMatch = path.match(/^\/items\/([a-zA-Z0-9_-]+)$/);
+  if (itemMatch) return { screen: 'item-detail', itemId: itemMatch[1] };
+
+  const communityMatch = path.match(/^\/communities\/([a-zA-Z0-9_-]+)$/);
+  if (communityMatch) return { screen: 'community-detail', communityId: communityMatch[1] };
+
+  const bookMatch = path.match(/^\/book(?:\/([a-zA-Z0-9_-]+))?$/);
+  if (bookMatch) return { screen: 'booking-request', itemId: bookMatch[1] || null };
+
+  const bookingDisputeMatch = path.match(/^\/bookings\/([a-zA-Z0-9_-]+)\/dispute$/);
+  if (bookingDisputeMatch) return { screen: 'dispute-detail', bookingId: bookingDisputeMatch[1] };
+
+  const disputeMatch = path.match(/^\/disputes\/([a-zA-Z0-9_-]+)$/);
+  if (disputeMatch) return { screen: 'dispute-detail', disputeId: disputeMatch[1] };
+
+  const bookingMatch = path.match(/^\/bookings\/([a-zA-Z0-9_-]+)$/);
+  if (bookingMatch) return { screen: 'booking-detail', bookingId: bookingMatch[1] };
+
+  return { screen: 'not-found' };
+}
+
+function getPathForScreen(screen, params = {}) {
+  switch (screen) {
+    case 'onboarding':
+      return '/';
+    case 'signup':
+      return '/signup';
+    case 'login':
+      return '/login';
+    case 'verify-email':
+      return '/verify-email';
+    case 'forgot-password':
+      return '/forgot-password';
+    case 'reset-password':
+      return `/reset-password${params.token ? `?token=${params.token}` : ''}`;
+    case 'notifications':
+      return '/notifications';
+    case 'wallet':
+      return '/wallet';
+    case 'profile':
+      return '/profile';
+    case 'items':
+      return '/items';
+    case 'create-item':
+      return '/items/new';
+    case 'item-detail':
+      return params.itemId ? `/items/${params.itemId}` : '/items';
+    case 'communities':
+      return '/communities';
+    case 'community-detail':
+      return params.communityId ? `/communities/${params.communityId}` : '/communities';
+    case 'booking-request':
+      return params.itemId ? `/book/${params.itemId}` : '/book';
+    case 'my-bookings':
+      return '/bookings';
+    case 'booking-detail':
+      return params.bookingId ? `/bookings/${params.bookingId}` : '/bookings';
+    case 'dispute-detail':
+      if (params.disputeId) return `/disputes/${params.disputeId}`;
+      if (params.bookingId) return `/bookings/${params.bookingId}/dispute`;
+      return '/bookings';
+    default:
+      return '/';
+  }
+}
+
+const PUBLIC_SCREENS = new Set([
+  'onboarding',
+  'signup',
+  'login',
+  'verify-email',
+  'forgot-password',
+  'reset-password',
+  'not-found',
+]);
 
 function MainAppShell() {
   const { user, requiresPhoto, setRequiresPhoto, logout } = useAuth();
 
-  const getInitialRoute = () => {
-    if (typeof window !== 'undefined') {
-      const path = window.location.pathname;
-      if (path === '/forgot-password') return 'forgot-password';
-      if (path === '/reset-password') return 'reset-password';
-      if (path === '/notifications') return 'notifications';
-      const bookingDisputeMatch = path.match(/^\/bookings\/([a-zA-Z0-9_-]+)\/dispute$/);
-      if (bookingDisputeMatch) return 'dispute-detail';
-      const disputeMatch = path.match(/^\/disputes\/([a-zA-Z0-9_-]+)$/);
-      if (disputeMatch) return 'dispute-detail';
-      const bookingMatch = path.match(/^\/bookings\/([a-zA-Z0-9_-]+)$/);
-      if (bookingMatch) return 'booking-detail';
-    }
-    return user ? 'communities' : 'onboarding';
-  };
-
-  const getInitialBookingId = () => {
-    if (typeof window !== 'undefined') {
-      const disputeMatch = window.location.pathname.match(
-        /^\/bookings\/([a-zA-Z0-9_-]+)\/dispute$/,
-      );
-      if (disputeMatch) return disputeMatch[1];
-      const match = window.location.pathname.match(/^\/bookings\/([a-zA-Z0-9_-]+)$/);
-      return match ? match[1] : null;
-    }
-    return null;
-  };
-
-  const getInitialDisputeId = () => {
-    if (typeof window !== 'undefined') {
-      const match = window.location.pathname.match(/^\/disputes\/([a-zA-Z0-9_-]+)$/);
-      return match ? match[1] : null;
-    }
-    return null;
-  };
+  const initialRoute =
+    typeof window !== 'undefined'
+      ? parseRouteFromPath(window.location.pathname, Boolean(user))
+      : { screen: user ? 'communities' : 'onboarding' };
 
   const getQueryToken = () => {
     if (typeof window !== 'undefined') {
@@ -71,97 +170,87 @@ function MainAppShell() {
     return '';
   };
 
-  const [currentScreen, setCurrentScreen] = useState(getInitialRoute);
+  const [currentScreen, setCurrentScreen] = useState(initialRoute.screen);
   const [resetToken] = useState(getQueryToken);
-  const [selectedCommunityId, setSelectedCommunityId] = useState(null);
-  const [selectedItemId, setSelectedItemId] = useState(null);
-  const [selectedBookingId, setSelectedBookingId] = useState(getInitialBookingId);
-  const [selectedDisputeId, setSelectedDisputeId] = useState(getInitialDisputeId);
+  const [selectedCommunityId, setSelectedCommunityId] = useState(initialRoute.communityId || null);
+  const [selectedItemId, setSelectedItemId] = useState(initialRoute.itemId || null);
+  const [selectedBookingId, setSelectedBookingId] = useState(initialRoute.bookingId || null);
+  const [selectedDisputeId, setSelectedDisputeId] = useState(initialRoute.disputeId || null);
 
-  // Sync with browser navigation
+  // Sync with browser navigation (Back / Forward)
   useEffect(() => {
     const handlePopState = () => {
-      const path = window.location.pathname;
-      if (path === '/forgot-password') {
-        setCurrentScreen('forgot-password');
-      } else if (path === '/reset-password') {
-        setCurrentScreen('reset-password');
-      } else if (path === '/notifications') {
-        setCurrentScreen('notifications');
-      } else {
-        const bookingDisputeMatch = path.match(/^\/bookings\/([a-zA-Z0-9_-]+)\/dispute$/);
-        if (bookingDisputeMatch) {
-          setSelectedBookingId(bookingDisputeMatch[1]);
-          setSelectedDisputeId(null);
-          setCurrentScreen('dispute-detail');
-          return;
-        }
-        const disputeMatch = path.match(/^\/disputes\/([a-zA-Z0-9_-]+)$/);
-        if (disputeMatch) {
-          setSelectedDisputeId(disputeMatch[1]);
-          setCurrentScreen('dispute-detail');
-          return;
-        }
-        const bookingMatch = path.match(/^\/bookings\/([a-zA-Z0-9_-]+)$/);
-        if (bookingMatch) {
-          setSelectedBookingId(bookingMatch[1]);
-          setCurrentScreen('booking-detail');
-        }
-      }
+      const route = parseRouteFromPath(window.location.pathname, Boolean(user));
+      setSelectedCommunityId(route.communityId || null);
+      setSelectedItemId(route.itemId || null);
+      setSelectedBookingId(route.bookingId || null);
+      setSelectedDisputeId(route.disputeId || null);
+      setCurrentScreen(route.screen);
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+  }, [user]);
 
   const navigateTo = (screen, params = {}) => {
-    if (typeof window !== 'undefined') {
-      if (screen === 'booking-detail' && params.bookingId) {
-        setSelectedBookingId(params.bookingId);
-        window.history.pushState({}, '', `/bookings/${params.bookingId}`);
-      } else if (screen === 'dispute-detail') {
-        if (params.disputeId) {
-          setSelectedDisputeId(params.disputeId);
-          window.history.pushState({}, '', `/disputes/${params.disputeId}`);
-        } else if (params.bookingId) {
-          setSelectedBookingId(params.bookingId);
-          window.history.pushState({}, '', `/bookings/${params.bookingId}/dispute`);
-        }
-      } else if (screen === 'reset-password') {
-        window.history.pushState(
-          {},
-          '',
-          `/reset-password${params.token ? `?token=${params.token}` : ''}`,
-        );
-      } else if (screen === 'forgot-password') {
-        window.history.pushState({}, '', '/forgot-password');
-      } else if (screen === 'notifications') {
-        window.history.pushState({}, '', '/notifications');
-      } else if (screen === 'communities' || screen === 'onboarding') {
-        window.history.pushState({}, '', '/');
-      }
+    const targetScreen = !user && !PUBLIC_SCREENS.has(screen) ? 'login' : screen;
+
+    if (params.communityId !== undefined) setSelectedCommunityId(params.communityId);
+    else if (targetScreen === 'communities' || targetScreen === 'onboarding') {
+      setSelectedCommunityId(null);
     }
-    setCurrentScreen(screen);
+
+    if (params.itemId !== undefined) setSelectedItemId(params.itemId);
+    else if (targetScreen === 'items' || targetScreen === 'onboarding') setSelectedItemId(null);
+
+    if (params.bookingId !== undefined) setSelectedBookingId(params.bookingId);
+    if (params.disputeId !== undefined) setSelectedDisputeId(params.disputeId);
+
+    const effectiveParams = {
+      communityId: params.communityId ?? selectedCommunityId,
+      itemId: params.itemId ?? selectedItemId,
+      bookingId: params.bookingId ?? selectedBookingId,
+      disputeId: params.disputeId ?? selectedDisputeId,
+      token: params.token,
+    };
+
+    if (typeof window !== 'undefined') {
+      const targetPath = getPathForScreen(targetScreen, effectiveParams);
+      const currentFull = window.location.pathname + window.location.search;
+      if (currentFull !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    setCurrentScreen(targetScreen);
   };
 
   useEffect(() => {
     applyBrandTokens();
-    const path = typeof window !== 'undefined' ? window.location.pathname : '';
-    if (path === '/forgot-password' || path === '/reset-password') {
-      return;
-    }
     if (!user) {
-      setCurrentScreen((prev) =>
-        prev === 'forgot-password' ||
-        prev === 'reset-password' ||
-        prev === 'login' ||
-        prev === 'signup'
-          ? prev
-          : 'onboarding',
-      );
+      setCurrentScreen((prev) => {
+        if (PUBLIC_SCREENS.has(prev)) return prev;
+        if (typeof window !== 'undefined') {
+          window.history.replaceState({}, '', '/login');
+        }
+        return 'login';
+      });
     } else if (requiresPhoto) {
       setCurrentScreen('photo-step');
     } else {
-      setCurrentScreen('communities');
+      setCurrentScreen((prev) => {
+        if (
+          prev === 'login' ||
+          prev === 'signup' ||
+          prev === 'onboarding' ||
+          prev === 'photo-step'
+        ) {
+          if (typeof window !== 'undefined' && window.location.pathname !== '/communities') {
+            window.history.replaceState({}, '', '/communities');
+          }
+          return 'communities';
+        }
+        return prev;
+      });
     }
   }, [user, requiresPhoto]);
 
@@ -187,6 +276,7 @@ function MainAppShell() {
       'forgot-password': 'Reset Your Password | BorrowLoop',
       'reset-password': 'Create New Password | BorrowLoop',
       'dispute-detail': 'Dispute Resolution Case | BorrowLoop',
+      'not-found': 'Page Not Found | BorrowLoop',
     };
 
     document.title = titles[currentScreen] || 'BorrowLoop | Community Sharing Marketplace';
@@ -201,6 +291,7 @@ function MainAppShell() {
       'reset-password',
       'dispute-detail',
       'booking-request',
+      'not-found',
     ]);
 
     let robotsMeta = document.querySelector('meta[name="robots"]');
@@ -354,8 +445,10 @@ function MainAppShell() {
 
       {/* Screen Router */}
       <main className="flex-1 w-full">
-        {currentScreen === 'onboarding' && (
-          <OnboardingScreen onNavigate={(screen) => setCurrentScreen(screen)} />
+        {currentScreen === 'onboarding' && <OnboardingScreen onNavigate={navigateTo} />}
+
+        {currentScreen === 'not-found' && (
+          <NotFoundScreen onNavigate={navigateTo} isAuthenticated={Boolean(user)} />
         )}
 
         {/* Focused Auth and Form Screens */}
@@ -367,30 +460,24 @@ function MainAppShell() {
           'verify-email',
           'photo-step',
         ].includes(currentScreen) && (
-          <div className="max-w-md mx-auto px-4 py-10 w-full">
-            {currentScreen === 'signup' && (
-              <SignUpScreen onNavigate={(screen) => setCurrentScreen(screen)} />
-            )}
-            {currentScreen === 'login' && (
-              <LoginScreen onNavigate={(screen) => setCurrentScreen(screen)} />
-            )}
+          <div
+            key={currentScreen}
+            className="max-w-md mx-auto px-4 py-10 w-full animate-page-enter"
+          >
+            {currentScreen === 'signup' && <SignUpScreen onNavigate={navigateTo} />}
+            {currentScreen === 'login' && <LoginScreen onNavigate={navigateTo} />}
             {currentScreen === 'forgot-password' && (
-              <ForgotPasswordScreen onNavigate={(screen) => setCurrentScreen(screen)} />
+              <ForgotPasswordScreen onNavigate={navigateTo} />
             )}
             {currentScreen === 'reset-password' && (
-              <ResetPasswordScreen
-                initialToken={resetToken}
-                onNavigate={(screen) => setCurrentScreen(screen)}
-              />
+              <ResetPasswordScreen initialToken={resetToken} onNavigate={navigateTo} />
             )}
-            {currentScreen === 'verify-email' && (
-              <VerifyEmailScreen onNavigate={(screen) => setCurrentScreen(screen)} />
-            )}
+            {currentScreen === 'verify-email' && <VerifyEmailScreen onNavigate={navigateTo} />}
             {currentScreen === 'photo-step' && (
               <PhotoUploadStep
                 onComplete={() => {
                   setRequiresPhoto(false);
-                  setCurrentScreen('communities');
+                  navigateTo('communities');
                 }}
               />
             )}
@@ -408,12 +495,14 @@ function MainAppShell() {
           'dispute-detail',
           'create-item',
         ].includes(currentScreen) && (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+          <div
+            key={currentScreen}
+            className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full animate-page-enter"
+          >
             {currentScreen === 'communities' && (
               <CommunitiesScreen
                 onSelectCommunity={(id) => {
-                  setSelectedCommunityId(id);
-                  setCurrentScreen('community-detail');
+                  navigateTo('community-detail', { communityId: id });
                 }}
               />
             )}
@@ -422,8 +511,7 @@ function MainAppShell() {
               <CommunityDetailScreen
                 communityId={selectedCommunityId}
                 onBack={() => {
-                  setSelectedCommunityId(null);
-                  setCurrentScreen('communities');
+                  navigateTo('communities');
                 }}
               />
             )}
@@ -431,10 +519,9 @@ function MainAppShell() {
             {currentScreen === 'items' && (
               <ItemsBrowseScreen
                 onSelectItem={(id) => {
-                  setSelectedItemId(id);
-                  setCurrentScreen('item-detail');
+                  navigateTo('item-detail', { itemId: id });
                 }}
-                onCreateItem={() => setCurrentScreen('create-item')}
+                onCreateItem={() => navigateTo('create-item')}
               />
             )}
 
@@ -442,12 +529,10 @@ function MainAppShell() {
               <ItemDetailScreen
                 itemId={selectedItemId}
                 onBack={() => {
-                  setSelectedItemId(null);
-                  setCurrentScreen('items');
+                  navigateTo('items');
                 }}
                 onRequestBooking={(id) => {
-                  setSelectedItemId(id);
-                  setCurrentScreen('booking-request');
+                  navigateTo('booking-request', { itemId: id });
                 }}
               />
             )}
@@ -548,11 +633,7 @@ function MainAppShell() {
       <nav className="fixed bottom-0 left-0 right-0 z-50 bg-black text-white border-t border-neutral-800 flex items-center justify-around py-2 px-3 shadow-lg md:hidden">
         <button
           type="button"
-          onClick={() => {
-            setSelectedCommunityId(null);
-            setSelectedItemId(null);
-            setCurrentScreen('communities');
-          }}
+          onClick={() => navigateTo('communities')}
           className={`flex flex-col items-center gap-1 p-2 min-w-[56px] focus:outline-none ${
             currentScreen === 'communities' || currentScreen === 'community-detail'
               ? 'text-white font-bold'
@@ -564,11 +645,7 @@ function MainAppShell() {
         </button>
         <button
           type="button"
-          onClick={() => {
-            setSelectedCommunityId(null);
-            setSelectedItemId(null);
-            setCurrentScreen('items');
-          }}
+          onClick={() => navigateTo('items')}
           className={`flex flex-col items-center gap-1 p-2 min-w-[56px] focus:outline-none ${
             currentScreen === 'items' ||
             currentScreen === 'item-detail' ||
@@ -582,12 +659,7 @@ function MainAppShell() {
         </button>
         <button
           type="button"
-          onClick={() => {
-            setSelectedCommunityId(null);
-            setSelectedItemId(null);
-            setSelectedBookingId(null);
-            setCurrentScreen(user ? 'my-bookings' : 'login');
-          }}
+          onClick={() => navigateTo(user ? 'my-bookings' : 'login')}
           className={`flex flex-col items-center gap-1 p-2 min-w-[56px] focus:outline-none ${
             currentScreen === 'my-bookings' ||
             currentScreen === 'booking-detail' ||
@@ -601,11 +673,7 @@ function MainAppShell() {
         </button>
         <button
           type="button"
-          onClick={() => {
-            setSelectedCommunityId(null);
-            setSelectedItemId(null);
-            setCurrentScreen(user ? 'wallet' : 'login');
-          }}
+          onClick={() => navigateTo(user ? 'wallet' : 'login')}
           className={`flex flex-col items-center gap-1 p-2 min-w-[56px] focus:outline-none ${
             currentScreen === 'wallet'
               ? 'text-white font-bold'
@@ -617,10 +685,7 @@ function MainAppShell() {
         </button>
         <button
           type="button"
-          onClick={() => {
-            setSelectedCommunityId(null);
-            setCurrentScreen(user ? 'profile' : 'login');
-          }}
+          onClick={() => navigateTo(user ? 'profile' : 'login')}
           className={`flex flex-col items-center gap-1 p-2 min-w-[56px] focus:outline-none ${
             currentScreen === 'profile'
               ? 'text-white font-bold'
@@ -637,11 +702,13 @@ function MainAppShell() {
 
 export function App() {
   return (
-    <AuthProvider>
-      <SocketProvider>
-        <MainAppShell />
-      </SocketProvider>
-    </AuthProvider>
+    <AppErrorBoundary>
+      <AuthProvider>
+        <SocketProvider>
+          <MainAppShell />
+        </SocketProvider>
+      </AuthProvider>
+    </AppErrorBoundary>
   );
 }
 

@@ -215,7 +215,7 @@ export function AdminAppeals({ token }) {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="text-xs px-3 py-1.5 border border-slate-300 rounded outline-none focus:border-teal-600 bg-white"
+            className="text-xs px-3 py-1.5 border border-slate-300 rounded outline-none focus:border-black bg-white"
           >
             <option value="pending">Pending Appeals</option>
             <option value="upheld">Upheld Decisions</option>
@@ -312,7 +312,7 @@ export function AdminAppeals({ token }) {
                 <button
                   type="button"
                   onClick={() => openDecisionModal(item)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded text-xs font-semibold shadow-sm transition"
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-black hover:bg-neutral-800 text-white rounded text-xs font-semibold shadow-sm transition"
                 >
                   <Scale className="w-3.5 h-3.5" />
                   <span>Review & Decide Appeal</span>
@@ -407,7 +407,7 @@ export function AdminAppeals({ token }) {
                       <select
                         value={rentOutcome}
                         onChange={(e) => setRentOutcome(e.target.value)}
-                        className="w-full p-2 border border-slate-300 rounded outline-none focus:border-teal-600 bg-white"
+                        className="w-full p-2 border border-slate-300 rounded outline-none focus:border-black bg-white"
                       >
                         <option value="lender">Release Rent to Lender</option>
                         <option value="refund_borrower">Full Refund to Borrower</option>
@@ -421,7 +421,7 @@ export function AdminAppeals({ token }) {
                       <select
                         value={penaltyKind}
                         onChange={(e) => setPenaltyKind(e.target.value)}
-                        className="w-full p-2 border border-slate-300 rounded outline-none focus:border-teal-600 bg-white"
+                        className="w-full p-2 border border-slate-300 rounded outline-none focus:border-black bg-white"
                       >
                         <option value="lost_dispute">Lost Dispute Penalty (-10 trust)</option>
                         <option value="rejected_damage_claim">Rejected Claim (-15 trust)</option>
@@ -440,7 +440,7 @@ export function AdminAppeals({ token }) {
                         min="0"
                         value={depositToLender}
                         onChange={(e) => setDepositToLender(e.target.value)}
-                        className="w-full p-2 border border-slate-300 rounded outline-none focus:border-teal-600 font-mono"
+                        className="w-full p-2 border border-slate-300 rounded outline-none focus:border-black font-mono"
                       />
                     </div>
 
@@ -454,7 +454,7 @@ export function AdminAppeals({ token }) {
                         min="0"
                         value={depositToBorrower}
                         onChange={(e) => setDepositToBorrower(e.target.value)}
-                        className="w-full p-2 border border-slate-300 rounded outline-none focus:border-teal-600 font-mono"
+                        className="w-full p-2 border border-slate-300 rounded outline-none focus:border-black font-mono"
                       />
                     </div>
                   </div>
@@ -533,7 +533,7 @@ export function AdminAppeals({ token }) {
                               type="checkbox"
                               checked={acknowledgeShortfall}
                               onChange={(e) => setAcknowledgeShortfall(e.target.checked)}
-                              className="rounded border-amber-400 text-teal-600 focus:ring-teal-500 w-4 h-4"
+                              className="rounded border-amber-400 text-black focus:ring-black w-4 h-4"
                             />
                             <span className="text-amber-950">
                               I acknowledge and authorize the unrecovered shortfall of{' '}
@@ -557,7 +557,7 @@ export function AdminAppeals({ token }) {
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="Provide a detailed operational justification explaining why this decision was upheld or overturned..."
-                  className="w-full p-2 border border-slate-300 rounded outline-none focus:border-teal-600 font-sans"
+                  className="w-full p-2 border border-slate-300 rounded outline-none focus:border-black font-sans"
                 />
               </div>
 

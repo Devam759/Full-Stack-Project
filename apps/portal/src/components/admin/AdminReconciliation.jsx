@@ -115,7 +115,7 @@ export function AdminReconciliation({ token }) {
           <button
             type="button"
             onClick={() => setShowRunModal(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded text-xs font-semibold shadow-sm transition"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-black hover:bg-neutral-800 text-white rounded text-xs font-semibold shadow-sm transition"
           >
             <Play className="w-3.5 h-3.5" />
             <span>Trigger Reconciliation Run</span>
@@ -254,9 +254,9 @@ export function AdminReconciliation({ token }) {
             )}
 
             <form onSubmit={handleTriggerRun} className="space-y-4 text-xs">
-              <div className="p-3 bg-teal-50 border border-teal-200 rounded text-teal-900 space-y-1">
+              <div className="p-3 bg-neutral-50 border border-neutral-200 rounded text-teal-900 space-y-1">
                 <p className="font-semibold">Execution Guidelines:</p>
-                <p className="text-teal-800 text-[11px]">
+                <p className="text-neutral-900 text-[11px]">
                   Enqueues an asynchronous verification worker job. Enforces a 5-minute cooldown to
                   prevent database overload.
                 </p>
@@ -272,7 +272,7 @@ export function AdminReconciliation({ token }) {
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="Operational justification for triggering on-demand ledger audit (min 10 characters)..."
-                  className="w-full p-2 border border-slate-300 rounded outline-none focus:border-teal-600 font-sans"
+                  className="w-full p-2 border border-slate-300 rounded outline-none focus:border-black font-sans"
                 />
               </div>
 
@@ -287,7 +287,7 @@ export function AdminReconciliation({ token }) {
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="px-4 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded font-semibold transition disabled:opacity-50"
+                  className="px-4 py-1.5 bg-black hover:bg-neutral-800 text-white rounded font-semibold transition disabled:opacity-50"
                 >
                   {actionLoading ? 'Enqueuing...' : 'Trigger Run'}
                 </button>

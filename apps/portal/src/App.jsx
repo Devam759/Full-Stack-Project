@@ -135,20 +135,22 @@ export function App() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-100 p-4">
-        <div className="max-w-md w-full bg-white rounded-lg border border-slate-200 shadow-sm p-6 space-y-6">
+      <div className="min-h-screen flex items-center justify-center bg-neutral-50 p-4">
+        <div className="max-w-md w-full bg-white rounded-2xl border border-neutral-200 shadow-sm p-8 space-y-6 animate-page-enter">
           <div className="flex items-center justify-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-teal-600 flex items-center justify-center text-white font-bold text-base">
+            <div className="w-10 h-10 rounded-xl bg-black flex items-center justify-center text-white font-black text-base tracking-tight">
               BL
             </div>
             <div>
-              <h1 className="font-bold text-lg text-slate-900">BorrowLoop Operations</h1>
-              <p className="text-xs text-slate-500">Care Agent & Admin Portal</p>
+              <h1 className="font-heading font-black text-lg text-black tracking-tight">
+                BorrowLoop Operations
+              </h1>
+              <p className="text-xs text-neutral-500">Care Agent & Admin Portal</p>
             </div>
           </div>
 
           {error && (
-            <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded text-xs flex items-start gap-2">
+            <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-start gap-2">
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
               <span>{error}</span>
             </div>
@@ -157,33 +159,35 @@ export function App() {
           {step === 'credentials' ? (
             <form onSubmit={handleCredentialsSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
                   Portal Email
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                  <Mail className="w-4 h-4 text-neutral-400 absolute left-3.5 top-3" />
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="admin@borrowloop.test"
-                    className="w-full text-xs pl-9 pr-3 py-2 border border-slate-300 rounded outline-none focus:border-teal-600"
+                    className="w-full text-xs pl-10 pr-3 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl outline-none focus:bg-white focus:border-black transition"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+                <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
+                  Password
+                </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                  <Lock className="w-4 h-4 text-neutral-400 absolute left-3.5 top-3" />
                   <input
                     type="password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••••••"
-                    className="w-full text-xs pl-9 pr-3 py-2 border border-slate-300 rounded outline-none focus:border-teal-600"
+                    className="w-full text-xs pl-10 pr-3 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl outline-none focus:bg-white focus:border-black transition"
                   />
                 </div>
               </div>
@@ -191,24 +195,26 @@ export function App() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded text-xs transition disabled:opacity-50"
+                className="w-full py-3 bg-black hover:bg-neutral-800 active:scale-[0.99] text-white font-bold rounded-xl text-xs transition disabled:opacity-50"
               >
                 {loading ? 'Verifying...' : 'Next: 2FA Authentication'}
               </button>
             </form>
           ) : (
             <form onSubmit={handleTotpSubmit} className="space-y-4">
-              <div className="p-3 bg-teal-50 border border-teal-200 rounded text-xs text-teal-800">
-                <p className="font-semibold">Two-Factor Authentication Required</p>
-                <p className="mt-0.5 text-teal-700">
+              <div className="p-3.5 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-800">
+                <p className="font-bold text-black">Two-Factor Authentication Required</p>
+                <p className="mt-0.5 text-neutral-600">
                   Enter the 6-digit verification code from your authenticator app (TOTP).
                 </p>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">TOTP Code</label>
+                <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
+                  TOTP Code
+                </label>
                 <div className="relative">
-                  <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                  <KeyRound className="w-4 h-4 text-neutral-400 absolute left-3.5 top-3" />
                   <input
                     type="text"
                     required
@@ -217,7 +223,7 @@ export function App() {
                     value={totpCode}
                     onChange={(e) => setTotpCode(e.target.value)}
                     placeholder="123456"
-                    className="w-full text-center text-sm tracking-widest pl-9 pr-3 py-2 border border-slate-300 rounded outline-none focus:border-teal-600 font-mono"
+                    className="w-full text-center text-sm tracking-widest pl-10 pr-3 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl outline-none focus:bg-white focus:border-black font-mono transition"
                   />
                 </div>
               </div>
@@ -225,7 +231,7 @@ export function App() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded text-xs transition disabled:opacity-50"
+                className="w-full py-3 bg-black hover:bg-neutral-800 active:scale-[0.99] text-white font-bold rounded-xl text-xs transition disabled:opacity-50"
               >
                 {loading ? 'Validating Token...' : 'Verify & Log In'}
               </button>
@@ -233,7 +239,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setStep('credentials')}
-                className="w-full text-center text-xs text-slate-500 hover:text-slate-800 py-1"
+                className="w-full text-center text-xs text-neutral-500 hover:text-black font-medium py-1 transition"
               >
                 Back to credentials
               </button>
@@ -245,43 +251,45 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-100 text-slate-900">
-      <header className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between shadow-sm">
+    <div className="min-h-screen flex flex-col bg-white text-black">
+      <header className="sticky top-0 z-40 bg-black text-white border-b border-neutral-800 px-6 py-3.5 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-teal-600 flex items-center justify-center text-white font-bold text-sm">
+          <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center text-black font-black text-sm tracking-tight">
             BL
           </div>
           <div>
-            <h1 className="font-bold text-base text-slate-900">BorrowLoop Operations Portal</h1>
-            <p className="text-xs text-slate-500">
+            <h1 className="font-heading font-black text-base text-white tracking-tight">
+              BorrowLoop Operations Portal
+            </h1>
+            <p className="text-[11px] text-neutral-400">
               {isAdmin ? 'Full Administrative Control' : 'Customer Care Workspace'}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+          <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-amber-400 text-black">
             Demo money
           </span>
 
           {isAdmin ? (
-            <span className="px-2 py-0.5 rounded text-xs font-bold bg-purple-100 text-purple-800 border border-purple-200 uppercase tracking-wider">
+            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-neutral-800 text-white border border-neutral-700 uppercase tracking-wider">
               Admin
             </span>
           ) : (
-            <span className="px-2 py-0.5 rounded text-xs font-semibold bg-blue-100 text-blue-800">
+            <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-neutral-800 text-neutral-200 border border-neutral-700">
               Care Agent
             </span>
           )}
 
-          <span className="text-xs font-mono font-medium text-slate-700">
+          <span className="hidden sm:inline text-xs font-mono font-medium text-neutral-300">
             {maskEmail(currentUser?.email)}
           </span>
 
           <button
             type="button"
             onClick={handleLogout}
-            className="flex items-center gap-1 px-2.5 py-1 text-xs text-slate-600 hover:text-red-700 border border-slate-300 rounded hover:bg-slate-50 transition"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-neutral-300 hover:text-white border border-neutral-700 rounded-full hover:bg-neutral-800 transition"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Log out</span>
@@ -290,7 +298,7 @@ export function App() {
       </header>
 
       <div className="flex-1 max-w-7xl w-full mx-auto p-6 grid grid-cols-1 md:grid-cols-4 gap-6">
-        <aside className="bg-white rounded-lg p-4 border border-slate-200 shadow-sm space-y-4 h-fit">
+        <aside className="bg-neutral-50 rounded-2xl p-4 border border-neutral-200 space-y-4 h-fit">
           {/* Admin Navigation Section (ONLY rendered for Admin users) */}
           {isAdmin && (
             <div className="space-y-1">
@@ -305,7 +313,7 @@ export function App() {
                 }}
                 className={`w-full flex items-center gap-3 px-3 py-2 rounded text-xs font-medium transition ${
                   activeNav === 'admin-overview'
-                    ? 'text-teal-700 bg-teal-50'
+                    ? 'text-white bg-black font-semibold rounded-xl'
                     : 'text-slate-600 hover:bg-slate-50'
                 }`}
               >
@@ -321,7 +329,7 @@ export function App() {
                 }}
                 className={`w-full flex items-center gap-3 px-3 py-2 rounded text-xs font-medium transition ${
                   activeNav === 'admin-users'
-                    ? 'text-teal-700 bg-teal-50'
+                    ? 'text-white bg-black font-semibold rounded-xl'
                     : 'text-slate-600 hover:bg-slate-50'
                 }`}
               >
@@ -337,7 +345,7 @@ export function App() {
                 }}
                 className={`w-full flex items-center gap-3 px-3 py-2 rounded text-xs font-medium transition ${
                   activeNav === 'admin-communities'
-                    ? 'text-teal-700 bg-teal-50'
+                    ? 'text-white bg-black font-semibold rounded-xl'
                     : 'text-slate-600 hover:bg-slate-50'
                 }`}
               >
@@ -353,7 +361,7 @@ export function App() {
                 }}
                 className={`w-full flex items-center gap-3 px-3 py-2 rounded text-xs font-medium transition ${
                   activeNav === 'admin-staff'
-                    ? 'text-teal-700 bg-teal-50'
+                    ? 'text-white bg-black font-semibold rounded-xl'
                     : 'text-slate-600 hover:bg-slate-50'
                 }`}
               >
@@ -369,7 +377,7 @@ export function App() {
                 }}
                 className={`w-full flex items-center gap-3 px-3 py-2 rounded text-xs font-medium transition ${
                   activeNav === 'admin-appeals'
-                    ? 'text-teal-700 bg-teal-50'
+                    ? 'text-white bg-black font-semibold rounded-xl'
                     : 'text-slate-600 hover:bg-slate-50'
                 }`}
               >
@@ -385,7 +393,7 @@ export function App() {
                 }}
                 className={`w-full flex items-center gap-3 px-3 py-2 rounded text-xs font-medium transition ${
                   activeNav === 'admin-reconciliation'
-                    ? 'text-teal-700 bg-teal-50'
+                    ? 'text-white bg-black font-semibold rounded-xl'
                     : 'text-slate-600 hover:bg-slate-50'
                 }`}
               >
@@ -401,7 +409,7 @@ export function App() {
                 }}
                 className={`w-full flex items-center gap-3 px-3 py-2 rounded text-xs font-medium transition ${
                   activeNav === 'admin-audit'
-                    ? 'text-teal-700 bg-teal-50'
+                    ? 'text-white bg-black font-semibold rounded-xl'
                     : 'text-slate-600 hover:bg-slate-50'
                 }`}
               >
@@ -417,7 +425,7 @@ export function App() {
                 }}
                 className={`w-full flex items-center gap-3 px-3 py-2 rounded text-xs font-medium transition ${
                   activeNav === 'admin-ads'
-                    ? 'text-teal-700 bg-teal-50'
+                    ? 'text-white bg-black font-semibold rounded-xl'
                     : 'text-slate-600 hover:bg-slate-50'
                 }`}
               >
@@ -440,7 +448,7 @@ export function App() {
               }}
               className={`w-full flex items-center gap-3 px-3 py-2 rounded text-xs font-medium transition ${
                 activeNav === 'disputes'
-                  ? 'text-teal-700 bg-teal-50'
+                  ? 'text-white bg-black font-semibold rounded-xl'
                   : 'text-slate-600 hover:bg-slate-50'
               }`}
             >
@@ -455,7 +463,7 @@ export function App() {
               }}
               className={`w-full flex items-center gap-3 px-3 py-2 rounded text-xs font-medium transition ${
                 activeNav === 'moderation'
-                  ? 'text-teal-700 bg-teal-50'
+                  ? 'text-white bg-black font-semibold rounded-xl'
                   : 'text-slate-600 hover:bg-slate-50'
               }`}
             >
@@ -470,7 +478,7 @@ export function App() {
               }}
               className={`w-full flex items-center gap-3 px-3 py-2 rounded text-xs font-medium transition ${
                 activeNav === 'users'
-                  ? 'text-teal-700 bg-teal-50'
+                  ? 'text-white bg-black font-semibold rounded-xl'
                   : 'text-slate-600 hover:bg-slate-50'
               }`}
             >
@@ -485,7 +493,7 @@ export function App() {
               }}
               className={`w-full flex items-center gap-3 px-3 py-2 rounded text-xs font-medium transition ${
                 activeNav === 'settings'
-                  ? 'text-teal-700 bg-teal-50'
+                  ? 'text-white bg-black font-semibold rounded-xl'
                   : 'text-slate-600 hover:bg-slate-50'
               }`}
             >
@@ -495,7 +503,7 @@ export function App() {
           </div>
         </aside>
 
-        <main className="md:col-span-3">
+        <main key={activeNav} className="md:col-span-3 animate-page-enter">
           {/* Admin Routes (Guarded: Only rendered if isAdmin) */}
           {isAdmin && activeNav === 'admin-overview' && <AdminOverview token={token} />}
           {isAdmin && activeNav === 'admin-users' && <AdminUsers token={token} />}

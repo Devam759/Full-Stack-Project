@@ -78,7 +78,7 @@ export function AdminAuditLog({ token }) {
             value={actionFilter}
             onChange={(e) => setActionFilter(e.target.value)}
             placeholder="Filter by Action (e.g. user_banned, ad_master_enabled)..."
-            className="w-full text-xs px-3 py-2 border border-slate-300 rounded outline-none focus:border-teal-600 font-mono"
+            className="w-full text-xs px-3 py-2 border border-slate-300 rounded outline-none focus:border-black font-mono"
           />
         </div>
         <div className="sm:w-64">
@@ -87,7 +87,7 @@ export function AdminAuditLog({ token }) {
             value={targetTypeFilter}
             onChange={(e) => setTargetTypeFilter(e.target.value)}
             placeholder="Filter by Target Type (e.g. user, dispute)..."
-            className="w-full text-xs px-3 py-2 border border-slate-300 rounded outline-none focus:border-teal-600 font-mono"
+            className="w-full text-xs px-3 py-2 border border-slate-300 rounded outline-none focus:border-black font-mono"
           />
         </div>
       </div>
@@ -122,7 +122,7 @@ export function AdminAuditLog({ token }) {
                   >
                     <td className="p-3 text-slate-400">
                       {expandedId === row._id ? (
-                        <ChevronDown className="w-4 h-4 text-teal-600" />
+                        <ChevronDown className="w-4 h-4 text-black" />
                       ) : (
                         <ChevronRight className="w-4 h-4" />
                       )}

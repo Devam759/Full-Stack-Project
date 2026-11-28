@@ -137,7 +137,7 @@ export function AdminCommunities({ token }) {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="text-xs px-3 py-1.5 border border-slate-300 rounded outline-none focus:border-teal-600 bg-white"
+            className="text-xs px-3 py-1.5 border border-slate-300 rounded outline-none focus:border-black bg-white"
           >
             <option value="all">All Communities</option>
             <option value="active">Active</option>
@@ -278,7 +278,7 @@ export function AdminCommunities({ token }) {
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="State the reason for this action (min 10 characters)..."
-                  className="w-full p-2 border border-slate-300 rounded outline-none focus:border-teal-600 font-sans"
+                  className="w-full p-2 border border-slate-300 rounded outline-none focus:border-black font-sans"
                 />
               </div>
 
@@ -296,7 +296,7 @@ export function AdminCommunities({ token }) {
                   className={`px-4 py-1.5 text-white rounded font-semibold transition disabled:opacity-50 ${
                     modalType === 'suspend'
                       ? 'bg-red-600 hover:bg-red-700'
-                      : 'bg-teal-600 hover:bg-teal-700'
+                      : 'bg-black hover:bg-neutral-800'
                   }`}
                 >
                   {actionLoading ? 'Executing...' : 'Confirm'}

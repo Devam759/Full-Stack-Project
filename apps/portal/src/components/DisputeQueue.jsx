@@ -120,7 +120,7 @@ export function DisputeQueue({ token, onSelectDispute }) {
             onClick={() => setActiveTab('unassigned')}
             className={`px-4 py-2 text-xs font-bold border-b-2 transition -mb-px ${
               activeTab === 'unassigned'
-                ? 'border-teal-600 text-teal-700'
+                ? 'border-black text-black'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -131,7 +131,7 @@ export function DisputeQueue({ token, onSelectDispute }) {
             onClick={() => setActiveTab('my_disputes')}
             className={`px-4 py-2 text-xs font-bold border-b-2 transition -mb-px ${
               activeTab === 'my_disputes'
-                ? 'border-teal-600 text-teal-700'
+                ? 'border-black text-black'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -142,7 +142,7 @@ export function DisputeQueue({ token, onSelectDispute }) {
             onClick={() => setActiveTab('all')}
             className={`px-4 py-2 text-xs font-bold border-b-2 transition -mb-px ${
               activeTab === 'all'
-                ? 'border-teal-600 text-teal-700'
+                ? 'border-black text-black'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -156,7 +156,7 @@ export function DisputeQueue({ token, onSelectDispute }) {
           <select
             value={reasonFilter}
             onChange={(e) => setReasonFilter(e.target.value)}
-            className="text-xs border border-slate-300 rounded px-2.5 py-1.5 bg-white outline-none focus:border-teal-600"
+            className="text-xs border border-slate-300 rounded px-2.5 py-1.5 bg-white outline-none focus:border-black"
           >
             <option value="all">All Reasons</option>
             <option value="damage">Damage Claim</option>
@@ -171,7 +171,7 @@ export function DisputeQueue({ token, onSelectDispute }) {
       <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
         {loading && (
           <div className="p-8 text-center text-xs text-slate-500">
-            <RefreshCw className="w-5 h-5 mx-auto mb-2 animate-spin text-teal-600" />
+            <RefreshCw className="w-5 h-5 mx-auto mb-2 animate-spin text-black" />
             Loading queue...
           </div>
         )}
@@ -245,7 +245,7 @@ export function DisputeQueue({ token, onSelectDispute }) {
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
-                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 rounded transition"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-black bg-neutral-100 hover:bg-neutral-200 rounded transition"
                     >
                       <span>Open Case File</span>
                       <ChevronRight className="w-3.5 h-3.5" />

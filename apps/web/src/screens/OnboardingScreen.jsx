@@ -1,13 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Search,
   Calendar,
   MapPin,
   ArrowRight,
   Shield,
-  Sparkles,
   ChevronDown,
-  ChevronUp,
   Camera,
   Tent,
   Wrench,
@@ -16,17 +14,39 @@ import {
   BookOpen,
   CheckCircle2,
   QrCode,
-  Users,
   Smartphone,
 } from 'lucide-react';
 
 export function OnboardingScreen({ onNavigate }) {
-  const [activeTab, setActiveTab] = useState('borrow'); // 'borrow', 'lend', 'communities'
   const [pickupLocation, setPickupLocation] = useState('Indiranagar, Bengaluru');
   const [itemQuery, setItemQuery] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [openFaq, setOpenFaq] = useState(null);
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const sections = root.querySelectorAll('.reveal-section');
+    if (typeof IntersectionObserver === 'undefined') {
+      sections.forEach((el) => el.classList.add('is-visible'));
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -32px 0px' },
+    );
+    sections.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
 
   const toggleFaq = (index) => {
     setOpenFaq(openFaq === index ? null : index);
@@ -91,80 +111,63 @@ export function OnboardingScreen({ onNavigate }) {
   const faqs = [
     {
       q: 'How does the security deposit work?',
-      a: 'When you request a booking, the required deposit is locked into zero-risk escrow inside our double-entry ledger. Your money is never directly transferred to the lender; it remains safely frozen until return handover is completed and verified via QR code.',
+      a: 'When you book an item, the required deposit is safely held by BorrowLoop. Your money is never sent directly to the owner—it stays protected until you return the item and complete the handover check.',
     },
     {
       q: 'How do pickup and return QR codes protect me?',
-      a: 'Both parties meet in person and scan a dynamic, cryptographic QR code. This timestamped handover verifies item condition and starts or stops the rental clock atomically, completely eliminating "he said, she said" disputes.',
+      a: 'When you meet in person, both of you scan a quick QR code in the app. This confirms the handover, records the item’s condition, and automatically starts or ends your rental timer.',
     },
     {
       q: 'What is Demo Money?',
-      a: 'BorrowLoop operates with a simulated financial sandbox. Every user receives a pre-credited demo wallet balance to simulate real escrow, penalties, and double-entry accounting without risking real funds.',
+      a: 'BorrowLoop includes a built-in demo wallet so you can try everything safely. Every new account starts with free Demo Money to test bookings, security deposits, and payouts without using real cash.',
     },
     {
       q: 'Can I earn rent by lending my own idle equipment?',
-      a: 'Yes! Simply sign up, select your local or neighborhood community, and list your item with photos, daily rent, and deposit. Once approved, members can book your gear and you earn 90% of the daily rental rate.',
+      a: 'Yes! Simply sign up, join a local or neighborhood community, and list your item with photos, daily rent, and deposit. Once approved, members can book your gear and you earn 90% of the daily rental rate.',
     },
     {
       q: 'What happens if an item is returned damaged or late?',
-      a: 'If an item is returned late, automated late fees are deducted from the escrow deposit. If condition issues arise, either party can freeze the deposit and file a dispute with photos for our Care Team to review and resolve.',
+      a: 'If an item is returned late, standard late fees are covered from the held deposit. If there is any damage or issue, either person can pause the deposit and request support with photos so our Care Team can help resolve it fairly.',
     },
   ];
 
   return (
-    <div className="w-full bg-white text-slate-900 font-sans">
-      {/* 1. HERO SECTION (Uber 2-column layout) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-14">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          {/* Left Column: Mode Tabs & Booking Search Card */}
-          <div className="lg:col-span-6 space-y-6">
-            {/* Mode Selector Tabs */}
-            <div className="inline-flex items-center gap-1 p-1 bg-neutral-100 rounded-full border border-neutral-200">
-              <button
-                type="button"
-                onClick={() => setActiveTab('borrow')}
-                className={`flex items-center gap-2 px-5 py-2 rounded-full text-xs font-bold transition ${
-                  activeTab === 'borrow'
-                    ? 'bg-black text-white shadow-xs'
-                    : 'text-neutral-600 hover:text-black'
-                }`}
-              >
-                <Search className="w-3.5 h-3.5" />
-                <span>Borrow gear</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('lend')}
-                className={`flex items-center gap-2 px-5 py-2 rounded-full text-xs font-bold transition ${
-                  activeTab === 'lend'
-                    ? 'bg-black text-white shadow-xs'
-                    : 'text-neutral-600 hover:text-black'
-                }`}
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Lend & earn</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('communities')}
-                className="flex items-center gap-2 px-5 py-2 rounded-full text-xs font-bold text-neutral-600 hover:text-black transition"
-              >
-                <Users className="w-3.5 h-3.5" />
-                <span>Communities</span>
-              </button>
-            </div>
+    <div ref={rootRef} className="w-full bg-white text-slate-900 font-sans">
+      {/* DEMO MONEY BANNER (Pinned at top of home page) */}
+      <section className="sticky top-[60px] z-30 bg-amber-500 text-black py-2.5 px-4 font-medium text-xs border-b border-amber-600/20">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="px-2 py-0.5 bg-black text-amber-300 rounded font-bold uppercase tracking-wider text-[10px]">
+              Demo Mode
+            </span>
+            <span>
+              Your wallet comes pre-loaded with Demo Money so you can try borrowing, lending, and
+              deposits risk-free.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('items')}
+            className="underline font-bold hover:text-white transition"
+          >
+            Browse all items &rarr;
+          </button>
+        </div>
+      </section>
 
+      {/* 1. HERO SECTION (Uber 2-column layout) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-14 animate-page-enter">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          {/* Left Column: Headline & Booking Search Card */}
+          <div className="lg:col-span-6 space-y-6">
             {/* Display Headline */}
             <div>
               <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-black leading-tight">
-                {activeTab === 'borrow'
-                  ? 'Borrow anything in your community'
-                  : 'Monetize your idle equipment safely'}
+                Borrow anything in your community
               </h1>
               <p className="mt-3 text-base text-neutral-600 font-normal leading-relaxed">
-                {activeTab === 'borrow'
-                  ? 'Access high-value cameras, camping gear, and power tools from verified neighbors. Secured with escrow deposits and QR handovers.'
-                  : 'Earn passive income from tools and electronics sitting in your closet, backed by guaranteed security deposits and verified member IDs.'}
+                Access high-value cameras, camping gear, and power tools from verified neighbors.
+                Secured with escrow deposits and QR handovers.
               </p>
             </div>
 
@@ -233,7 +236,7 @@ export function OnboardingScreen({ onNavigate }) {
                   type="submit"
                   className="w-full py-3.5 px-6 bg-black hover:bg-neutral-800 active:scale-[0.99] text-white font-bold text-sm rounded-xl transition flex items-center justify-center gap-2 shadow-sm"
                 >
-                  <span>{activeTab === 'borrow' ? 'See available items' : 'List an item now'}</span>
+                  <span>See available items</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -261,30 +264,8 @@ export function OnboardingScreen({ onNavigate }) {
         </div>
       </section>
 
-      {/* 2. DEMO MONEY BANNER (Uber promo notification strip) */}
-      <section className="bg-amber-500 text-black py-3 px-4 font-medium text-xs">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 bg-black text-amber-300 rounded font-bold uppercase tracking-wider text-[10px]">
-              Demo Mode
-            </span>
-            <span>
-              Pre-credited simulation wallet active. Explore double-entry ledger transactions and
-              escrow safely.
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => onNavigate('items')}
-            className="underline font-bold hover:text-white transition"
-          >
-            Browse all items &rarr;
-          </button>
-        </div>
-      </section>
-
       {/* 3. "EXPLORE WHAT YOU CAN BORROW" (Uber 6-Card Category Grid) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 reveal-section">
         <div className="space-y-2 mb-8">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-black tracking-tight">
             Explore what you can borrow with BorrowLoop
@@ -301,7 +282,7 @@ export function OnboardingScreen({ onNavigate }) {
               <div
                 key={cat.id}
                 onClick={() => onNavigate('items')}
-                className="group cursor-pointer bg-neutral-50 hover:bg-neutral-100/80 rounded-2xl p-5 border border-neutral-200 transition duration-200 flex flex-col justify-between space-y-4"
+                className="group cursor-pointer bg-neutral-50 hover:bg-neutral-100/80 rounded-2xl p-5 border border-neutral-200 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 flex flex-col justify-between space-y-4"
               >
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
@@ -332,7 +313,7 @@ export function OnboardingScreen({ onNavigate }) {
       </section>
 
       {/* 4. "PLAN FOR LATER" (Uber Reserve Split Feature Card) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 reveal-section">
         <div className="bg-neutral-50 border border-neutral-200 rounded-3xl p-8 sm:p-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             {/* Left side */}
@@ -366,10 +347,10 @@ export function OnboardingScreen({ onNavigate }) {
               <div className="flex items-start gap-3">
                 <CheckCircle2 className="w-5 h-5 text-black shrink-0 mt-0.5" />
                 <div>
-                  <h4 className="text-sm font-bold text-black">Atomic Date Lock</h4>
+                  <h4 className="text-sm font-bold text-black">Guaranteed Availability</h4>
                   <p className="text-xs text-neutral-600">
-                    No double-booking conflicts. Dates are locked with distributed ACID
-                    transactions.
+                    No double-booking conflicts. Once confirmed, your dates are exclusively reserved
+                    for you.
                   </p>
                 </div>
               </div>
@@ -377,9 +358,10 @@ export function OnboardingScreen({ onNavigate }) {
               <div className="flex items-start gap-3">
                 <CheckCircle2 className="w-5 h-5 text-black shrink-0 mt-0.5" />
                 <div>
-                  <h4 className="text-sm font-bold text-black">Protected Escrow</h4>
+                  <h4 className="text-sm font-bold text-black">Protected Security Deposit</h4>
                   <p className="text-xs text-neutral-600">
-                    Deposit stays frozen in double-entry ledger until you confirm pickup condition.
+                    Your deposit stays safely held until you meet up and confirm the item&apos;s
+                    condition.
                   </p>
                 </div>
               </div>
@@ -387,9 +369,10 @@ export function OnboardingScreen({ onNavigate }) {
               <div className="flex items-start gap-3">
                 <CheckCircle2 className="w-5 h-5 text-black shrink-0 mt-0.5" />
                 <div>
-                  <h4 className="text-sm font-bold text-black">Automatic Return Settlement</h4>
+                  <h4 className="text-sm font-bold text-black">Instant Deposit Refund</h4>
                   <p className="text-xs text-neutral-600">
-                    Instant deposit refund to your wallet as soon as return QR is scanned.
+                    Your deposit is refunded straight to your wallet as soon as the return QR is
+                    scanned.
                   </p>
                 </div>
               </div>
@@ -399,16 +382,16 @@ export function OnboardingScreen({ onNavigate }) {
       </section>
 
       {/* 5. DARK CONTRAST SECTION (Matching "Uber One" Spotlight) */}
-      <section className="bg-black text-white py-16 px-4 sm:px-6 lg:px-8">
+      <section className="bg-black text-white py-16 px-4 sm:px-6 lg:px-8 reveal-section">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-8 space-y-4">
             <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
-              Zero-deposit risk with mathematically verified escrow
+              Borrow and lend with complete peace of mind
             </h2>
             <p className="text-sm text-neutral-400 max-w-xl leading-relaxed">
-              Every transaction is journaled in an append-only double-entry ledger. Lenders receive
-              automated compensation for damage, borrowers enjoy dispute mediation with photo
-              evidence, and both sides build trust scores.
+              Every booking is protected by our held-deposit guarantee. Owners stay protected
+              against damage, borrowers get fair photo-backed support, and everyone builds a trusted
+              community rating.
             </p>
             <div className="pt-2 flex items-center gap-4">
               <button
@@ -431,10 +414,9 @@ export function OnboardingScreen({ onNavigate }) {
           <div className="lg:col-span-4 flex justify-center">
             <div className="p-8 rounded-3xl bg-neutral-900 border border-neutral-800 text-center space-y-4 w-full max-w-sm">
               <Shield className="w-12 h-12 text-white mx-auto" />
-              <div className="text-2xl font-bold text-white">100% Escrow Protected</div>
+              <div className="text-2xl font-bold text-white">100% Deposit Protected</div>
               <p className="text-xs text-neutral-400">
-                Backed by enterprise-grade cryptographic escrow and secure two-sided QR
-                verification.
+                Backed by held security deposits and quick in-person QR check-in.
               </p>
             </div>
           </div>
@@ -442,7 +424,7 @@ export function OnboardingScreen({ onNavigate }) {
       </section>
 
       {/* 6. "BORROW WITH FRIENDS SEAMLESSLY" (Split Feature) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 reveal-section">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           {/* Left: Graphic Mockup */}
           <div className="lg:col-span-6 bg-neutral-50 rounded-3xl p-8 border border-neutral-200">
@@ -465,7 +447,7 @@ export function OnboardingScreen({ onNavigate }) {
                   </div>
                   <div className="text-[11px] text-neutral-500">Scan pickup QR to release gear</div>
                   <span className="inline-block px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded font-semibold text-[10px]">
-                    Escrow Locked: ₹5,000.00
+                    Deposit Held: ₹5,000.00
                   </span>
                 </div>
               </div>
@@ -501,7 +483,7 @@ export function OnboardingScreen({ onNavigate }) {
       </section>
 
       {/* 7. THREE-CARD EDITORIAL GRID (Matching Uber 3-card photo grid) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 reveal-section">
         <div className="space-y-2 mb-8">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-black tracking-tight">
             Use BorrowLoop to power your lifestyle
@@ -593,15 +575,15 @@ export function OnboardingScreen({ onNavigate }) {
       </section>
 
       {/* 8. "LOOKING FOR CAMPUS SOLUTIONS?" (Matching Uber for Business) */}
-      <section className="bg-black text-white py-16 px-4 sm:px-6 lg:px-8">
+      <section className="bg-black text-white py-16 px-4 sm:px-6 lg:px-8 reveal-section">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-4">
             <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
               Bring BorrowLoop to your company, society, or co-working hub
             </h2>
             <p className="text-sm text-neutral-400 max-w-xl leading-relaxed">
-              Launch a branded private sharing circle with domain-restricted signups (@company.com),
-              automated trust scores, and zero platform maintenance overhead.
+              Create a private sharing circle for your workplace, neighborhood, or club with
+              verified member signups and zero hassle.
             </p>
             <div className="pt-2 flex items-center gap-4">
               <button
@@ -615,19 +597,19 @@ export function OnboardingScreen({ onNavigate }) {
           </div>
 
           <div className="lg:col-span-5 rounded-2xl overflow-hidden border border-neutral-800 bg-neutral-900 p-6 space-y-3">
-            <div className="text-sm font-bold text-white">Community Leader Features</div>
+            <div className="text-sm font-bold text-white">Community Organizer Perks</div>
             <ul className="text-xs text-neutral-400 space-y-2">
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-white" />
-                <span>Custom member approval queues</span>
+                <span>Easy member approval controls</span>
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-white" />
-                <span>Private borrowing restricted to verified email domains</span>
+                <span>Private sharing restricted to verified members</span>
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-white" />
-                <span>Zero infrastructure or server management needed</span>
+                <span>No technical setup required</span>
               </li>
             </ul>
           </div>
@@ -635,7 +617,7 @@ export function OnboardingScreen({ onNavigate }) {
       </section>
 
       {/* 9. FREQUENTLY ASKED QUESTIONS (Uber-style Accordion) */}
-      <section className="max-w-4xl mx-auto px-4 sm:px-6 py-16 space-y-6">
+      <section className="max-w-4xl mx-auto px-4 sm:px-6 py-16 space-y-6 reveal-section">
         {/* Schema.org FAQPage JSON-LD for Google Rich Results */}
         <script
           type="application/ld+json"
@@ -673,22 +655,24 @@ export function OnboardingScreen({ onNavigate }) {
                 className="w-full flex items-center justify-between text-left font-bold text-base text-black hover:text-neutral-600 transition"
               >
                 <span>{faq.q}</span>
-                {openFaq === index ? (
-                  <ChevronUp className="w-5 h-5 text-neutral-500 shrink-0" />
-                ) : (
-                  <ChevronDown className="w-5 h-5 text-neutral-500 shrink-0" />
-                )}
+                <ChevronDown
+                  className={`w-5 h-5 text-neutral-500 shrink-0 transition-transform duration-200 ${
+                    openFaq === index ? 'rotate-180' : ''
+                  }`}
+                />
               </button>
-              {openFaq === index && (
-                <p className="mt-3 text-xs text-neutral-600 leading-relaxed pr-8">{faq.a}</p>
-              )}
+              <div className={`accordion-content ${openFaq === index ? 'is-open' : ''}`}>
+                <div className="accordion-inner">
+                  <p className="mt-3 text-xs text-neutral-600 leading-relaxed pr-8">{faq.a}</p>
+                </div>
+              </div>
             </div>
           ))}
         </div>
       </section>
 
       {/* 10. "DO MORE IN THE APP" (PWA / Mobile Section) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 reveal-section">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="bg-neutral-50 rounded-2xl p-6 border border-neutral-200 flex items-center gap-6">
             <div className="p-3 bg-white rounded-xl border border-neutral-200 shadow-xs">
@@ -707,9 +691,10 @@ export function OnboardingScreen({ onNavigate }) {
               <Smartphone className="w-16 h-16" />
             </div>
             <div className="space-y-1">
-              <h3 className="font-bold text-base text-black">Install the BorrowLoop PWA</h3>
+              <h3 className="font-bold text-base text-black">Install the BorrowLoop App</h3>
               <p className="text-xs text-neutral-500">
-                Works offline, sends real-time booking updates, and provides instant camera access.
+                Get instant booking alerts and quick camera access for QR check-ins right from your
+                home screen.
               </p>
             </div>
           </div>
@@ -788,65 +773,73 @@ export function OnboardingScreen({ onNavigate }) {
               </h4>
               <ul className="space-y-2">
                 <li>
-                  <span className="hover:text-white cursor-pointer">Two-Sided QR Handover</span>
+                  <span className="hover:text-white cursor-pointer">QR Handover Check-in</span>
                 </li>
                 <li>
-                  <span className="hover:text-white cursor-pointer">Escrow Security Deposit</span>
+                  <span className="hover:text-white cursor-pointer">Protected Deposits</span>
                 </li>
                 <li>
-                  <span className="hover:text-white cursor-pointer">Blind Rating System</span>
+                  <span className="hover:text-white cursor-pointer">Community Ratings</span>
                 </li>
                 <li>
-                  <span className="hover:text-white cursor-pointer">Dispute Resolution</span>
+                  <span className="hover:text-white cursor-pointer">24/7 Care Support</span>
                 </li>
               </ul>
             </div>
 
             <div className="space-y-3">
-              <h4 className="font-bold text-white uppercase tracking-wider text-[11px]">
-                Developers & API
-              </h4>
+              <h4 className="font-bold text-white uppercase tracking-wider text-[11px]">Company</h4>
               <ul className="space-y-2">
                 <li>
-                  <a
-                    href="http://localhost:4000/v1/docs"
-                    target="_blank"
-                    rel="noreferrer"
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('communities')}
                     className="hover:text-white"
                   >
-                    Interactive Swagger Docs
-                  </a>
+                    About BorrowLoop
+                  </button>
                 </li>
                 <li>
-                  <a
-                    href="https://github.com/Devam759/Full-Stack-Project"
-                    target="_blank"
-                    rel="noreferrer"
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('items')}
                     className="hover:text-white"
                   >
-                    GitHub Repository
-                  </a>
+                    Browse Catalog
+                  </button>
                 </li>
                 <li>
-                  <span className="hover:text-white cursor-pointer">Double-Entry Invariants</span>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('signup')}
+                    className="hover:text-white"
+                  >
+                    Create Account
+                  </button>
                 </li>
                 <li>
-                  <span className="hover:text-white cursor-pointer">Security Architecture</span>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('login')}
+                    className="hover:text-white"
+                  >
+                    Sign In
+                  </button>
                 </li>
               </ul>
             </div>
 
             <div className="space-y-3">
               <h4 className="font-bold text-white uppercase tracking-wider text-[11px]">
-                Company & Security
+                Safe Sharing
               </h4>
               <p className="text-[11px] leading-relaxed text-neutral-400">
-                Enterprise peer-to-peer sharing network with double-entry cryptographic ledger,
-                automated escrow protection, and instantaneous QR verification.
+                BorrowLoop connects neighbors and local communities to share everyday gear safely
+                with held deposits and verified handovers.
               </p>
               <div className="pt-1">
                 <span className="inline-block px-2.5 py-1 bg-amber-400/20 text-amber-300 border border-amber-400/30 rounded font-semibold text-[10px]">
-                  Simulated Demo Currency
+                  Demo Money Enabled
                 </span>
               </div>
             </div>

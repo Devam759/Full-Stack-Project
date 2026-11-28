@@ -179,7 +179,7 @@ export function AdminUsers({ token }) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by full email (e.g. user@example.com)..."
-            className="w-full text-xs pl-9 pr-3 py-2 border border-slate-300 rounded outline-none focus:border-teal-600"
+            className="w-full text-xs pl-9 pr-3 py-2 border border-slate-300 rounded outline-none focus:border-black"
           />
         </div>
 
@@ -187,7 +187,7 @@ export function AdminUsers({ token }) {
           <select
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
-            className="text-xs px-3 py-2 border border-slate-300 rounded outline-none focus:border-teal-600 bg-white"
+            className="text-xs px-3 py-2 border border-slate-300 rounded outline-none focus:border-black bg-white"
           >
             <option value="all">All Roles</option>
             <option value="user">User</option>
@@ -198,7 +198,7 @@ export function AdminUsers({ token }) {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="text-xs px-3 py-2 border border-slate-300 rounded outline-none focus:border-teal-600 bg-white"
+            className="text-xs px-3 py-2 border border-slate-300 rounded outline-none focus:border-black bg-white"
           >
             <option value="all">All Statuses</option>
             <option value="active">Active</option>
@@ -470,7 +470,7 @@ export function AdminUsers({ token }) {
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="State the regulatory or operational reason for this action (min 10 characters)..."
-                  className="w-full p-2 border border-slate-300 rounded outline-none focus:border-teal-600 font-sans"
+                  className="w-full p-2 border border-slate-300 rounded outline-none focus:border-black font-sans"
                 />
               </div>
 
@@ -488,7 +488,7 @@ export function AdminUsers({ token }) {
                   className={`px-4 py-1.5 text-white rounded font-semibold transition disabled:opacity-50 ${
                     modalType === 'ban'
                       ? 'bg-red-600 hover:bg-red-700'
-                      : 'bg-teal-600 hover:bg-teal-700'
+                      : 'bg-black hover:bg-neutral-800'
                   }`}
                 >
                   {actionLoading ? 'Executing...' : 'Confirm Action'}

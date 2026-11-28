@@ -57,13 +57,13 @@ export function UserLookup({ token }) {
             value={userIdInput}
             onChange={(e) => setUserIdInput(e.target.value)}
             placeholder="Enter User ID (e.g. 6af9...)"
-            className="w-full text-xs pl-9 pr-3 py-2 border border-slate-300 rounded outline-none focus:border-teal-600 font-mono"
+            className="w-full text-xs pl-9 pr-3 py-2 border border-slate-300 rounded outline-none focus:border-black font-mono"
           />
         </div>
         <button
           type="submit"
           disabled={loading}
-          className="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs rounded transition disabled:opacity-50 flex items-center gap-1.5"
+          className="px-4 py-2 bg-black hover:bg-neutral-800 text-white font-semibold text-xs rounded transition disabled:opacity-50 flex items-center gap-1.5"
         >
           {loading ? (
             <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -87,7 +87,7 @@ export function UserLookup({ token }) {
           {/* Top Banner */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-full bg-teal-100 text-teal-800 flex items-center justify-center font-bold text-lg">
+              <div className="w-12 h-12 rounded-full bg-neutral-200 text-black flex items-center justify-center font-bold text-lg">
                 {profile.name ? profile.name[0].toUpperCase() : 'U'}
               </div>
               <div>
@@ -121,7 +121,7 @@ export function UserLookup({ token }) {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
             <div className="p-3 bg-slate-50 rounded border border-slate-200 space-y-1">
               <span className="text-slate-500 font-semibold flex items-center gap-1">
-                <Shield className="w-3.5 h-3.5 text-teal-600" />
+                <Shield className="w-3.5 h-3.5 text-black" />
                 Trust Score
               </span>
               <p className="text-lg font-bold text-slate-900">{profile.trustScore ?? 50} / 100</p>

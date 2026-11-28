@@ -408,7 +408,7 @@ export function AdminAds({ token }) {
                       value={confirmInput}
                       onChange={(e) => setConfirmInput(e.target.value)}
                       placeholder="ENABLE_ADS"
-                      className="w-full p-2 border border-slate-300 rounded outline-none focus:border-teal-600 font-mono font-bold"
+                      className="w-full p-2 border border-slate-300 rounded outline-none focus:border-black font-mono font-bold"
                     />
                   </div>
 
@@ -421,7 +421,7 @@ export function AdminAds({ token }) {
                       value={clientIdInput}
                       onChange={(e) => setClientIdInput(e.target.value)}
                       placeholder="ca-pub-1234567890123456"
-                      className="w-full p-2 border border-slate-300 rounded outline-none focus:border-teal-600 font-mono"
+                      className="w-full p-2 border border-slate-300 rounded outline-none focus:border-black font-mono"
                     />
                   </div>
                 </>
@@ -437,7 +437,7 @@ export function AdminAds({ token }) {
                   value={masterReason}
                   onChange={(e) => setMasterReason(e.target.value)}
                   placeholder="State the business reason for changing the master ad network state (min 10 characters)..."
-                  className="w-full p-2 border border-slate-300 rounded outline-none focus:border-teal-600 font-sans"
+                  className="w-full p-2 border border-slate-300 rounded outline-none focus:border-black font-sans"
                 />
               </div>
 
@@ -502,7 +502,7 @@ export function AdminAds({ token }) {
                   type="checkbox"
                   checked={placementEnabled}
                   onChange={(e) => setPlacementEnabled(e.target.checked)}
-                  className="rounded border-slate-300 text-teal-600 focus:ring-teal-500 w-4 h-4"
+                  className="rounded border-slate-300 text-black focus:ring-black w-4 h-4"
                 />
                 <span>Enable this Ad Placement</span>
               </label>
@@ -516,7 +516,7 @@ export function AdminAds({ token }) {
                   value={slotIdInput}
                   onChange={(e) => setSlotIdInput(e.target.value)}
                   placeholder="e.g. 1234567890"
-                  className="w-full p-2 border border-slate-300 rounded outline-none focus:border-teal-600 font-mono"
+                  className="w-full p-2 border border-slate-300 rounded outline-none focus:border-black font-mono"
                 />
               </div>
 
@@ -530,7 +530,7 @@ export function AdminAds({ token }) {
                   value={placementReason}
                   onChange={(e) => setPlacementReason(e.target.value)}
                   placeholder="Justification for updating placement settings (min 10 characters)..."
-                  className="w-full p-2 border border-slate-300 rounded outline-none focus:border-teal-600 font-sans"
+                  className="w-full p-2 border border-slate-300 rounded outline-none focus:border-black font-sans"
                 />
               </div>
 
@@ -545,7 +545,7 @@ export function AdminAds({ token }) {
                 <button
                   type="submit"
                   disabled={placementLoading}
-                  className="px-4 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded font-semibold shadow-sm transition disabled:opacity-50"
+                  className="px-4 py-1.5 bg-black hover:bg-neutral-800 text-white rounded font-semibold shadow-sm transition disabled:opacity-50"
                 >
                   {placementLoading ? 'Saving...' : 'Save Placement'}
                 </button>

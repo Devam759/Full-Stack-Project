@@ -187,7 +187,7 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
   if (loading) {
     return (
       <div className="p-12 text-center text-xs text-slate-500">
-        <RefreshCw className="w-6 h-6 mx-auto mb-2 animate-spin text-teal-600" />
+        <RefreshCw className="w-6 h-6 mx-auto mb-2 animate-spin text-black" />
         Loading case file details...
       </div>
     );
@@ -229,7 +229,7 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
               <h2 className="text-xl font-bold text-slate-900">
                 Case File #{dispute._id.substring(dispute._id.length - 8)}
               </h2>
-              <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-teal-100 text-teal-800">
+              <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-neutral-200 text-black">
                 {dispute.disputeReason.replace('_', ' ').toUpperCase()}
               </span>
               <span className="text-xs px-2 py-0.5 rounded-full font-semibold bg-slate-100 text-slate-700">
@@ -249,7 +249,7 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
               type="button"
               onClick={handleAssignToMe}
               disabled={actionLoading}
-              className="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs rounded transition disabled:opacity-50"
+              className="px-3 py-1.5 bg-black hover:bg-neutral-800 text-white font-semibold text-xs rounded transition disabled:opacity-50"
             >
               Assign to Me
             </button>
@@ -413,7 +413,7 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
               <button
                 type="button"
                 onClick={() => setShowTranscriptModal(true)}
-                className="text-xs font-semibold text-teal-700 hover:text-teal-800 flex items-center gap-1"
+                className="text-xs font-semibold text-black hover:text-neutral-600 flex items-center gap-1"
               >
                 <MessageSquare className="w-3.5 h-3.5" />
                 View Chat Transcript ({caseFile.messages?.length || 0})
@@ -501,7 +501,7 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
           <div className="bg-white p-5 rounded-lg border border-slate-200 shadow-sm space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-slate-200">
               <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                <Scale className="w-4 h-4 text-teal-600" />
+                <Scale className="w-4 h-4 text-black" />
                 Case Decision & Settlement
               </h3>
               <span className="text-[10px] font-mono px-2 py-0.5 bg-slate-100 rounded text-slate-600">
@@ -552,7 +552,7 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
                         setDepositToBorrowerRupees((newRemaining / 100).toString());
                         setDepositToLenderRupees('0');
                       }}
-                      className="rounded text-teal-600 focus:ring-teal-500"
+                      className="rounded text-black focus:ring-black"
                     />
                     <span className="font-semibold text-amber-900">
                       Apply late charge of {formatPaise(lateChargePaise, { showDemoTag: true })}{' '}
@@ -581,7 +581,7 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
                         const autoBorrowerP = Math.max(0, remainingDepositPaise - lenderP);
                         setDepositToBorrowerRupees((autoBorrowerP / 100).toString());
                       }}
-                      className="w-full border border-slate-300 rounded px-2.5 py-1.5 outline-none focus:border-teal-600 font-mono"
+                      className="w-full border border-slate-300 rounded px-2.5 py-1.5 outline-none focus:border-black font-mono"
                     />
                   </div>
                   <div>
@@ -592,7 +592,7 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
                       min="0"
                       value={depositToBorrowerRupees}
                       onChange={(e) => setDepositToBorrowerRupees(e.target.value)}
-                      className="w-full border border-slate-300 rounded px-2.5 py-1.5 outline-none focus:border-teal-600 font-mono"
+                      className="w-full border border-slate-300 rounded px-2.5 py-1.5 outline-none focus:border-black font-mono"
                     />
                   </div>
                   {!isDepositSplitValid && (
@@ -636,7 +636,7 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
                   <select
                     value={penaltyKind}
                     onChange={(e) => setPenaltyKind(e.target.value)}
-                    className="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white outline-none focus:border-teal-600"
+                    className="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white outline-none focus:border-black"
                   >
                     <option value="none">None (0 trust, 0 strikes)</option>
                     <option value="lost_dispute">Lost Dispute (-10 trust, 1 strike)</option>
@@ -654,7 +654,7 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
                     <select
                       value={faultUserId}
                       onChange={(e) => setFaultUserId(e.target.value)}
-                      className="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white outline-none focus:border-teal-600"
+                      className="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white outline-none focus:border-black"
                     >
                       <option value="">Select party at fault...</option>
                       <option value={caseFile.borrower?._id}>
@@ -674,7 +674,7 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
                     <select
                       value={borrowerAccountAction}
                       onChange={(e) => setBorrowerAccountAction(e.target.value)}
-                      className="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white outline-none focus:border-teal-600"
+                      className="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white outline-none focus:border-black"
                     >
                       <option value="keep_frozen">Keep Frozen</option>
                       <option value="unfreeze">Unfreeze Account</option>
@@ -700,7 +700,7 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     placeholder="Provide a clear, detailed reason visible to both borrower and lender..."
-                    className="w-full border border-slate-300 rounded p-2 outline-none focus:border-teal-600"
+                    className="w-full border border-slate-300 rounded p-2 outline-none focus:border-black"
                   />
                 </div>
 
@@ -714,7 +714,7 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
                     value={internalNote}
                     onChange={(e) => setInternalNote(e.target.value)}
                     placeholder="Confidential notes for care agents and audit..."
-                    className="w-full border border-slate-300 rounded p-2 outline-none focus:border-teal-600"
+                    className="w-full border border-slate-300 rounded p-2 outline-none focus:border-black"
                   />
                 </div>
 
@@ -755,7 +755,7 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
                             <tr>
                               <td className="py-1 text-slate-600">Platform</td>
                               <td className="py-1 text-slate-600">Rent Commission (15%)</td>
-                              <td className="py-1 text-right text-teal-700">
+                              <td className="py-1 text-right text-black">
                                 +{formatPaise(rentCommission.commissionPaise)}
                               </td>
                             </tr>
@@ -773,7 +773,7 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
                             <tr>
                               <td className="py-1 text-slate-600">Platform</td>
                               <td className="py-1 text-slate-600">Late Charge Comm (15%)</td>
-                              <td className="py-1 text-right text-teal-700">
+                              <td className="py-1 text-right text-black">
                                 +{formatPaise(lateChargeCommission.commissionPaise)}
                               </td>
                             </tr>
@@ -834,7 +834,7 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
                     note.trim().length < 20 ||
                     zeroSumBalance !== 0
                   }
-                  className="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded text-xs transition disabled:opacity-50"
+                  className="w-full py-2.5 bg-black hover:bg-neutral-800 text-white font-bold rounded text-xs transition disabled:opacity-50"
                 >
                   {actionLoading ? 'Executing Settlement...' : 'Execute Binding Decision'}
                 </button>
@@ -873,7 +873,7 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
                       key={m._id}
                       className={`p-3 rounded-lg max-w-[80%] ${
                         isBorrower
-                          ? 'bg-teal-50 border border-teal-100 mr-auto text-teal-950'
+                          ? 'bg-neutral-100 border border-neutral-200 mr-auto text-black'
                           : 'bg-slate-100 border border-slate-200 ml-auto text-slate-900'
                       }`}
                     >

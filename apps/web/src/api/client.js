@@ -11,6 +11,37 @@ export function getAccessToken() {
 }
 
 /**
+ * Converts any raw/system error into a clean, user-friendly message.
+ */
+export function toFriendlyErrorMessage(err, fallback = 'Something went wrong. Please try again.') {
+  const raw = typeof err === 'string' ? err : err?.message || '';
+  if (!raw) return fallback;
+  const lower = raw.toLowerCase();
+  if (
+    lower.includes('failed to fetch') ||
+    lower.includes('networkerror') ||
+    lower.includes('network request failed') ||
+    lower.includes('load failed') ||
+    lower.includes('econnrefused')
+  ) {
+    return 'Unable to reach the server right now. Please try again in a moment.';
+  }
+  if (
+    lower.includes('unexpected token') ||
+    lower.includes('not valid json') ||
+    lower.includes('syntaxerror') ||
+    lower.includes('typeerror') ||
+    lower.includes('referenceerror') ||
+    lower.includes('mongodb') ||
+    lower.includes('mongoose') ||
+    lower.includes('redis')
+  ) {
+    return 'Something went wrong on our end. Please try again shortly.';
+  }
+  return raw;
+}
+
+/**
  * Universal fetch wrapper with authorization and standard error handling.
  */
 export async function apiRequest(endpoint, options = {}) {
@@ -25,11 +56,16 @@ export async function apiRequest(endpoint, options = {}) {
     headers.Authorization = `Bearer ${accessToken}`;
   }
 
-  const response = await fetch(url, {
-    ...options,
-    headers,
-    credentials: 'include', // for refresh cookies
-  });
+  let response;
+  try {
+    response = await fetch(url, {
+      ...options,
+      headers,
+      credentials: 'include', // for refresh cookies
+    });
+  } catch {
+    throw new Error('Unable to reach the server right now. Please try again in a moment.');
+  }
 
   // Handle 401 token expiration and attempt refresh
   if (
@@ -51,24 +87,41 @@ export async function apiRequest(endpoint, options = {}) {
 
         // Retry original request
         const retryRes = await fetch(url, { ...options, headers, credentials: 'include' });
-        const retryData = await retryRes.json();
-        if (!retryRes.ok) throw retryData.error || retryData;
+        const retryData = await retryRes.json().catch(() => null);
+        if (!retryRes.ok) {
+          if (retryRes.status >= 500 || !retryData) {
+            throw new Error('Something went wrong on our end. Please try again shortly.');
+          }
+          throw retryData.error || retryData;
+        }
+        if (!retryData) {
+          throw new Error('Something went wrong on our end. Please try again shortly.');
+        }
         return retryData;
       }
-    } catch {
+    } catch (refreshErr) {
       setAccessToken(null);
+      if (refreshErr?.message && !refreshErr.message.toLowerCase().includes('fetch')) {
+        throw refreshErr;
+      }
     }
   }
 
-  const data = await response.json().catch(() => ({}));
+  const data = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const error = data.error || {
-      code: 'API_ERROR',
-      message: data.message || 'An error occurred during the request',
-      details: data,
-    };
+    if (response.status >= 500 || !data) {
+      throw new Error('Something went wrong on our end. Please try again shortly.');
+    }
+    const msg = data.error?.message || data.message || 'Unable to complete this request.';
+    const error = data.error
+      ? { ...data.error, message: toFriendlyErrorMessage(msg) }
+      : new Error(toFriendlyErrorMessage(msg));
     throw error;
+  }
+
+  if (data === null) {
+    throw new Error('Something went wrong on our end. Please try again shortly.');
   }
 
   return data;

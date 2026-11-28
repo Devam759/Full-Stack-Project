@@ -62,7 +62,7 @@ export function AdminOverview({ token }) {
   if (loading && !data) {
     return (
       <div className="bg-white rounded-lg p-8 border border-slate-200 shadow-sm flex items-center justify-center gap-2 text-slate-500 text-sm">
-        <RefreshCw className="w-4 h-4 animate-spin text-teal-600" />
+        <RefreshCw className="w-4 h-4 animate-spin text-black" />
         <span>Loading executive analytics...</span>
       </div>
     );
@@ -147,7 +147,7 @@ export function AdminOverview({ token }) {
         <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-sm space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">Completed Volume</span>
-            <DollarSign className="w-4 h-4 text-teal-600" />
+            <DollarSign className="w-4 h-4 text-black" />
           </div>
           <div className="text-xl font-bold text-slate-900">
             {formatPaise(data?.volumePaise || 0)}
@@ -197,7 +197,7 @@ export function AdminOverview({ token }) {
         <div className="bg-white p-5 rounded-lg border border-slate-200 shadow-sm space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <BarChart2 className="w-4 h-4 text-teal-600" />
+              <BarChart2 className="w-4 h-4 text-black" />
               <h3 className="font-semibold text-sm text-slate-900">
                 Financial Liquidity & Revenue
               </h3>
@@ -349,8 +349,8 @@ export function AdminOverview({ token }) {
               <span className="font-semibold text-sm text-slate-900">Bookings</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-teal-600" />
-              <span className="text-xs font-bold text-teal-700">
+              <Clock className="w-3.5 h-3.5 text-black" />
+              <span className="text-xs font-bold text-black">
                 {data?.rentedNow || 0} rented now
               </span>
             </div>
@@ -364,7 +364,7 @@ export function AdminOverview({ token }) {
             </div>
             <div className="bg-slate-50 p-2 rounded">
               <span className="block text-slate-500">Active</span>
-              <span className="font-bold text-teal-700">{data?.rentedNow || 0}</span>
+              <span className="font-bold text-black">{data?.rentedNow || 0}</span>
             </div>
             <div className="bg-slate-50 p-2 rounded">
               <span className="block text-slate-500">Completed</span>

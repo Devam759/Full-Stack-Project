@@ -23,6 +23,7 @@
     "start": "node apps/api/src/server.js",
     "start:all": "node scripts/start-all.js",
     "create-admin": "node apps/api/scripts/createAdmin.js",
+    "seed:demo": "node apps/api/scripts/seedDemo.js",
     "build": "node -e \"if (!process.env.RENDER) { require('child_process').execSync('npm run build --workspaces --if-present', { stdio: 'inherit' }); } else { console.log('Backend API service ready on Render (frontend hosted on Vercel).'); }\"",
     "test": "vitest run",
     "test:ci": "node scripts/run-tests-ci.js",
