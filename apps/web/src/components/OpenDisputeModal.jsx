@@ -47,6 +47,8 @@ export function OpenDisputeModal({
         formData.append('timestamp', signRes.timestamp);
         formData.append('signature', signRes.signature);
         formData.append('folder', signRes.folder);
+        formData.append('image_metadata', 'false');
+        if (signRes.tags) formData.append('tags', signRes.tags);
 
         let uploadUrl = signRes.uploadUrl || 'https://api.cloudinary.com/v1_1/demo/image/upload';
         let uploadResult;
