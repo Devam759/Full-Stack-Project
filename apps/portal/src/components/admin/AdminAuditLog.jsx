@@ -131,7 +131,7 @@ export function AdminAuditLog({ token }) {
                       {new Date(row.createdAt).toLocaleString()}
                     </td>
                     <td className="p-3">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-slate-100 text-slate-700">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700">
                         {row.actorRole}
                       </span>
                     </td>

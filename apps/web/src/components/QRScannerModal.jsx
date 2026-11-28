@@ -1,7 +1,7 @@
 /**
  * @file apps/web/src/components/QRScannerModal.jsx
  * Modal providing camera stream scanner and manual 6-digit fallback code entry.
- * Collects GPS coordinates for haversine proximity check; only surfaces "nearby" or "too far".
+ * Collects GPS coordinates for haversine proximity check; only surfaces"nearby" or"too far".
  */
 
 import React, { useState, useRef, useEffect } from 'react';

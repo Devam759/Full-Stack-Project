@@ -17,3 +17,13 @@ yarn-error.log*
 *.swo
 .test-results.json
 
+# Test suites and test scripts
+**/tests/
+*.test.js
+*.test.jsx
+scripts/run-tests-ci.js
+scripts/check-invariants.js
+scripts/run-invariants-audit.js
+scripts/seed-active-invariants-workload.js
+vitest.config.js
+

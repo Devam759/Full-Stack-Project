@@ -239,7 +239,7 @@ export function AdminUsers({ token }) {
                   </td>
                   <td className="p-3">
                     <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
+                      className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
                         u.role === 'admin'
                           ? 'bg-purple-100 text-purple-800'
                           : u.role === 'care_agent'
@@ -252,7 +252,7 @@ export function AdminUsers({ token }) {
                   </td>
                   <td className="p-3">
                     <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
+                      className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
                         u.status === 'active'
                           ? 'bg-emerald-100 text-emerald-800'
                           : u.status === 'frozen'

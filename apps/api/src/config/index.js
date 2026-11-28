@@ -22,6 +22,7 @@ const envSchema = z.object({
   IMAGE_API_SECRET: z.string().optional().default('demo_secret'),
   EMAIL_PROVIDER_KEY: z.string().optional().default('demo_email_key'),
   EMAIL_FROM: z.string().optional().default('BorrowLoop <noreply@borrowloop.test>'),
+  CLERK_SECRET_KEY: z.string().optional().default(''),
   SENTRY_DSN: z.string().optional().default(''),
   GEOCODER_URL: z.string().optional().default('https://nominatim.openstreetmap.org'),
   GEOCODER_KEY: z.string().optional().default(''),

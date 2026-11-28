@@ -178,3 +178,24 @@ export async function rejectExtension(req, res, next) {
     next(err);
   }
 }
+
+export async function reviseDates(req, res, next) {
+  try {
+    const result = await bookingService.reviseBookingDates({
+      bookingId: req.params.id,
+      userId: req.user.id,
+      startDate: req.body.startDate,
+      endDate: req.body.endDate,
+      idempotency: req.idempotency,
+    });
+    if (result?._isReplay) {
+      res.setHeader('X-Idempotent-Replay', 'true');
+    }
+    const responseBody = { ...result };
+    delete responseBody._isReplay;
+    delete responseBody._statusCode;
+    return res.status(result?._statusCode || 200).json(responseBody);
+  } catch (err) {
+    next(err);
+  }
+}

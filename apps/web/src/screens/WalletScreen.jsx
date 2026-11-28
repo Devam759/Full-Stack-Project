@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { toPaise, formatPaise, toRupees, BUSINESS_CONFIG } from '@borrowloop/shared';
 import { apiRequest } from '../api/client.js';
+import { WalletSkeleton } from '../components/Skeleton.jsx';
 
 /**
  * Generates a standard RFC4122 v4 UUID for request idempotency.
@@ -159,12 +160,7 @@ export function WalletScreen() {
     : 0;
 
   if (loading) {
-    return (
-      <div className="p-6 text-center text-text-muted flex flex-col items-center justify-center min-h-[50vh]">
-        <RefreshCw className="w-8 h-8 animate-spin text-primary mb-3" />
-        <p className="text-sm font-medium">Loading demo wallet...</p>
-      </div>
-    );
+    return <WalletSkeleton />;
   }
 
   return (
@@ -188,7 +184,7 @@ export function WalletScreen() {
       <div className="bg-neutral-50 border border-neutral-200 rounded-2xl p-4 flex items-start gap-3 text-xs text-neutral-700">
         <Shield className="w-5 h-5 text-black shrink-0 mt-0.5" />
         <div className="leading-relaxed">
-          <span className="font-bold uppercase tracking-wider text-black bg-neutral-200 px-2 py-0.5 rounded-full mr-1.5 text-[10px]">
+          <span className="font-bold text-black bg-neutral-200 px-2 py-0.5 rounded-full mr-1.5 text-[10px]">
             Demo Money Mode
           </span>
           All funds on BorrowLoop are simulated demo credits for testing. No real money or bank
@@ -219,9 +215,7 @@ export function WalletScreen() {
               <WalletIcon className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-neutral-400">
-                Available balance
-              </span>
+              <span className="text-xs font-bold text-neutral-400">Available balance</span>
               <div className="text-4xl font-heading font-black text-white tracking-tight mt-0.5">
                 {formatPaise(wallet?.availablePaise || 0, { showDemoTag: false })}
               </div>
@@ -322,7 +316,7 @@ export function WalletScreen() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-bold text-neutral-800 mb-1.5">
               Enter amount (₹)
             </label>
             <div className="relative">
@@ -377,9 +371,7 @@ export function WalletScreen() {
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-bold text-neutral-800 uppercase tracking-wider">
-                Amount to withdraw (₹)
-              </label>
+              <label className="text-xs font-bold text-neutral-800">Amount to withdraw (₹)</label>
               <button
                 type="button"
                 onClick={() => setInputRupees(toRupees(wallet?.availablePaise || 0).toString())}

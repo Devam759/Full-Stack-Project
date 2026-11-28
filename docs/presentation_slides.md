@@ -1,8 +1,8 @@
-# BorrowLoop — Engineering Presentation & Defense
+# BorrowLoop - Engineering Presentation & Defense
 
-**CS1237 Full Stack Application Development — Semester Project**  
+**CS1237 Full Stack Application Development - Semester Project**  
 _Academic Term: 2026–2027_  
-_Project Name:_ **BorrowLoop** — Community Peer-to-Peer Rental & Borrowing Platform  
+_Project Name:_ **BorrowLoop** - Community Peer-to-Peer Rental & Borrowing Platform  
 _Repository:_ [https://github.com/Devam759/Full-Stack-Project](https://github.com/Devam759/Full-Stack-Project)  
 _Live Demo URL:_ [https://full-stack-project-six-opal.vercel.app](https://full-stack-project-six-opal.vercel.app)  
 _Portal URL:_ [https://full-stack-project-olpd.vercel.app](https://full-stack-project-olpd.vercel.app)  

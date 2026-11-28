@@ -145,9 +145,7 @@ export function AdSlot({ placement, currentScreen }) {
       data-placement={placement}
     >
       <div className="flex items-center justify-between w-full px-1 mb-1.5">
-        <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">
-          Sponsored
-        </span>
+        <span className="text-[10px] font-bold text-neutral-400">Sponsored</span>
         <span className="text-[10px] font-medium text-neutral-400">Google AdSense</span>
       </div>
 

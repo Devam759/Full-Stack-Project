@@ -22,9 +22,17 @@ const UserSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    clerkId: {
+      type: String,
+      unique: true,
+      sparse: true,
+      index: true,
+    },
     passwordHash: {
       type: String,
-      required: true,
+      required() {
+        return !this.clerkId;
+      },
       select: false, // Don't return in queries by default
     },
     photoUrl: {

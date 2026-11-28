@@ -1,12 +1,55 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
+import { useAuth as useClerkAuth, useClerk } from '@clerk/react';
 import { apiRequest, setAccessToken } from '../api/client.js';
 
 const AuthContext = createContext(null);
+const clerkEnabled = Boolean(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
+const needsProfileCompletion = (u) =>
+  Boolean(u && (!u.photoUrl || !u.termsAcceptedAt || !u.ageConfirmedAt));
+
+function ClerkSessionBridge({ user, onClerkToken, onRegisterSignOut, isLoggingOutRef }) {
+  const { isLoaded, isSignedIn, getToken } = useClerkAuth();
+  const { signOut } = useClerk();
+  const exchangingRef = useRef(false);
+
+  useEffect(() => {
+    onRegisterSignOut(() => signOut());
+  }, [onRegisterSignOut, signOut]);
+
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn || user || exchangingRef.current || isLoggingOutRef.current) {
+      return;
+    }
+
+    exchangingRef.current = true;
+    getToken()
+      .then((token) => {
+        if (token) {
+          return onClerkToken(token);
+        }
+        return null;
+      })
+      .catch(() => {
+        // Ignore silent sync errors; user can retry from login screen
+      })
+      .finally(() => {
+        exchangingRef.current = false;
+      });
+  }, [isLoaded, isSignedIn, user, getToken, onClerkToken, isLoggingOutRef]);
+
+  return null;
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [requiresPhoto, setRequiresPhoto] = useState(false);
+  const clerkSignOutRef = useRef(null);
+  const isLoggingOutRef = useRef(false);
+
+  const registerClerkSignOut = useCallback((fn) => {
+    clerkSignOutRef.current = fn;
+  }, []);
 
   useEffect(() => {
     async function loadUser() {
@@ -14,7 +57,7 @@ export function AuthProvider({ children }) {
         const refreshData = await apiRequest('/auth/refresh', { method: 'POST' });
         setAccessToken(refreshData.accessToken);
         setUser(refreshData.user);
-        if (!refreshData.user.photoUrl) {
+        if (needsProfileCompletion(refreshData.user)) {
           setRequiresPhoto(true);
         }
       } catch {
@@ -36,9 +79,21 @@ export function AuthProvider({ children }) {
 
     setAccessToken(data.accessToken);
     setUser(data.user);
-    setRequiresPhoto(data.requiresPhoto || !data.user.photoUrl);
+    setRequiresPhoto(data.requiresPhoto || needsProfileCompletion(data.user));
     return data;
   };
+
+  const loginWithClerk = useCallback(async (clerkToken) => {
+    const data = await apiRequest('/auth/clerk/exchange', {
+      method: 'POST',
+      body: JSON.stringify({ token: clerkToken }),
+    });
+
+    setAccessToken(data.accessToken);
+    setUser(data.user);
+    setRequiresPhoto(data.requiresPhoto || needsProfileCompletion(data.user));
+    return data;
+  }, []);
 
   const register = async (formData) => {
     return await apiRequest('/auth/register', {
@@ -48,12 +103,17 @@ export function AuthProvider({ children }) {
   };
 
   const logout = async () => {
+    isLoggingOutRef.current = true;
     try {
-      await apiRequest('/auth/logout', { method: 'POST' });
+      await apiRequest('/auth/logout', { method: 'POST' }).catch(() => {});
+      if (clerkEnabled && clerkSignOutRef.current) {
+        await clerkSignOutRef.current().catch(() => {});
+      }
     } finally {
       setAccessToken(null);
       setUser(null);
       setRequiresPhoto(false);
+      isLoggingOutRef.current = false;
     }
   };
 
@@ -63,7 +123,7 @@ export function AuthProvider({ children }) {
       body: JSON.stringify(updateData),
     });
     setUser(data.user);
-    if (data.user.photoUrl) {
+    if (!needsProfileCompletion(data.user)) {
       setRequiresPhoto(false);
     }
     return data.user;
@@ -76,12 +136,23 @@ export function AuthProvider({ children }) {
         loading,
         requiresPhoto,
         setRequiresPhoto,
+        clerkEnabled,
+        apiFetch: apiRequest,
         login,
+        loginWithClerk,
         register,
         logout,
         updateProfile,
       }}
     >
+      {clerkEnabled && (
+        <ClerkSessionBridge
+          user={user}
+          onClerkToken={loginWithClerk}
+          onRegisterSignOut={registerClerkSignOut}
+          isLoggingOutRef={isLoggingOutRef}
+        />
+      )}
       {children}
     </AuthContext.Provider>
   );

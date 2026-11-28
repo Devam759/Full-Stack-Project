@@ -5,6 +5,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { DetailPageSkeleton } from '../components/Skeleton.jsx';
 import {
   ArrowLeft,
   Calendar,
@@ -17,6 +18,8 @@ import {
   QrCode,
   Star,
   Camera,
+  ChevronDown,
+  MessageSquare,
 } from 'lucide-react';
 import { formatPaise } from '@borrowloop/shared';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -49,6 +52,9 @@ export function BookingDetailScreen({ bookingId, onBack, onNavigate }) {
   const [rejectReason, setRejectReason] = useState('');
   const [showExtensionModal, setShowExtensionModal] = useState(false);
   const [newEndDate, setNewEndDate] = useState('');
+  const [showReviseModal, setShowReviseModal] = useState(false);
+  const [reviseStartDate, setReviseStartDate] = useState('');
+  const [reviseEndDate, setReviseEndDate] = useState('');
 
   // Phase 7 Handover, Return & Ratings state
   const [showQrModal, setShowQrModal] = useState(false);
@@ -63,6 +69,7 @@ export function BookingDetailScreen({ bookingId, onBack, onNavigate }) {
   const [showDisputeModal, setShowDisputeModal] = useState(false);
   const [disputeModalReason, setDisputeModalReason] = useState('condition_mismatch');
   const [showReportUserModal, setShowReportUserModal] = useState(false);
+  const [showChat, setShowChat] = useState(false);
 
   // Live Socket.IO Updates (booking:updated)
   const { socket } = useSocket();
@@ -131,12 +138,7 @@ export function BookingDetailScreen({ bookingId, onBack, onNavigate }) {
   }
 
   if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center p-12 text-text-muted">
-        <Loader2 className="w-8 h-8 animate-spin text-primary mb-3" />
-        <p className="text-sm font-medium">Loading booking...</p>
-      </div>
-    );
+    return <DetailPageSkeleton />;
   }
 
   if (!booking) {
@@ -154,8 +156,11 @@ export function BookingDetailScreen({ bookingId, onBack, onNavigate }) {
     );
   }
 
-  const isBorrower = booking.borrowerId?._id === user?.id || booking.borrowerId === user?.id;
-  const isLender = booking.lenderId?._id === user?.id || booking.lenderId === user?.id;
+  const currentUserId = String(user?._id || user?.id || '');
+  const borrowerId = String(booking.borrowerId?._id || booking.borrowerId || '');
+  const lenderId = String(booking.lenderId?._id || booking.lenderId || '');
+  const isBorrower = Boolean(currentUserId && borrowerId === currentUserId);
+  const isLender = Boolean(currentUserId && lenderId === currentUserId);
 
   // Check late cancel threshold (6h before start date 00:00:00 IST)
   const startDayZeroIST = new Date(`${booking.startDate}T00:00:00.000+05:30`).getTime();
@@ -294,6 +299,31 @@ export function BookingDetailScreen({ bookingId, onBack, onNavigate }) {
     }
   }
 
+  async function handleReviseDates(e) {
+    e.preventDefault();
+    if (!reviseStartDate || !reviseEndDate || reviseEndDate < reviseStartDate) {
+      setError('Please select valid start and end dates');
+      return;
+    }
+    try {
+      setActionLoading(true);
+      setError(null);
+      const idempotencyKey = crypto.randomUUID();
+      await apiFetch(`/bookings/${bookingId}/dates`, {
+        method: 'PATCH',
+        headers: { 'Idempotency-Key': idempotencyKey },
+        body: JSON.stringify({ startDate: reviseStartDate, endDate: reviseEndDate }),
+      });
+      setShowReviseModal(false);
+      setActionNotice('Booking dates revised successfully.');
+      await loadBooking();
+    } catch (err) {
+      setError(err.message || 'Failed to revise dates');
+    } finally {
+      setActionLoading(false);
+    }
+  }
+
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-24">
       {/* Top Bar */}
@@ -311,7 +341,7 @@ export function BookingDetailScreen({ bookingId, onBack, onNavigate }) {
           <span className="text-xs font-bold px-3 py-1 rounded-full bg-amber-400 text-black shadow-xs">
             Demo money
           </span>
-          <span className="text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider bg-black text-white">
+          <span className="text-xs font-bold px-3 py-1 rounded-full bg-black text-white">
             {booking.status}
           </span>
         </div>
@@ -450,9 +480,7 @@ export function BookingDetailScreen({ bookingId, onBack, onNavigate }) {
             <div key={idx} className="relative pl-7 text-xs">
               <div className="absolute left-2 top-1.5 w-2.5 h-2.5 -translate-x-1/2 rounded-full bg-primary ring-4 ring-white" />
               <div className="flex items-center gap-2">
-                <span className="font-semibold text-slate-900 uppercase tracking-wider text-[11px]">
-                  {h.toStatus}
-                </span>
+                <span className="font-semibold text-slate-900 text-[11px]">{h.toStatus}</span>
                 <span className="text-[10px] text-text-muted">
                   {new Date(h.timestamp).toLocaleTimeString([], {
                     hour: '2-digit',
@@ -498,7 +526,23 @@ export function BookingDetailScreen({ bookingId, onBack, onNavigate }) {
           </div>
         )}
 
-        {/* Borrower / Lender: Cancel before pickup */}
+        {/* Borrower / Lender: Revise Dates or Cancel before pickup */}
+        {(isBorrower || isLender) && booking.status === 'requested' && (
+          <button
+            type="button"
+            disabled={actionLoading}
+            onClick={() => {
+              setReviseStartDate(booking.startDate);
+              setReviseEndDate(booking.endDate);
+              setShowReviseModal(true);
+            }}
+            className="w-full py-2.5 bg-neutral-100 hover:bg-neutral-200 text-black font-semibold rounded-xl disabled:opacity-50 transition-colors text-xs flex items-center justify-center gap-1.5"
+          >
+            <Calendar className="w-3.5 h-3.5" />
+            <span>Revise Dates</span>
+          </button>
+        )}
+
         {(booking.status === 'requested' || booking.status === 'accepted') && (
           <button
             type="button"
@@ -697,10 +741,8 @@ export function BookingDetailScreen({ bookingId, onBack, onNavigate }) {
             </div>
             <p className="text-xs text-rose-800">
               Reason:{' '}
-              <span className="font-semibold uppercase">
-                {booking.disputeReason?.replace('_', ' ')}
-              </span>
-              . Escrow funds remain frozen until customer care resolves the case.
+              <span className="font-semibold">{booking.disputeReason?.replace('_', ' ')}</span>.
+              Escrow funds remain frozen until customer care resolves the case.
             </p>
             <button
               type="button"
@@ -741,13 +783,34 @@ export function BookingDetailScreen({ bookingId, onBack, onNavigate }) {
           </div>
         )}
 
-        {/* Phase 6: Booking Chat & Handover Map Pin */}
-        <div className="pt-4">
-          <ChatPanel
-            bookingId={booking._id}
-            currentUserId={user?._id || user?.id}
-            bookingStatus={booking.status}
-          />
+        {/* Phase 6: Booking Chat & Handover Map Pin (Collapsible Dropdown) */}
+        <div className="pt-2">
+          <div className="bg-white rounded-3xl border border-neutral-200 overflow-hidden shadow-xs">
+            <button
+              type="button"
+              onClick={() => setShowChat((prev) => !prev)}
+              className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-neutral-50 transition"
+            >
+              <span className="flex items-center gap-2.5 text-sm font-bold text-black">
+                <MessageSquare className="w-4 h-4 text-black" />
+                <span>Chat &amp; Handover Meeting Pin</span>
+              </span>
+              <ChevronDown
+                className={`w-4 h-4 text-neutral-500 transition-transform ${
+                  showChat ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+            {showChat && (
+              <div className="border-t border-neutral-100">
+                <ChatPanel
+                  bookingId={booking._id}
+                  currentUserId={currentUserId}
+                  bookingStatus={booking.status}
+                />
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -843,6 +906,62 @@ export function BookingDetailScreen({ bookingId, onBack, onNavigate }) {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Revise Dates Modal */}
+      {showReviseModal && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <form
+            onSubmit={handleReviseDates}
+            className="bg-surface rounded-2xl max-w-sm w-full p-5 shadow-lg space-y-4"
+          >
+            <h3 className="font-bold text-slate-900 text-base">Revise Booking Dates</h3>
+            <p className="text-xs text-text-muted">
+              Propose new dates before the reservation is accepted. Rental total updates
+              automatically.
+            </p>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-neutral-700 mb-1">Start date</label>
+                <input
+                  type="date"
+                  required
+                  min={new Date().toISOString().slice(0, 10)}
+                  value={reviseStartDate}
+                  onChange={(e) => setReviseStartDate(e.target.value)}
+                  className="w-full text-sm px-3 py-2 border border-slate-200 rounded-xl outline-none focus:border-primary cursor-pointer"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-neutral-700 mb-1">End date</label>
+                <input
+                  type="date"
+                  required
+                  min={reviseStartDate || new Date().toISOString().slice(0, 10)}
+                  value={reviseEndDate}
+                  onChange={(e) => setReviseEndDate(e.target.value)}
+                  className="w-full text-sm px-3 py-2 border border-slate-200 rounded-xl outline-none focus:border-primary cursor-pointer"
+                />
+              </div>
+            </div>
+            <div className="flex gap-2 justify-end pt-1">
+              <button
+                type="button"
+                onClick={() => setShowReviseModal(false)}
+                className="px-4 py-2 text-xs font-medium text-slate-600 bg-slate-100 rounded-lg"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={actionLoading || !reviseStartDate || !reviseEndDate}
+                className="px-4 py-2 text-xs font-semibold text-white bg-black hover:bg-neutral-800 rounded-lg disabled:opacity-50"
+              >
+                {actionLoading ? 'Updating...' : 'Save Dates'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 

@@ -10,8 +10,7 @@ import { apiRequest } from '../api/client.js';
 import { useSocket } from '../context/SocketContext.jsx';
 import { MapPinPicker } from './MapPinPicker.jsx';
 import ReportModal from './ReportModal.jsx';
-
-const TERMINAL_STATUSES = ['completed', 'cancelled', 'expired'];
+import { TERMINAL_BOOKING_STATUSES as TERMINAL_STATUSES } from '../constants.js';
 
 export function ChatPanel({ bookingId, currentUserId, bookingStatus }) {
   const { socket } = useSocket();
@@ -497,7 +496,7 @@ export function ChatPanel({ bookingId, currentUserId, bookingStatus }) {
         onClose={() => setReportMessage(null)}
         targetType="message"
         targetId={reportMessage?.id || reportMessage?._id}
-        targetTitle={reportMessage ? `Message: "${reportMessage.text?.substring(0, 30)}..."` : ''}
+        targetTitle={reportMessage ? `Message:"${reportMessage.text?.substring(0, 30)}..."` : ''}
       />
     </div>
   );

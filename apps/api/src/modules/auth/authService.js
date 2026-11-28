@@ -1,4 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
+import { verifyToken, createClerkClient } from '@clerk/backend';
 import { AppError, ERROR_CODES, BUSINESS_CONFIG } from '@borrowloop/shared';
 import User from '../../models/User.js';
 import RefreshToken from '../../models/RefreshToken.js';
@@ -151,7 +152,7 @@ export async function loginUser({ email, password, ip, userAgent }) {
 
   const user = await User.findOne({ email }).select('+passwordHash');
 
-  if (!user) {
+  if (!user || !user.passwordHash) {
     // Dummy hash computation to prevent timing attacks
     await verifyPassword(DUMMY_ARGON2_HASH, password);
     attemptData.count += 1;
@@ -169,6 +170,13 @@ export async function loginUser({ email, password, ip, userAgent }) {
   // Reset attempt count on success
   loginAttemptsMap.delete(key);
 
+  return issueSessionForUser(user, userAgent);
+}
+
+/**
+ * Checks account status and issues BorrowLoop refresh + access tokens for a user.
+ */
+async function issueSessionForUser(user, userAgent) {
   if (user.status === 'banned') {
     throw new AppError(ERROR_CODES.ACCOUNT_BANNED, 'Account has been banned', 403);
   }
@@ -206,8 +214,85 @@ export async function loginUser({ email, password, ip, userAgent }) {
     user,
     accessToken,
     refreshToken: rawRefreshToken,
-    requiresPhoto: !user.photoUrl,
+    requiresPhoto: !user.photoUrl || !user.termsAcceptedAt || !user.ageConfirmedAt,
   };
+}
+
+/**
+ * Verifies a Clerk session JWT and exchanges it for a BorrowLoop session.
+ * Finds or creates the corresponding MongoDB User so all app routes work seamlessly.
+ */
+export async function exchangeClerkToken({ token, userAgent, verifyFn }) {
+  let clerkProfile;
+  if (verifyFn) {
+    clerkProfile = await verifyFn(token);
+  } else {
+    if (!config.CLERK_SECRET_KEY) {
+      throw new AppError(
+        ERROR_CODES.SERVICE_UNAVAILABLE || 'SERVICE_UNAVAILABLE',
+        'Clerk authentication is not configured on the server',
+        503,
+      );
+    }
+
+    let payload;
+    try {
+      payload = await verifyToken(token, { secretKey: config.CLERK_SECRET_KEY });
+    } catch {
+      throw new AppError(ERROR_CODES.UNAUTHORIZED, 'Invalid or expired Clerk session', 401);
+    }
+
+    const clerkClient = createClerkClient({ secretKey: config.CLERK_SECRET_KEY });
+    const clerkUser = await clerkClient.users.getUser(payload.sub);
+    const primaryEmailObj =
+      clerkUser.emailAddresses?.find((e) => e.id === clerkUser.primaryEmailAddressId) ||
+      clerkUser.emailAddresses?.[0];
+
+    const email = primaryEmailObj?.emailAddress?.toLowerCase()?.trim();
+    if (!email) {
+      throw new AppError(ERROR_CODES.VALIDATION_ERROR, 'Clerk account has no email address', 400);
+    }
+
+    const fullName =
+      [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(' ').trim() ||
+      clerkUser.username ||
+      email.split('@')[0];
+
+    clerkProfile = {
+      clerkId: clerkUser.id,
+      email,
+      name: fullName.slice(0, 50),
+      photoUrl: clerkUser.imageUrl || null,
+    };
+  }
+
+  let user = await User.findOne({
+    $or: [{ clerkId: clerkProfile.clerkId }, { email: clerkProfile.email }],
+  });
+
+  if (user) {
+    if (!user.clerkId) {
+      user.clerkId = clerkProfile.clerkId;
+    }
+    if (!user.emailVerified) {
+      user.emailVerified = true;
+    }
+    if (!user.photoUrl && clerkProfile.photoUrl) {
+      user.photoUrl = clerkProfile.photoUrl;
+    }
+  } else {
+    user = await User.create({
+      name: clerkProfile.name,
+      email: clerkProfile.email,
+      clerkId: clerkProfile.clerkId,
+      emailVerified: true,
+      photoUrl: clerkProfile.photoUrl || null,
+      termsAcceptedAt: null,
+      ageConfirmedAt: null,
+    });
+  }
+
+  return issueSessionForUser(user, userAgent);
 }
 
 /**

@@ -240,7 +240,7 @@ export function AdminAds({ token }) {
               <div className="flex items-center gap-2">
                 <h3 className="font-bold text-sm text-slate-900">Platform AdSense Master Switch</h3>
                 <span
-                  className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
+                  className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
                     data?.masterEnabled
                       ? 'bg-emerald-100 text-emerald-800'
                       : 'bg-slate-100 text-slate-700'
@@ -319,7 +319,7 @@ export function AdminAds({ token }) {
                     {p.placement.replace('_', ' ')}
                   </span>
                   <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
+                    className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
                       p.enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
                     }`}
                   >

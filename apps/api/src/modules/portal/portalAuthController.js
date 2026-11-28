@@ -17,8 +17,24 @@ function setPortalCookie(res, token) {
 
 export async function login(req, res, next) {
   try {
-    const result = await portalAuthService.portalLogin(req.body);
-    res.status(200).json(result);
+    const userAgent = req.headers['user-agent'];
+    const result = await portalAuthService.portalLogin({
+      ...req.body,
+      userAgent,
+    });
+
+    setPortalCookie(res, result.refreshToken);
+
+    const responsePayload = {
+      user: result.user,
+      accessToken: result.accessToken,
+    };
+
+    if (BUSINESS_CONFIG.ALLOW_REFRESH_TOKEN_BODY_FALLBACK) {
+      responsePayload.refreshToken = result.refreshToken;
+    }
+
+    res.status(200).json(responsePayload);
   } catch (err) {
     next(err);
   }

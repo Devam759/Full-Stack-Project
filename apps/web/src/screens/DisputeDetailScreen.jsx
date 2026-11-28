@@ -12,6 +12,7 @@ import {
 import { formatPaise } from '@borrowloop/shared';
 import api from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { DetailPageSkeleton } from '../components/Skeleton.jsx';
 
 export function DisputeDetailScreen({ bookingId, disputeId: propDisputeId, onBack }) {
   const { user } = useAuth();
@@ -165,12 +166,7 @@ export function DisputeDetailScreen({ bookingId, disputeId: propDisputeId, onBac
   };
 
   if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center p-16 text-neutral-500">
-        <Loader2 className="w-8 h-8 animate-spin text-black mb-3" />
-        <p className="text-sm font-bold text-neutral-800">Loading dispute details...</p>
-      </div>
-    );
+    return <DetailPageSkeleton />;
   }
 
   if (!dispute) {
@@ -243,7 +239,7 @@ export function DisputeDetailScreen({ bookingId, disputeId: propDisputeId, onBac
             </h2>
           </div>
           <span
-            className={`text-xs px-3 py-1 rounded-full font-bold uppercase tracking-wider ${
+            className={`text-xs px-3 py-1 rounded-full font-bold ${
               dispute.status === 'opened'
                 ? 'bg-amber-100 text-amber-900'
                 : dispute.status === 'assigned'
@@ -262,9 +258,7 @@ export function DisputeDetailScreen({ bookingId, disputeId: propDisputeId, onBac
         <div className="text-xs text-neutral-500 font-medium space-y-1 pt-1 border-t border-neutral-100">
           <p>
             Reason:{' '}
-            <strong className="text-neutral-900 uppercase">
-              {dispute.disputeReason.replace('_', ' ')}
-            </strong>
+            <strong className="text-neutral-900">{dispute.disputeReason.replace('_', ' ')}</strong>
           </p>
           <p>Opened on: {new Date(dispute.createdAt).toLocaleString()}</p>
           <p>Booking ID: #{dispute.bookingId}</p>
@@ -410,7 +404,7 @@ export function DisputeDetailScreen({ bookingId, disputeId: propDisputeId, onBac
                     onClick={() => setEvidencePhotos((prev) => prev.filter((_, i) => i !== idx))}
                     className="absolute -top-1 -right-1 bg-black text-white rounded-full w-5 h-5 text-[10px] flex items-center justify-center font-bold"
                   >
-                    ×
+                    �,
                   </button>
                 </div>
               ))}

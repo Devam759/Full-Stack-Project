@@ -1,30 +1,7 @@
 import React, { useState } from 'react';
 import { Flag, X, AlertTriangle, CheckCircle, Loader2 } from 'lucide-react';
 import api from '../api/client.js';
-
-const REASONS_BY_TYPE = {
-  item: [
-    { value: 'prohibited_item', label: 'Prohibited or Illegal Item' },
-    { value: 'misleading', label: 'Misleading Description or Photos' },
-    { value: 'unsafe', label: 'Unsafe or Damaged Beyond Use' },
-    { value: 'spam', label: 'Spam or Duplicate Listing' },
-    { value: 'other', label: 'Other Issue' },
-  ],
-  user: [
-    { value: 'harassment', label: 'Harassment or Abusive Behavior' },
-    { value: 'fraud', label: 'Suspected Fraud or Scam' },
-    { value: 'fake_profile', label: 'Fake Profile or Impersonation' },
-    { value: 'inappropriate', label: 'Inappropriate Content or Conduct' },
-    { value: 'other', label: 'Other Safety Concern' },
-  ],
-  message: [
-    { value: 'harassment', label: 'Harassment or Offensive Language' },
-    { value: 'spam', label: 'Spam or Promotional Content' },
-    { value: 'threat', label: 'Threats or Intimidation' },
-    { value: 'inappropriate', label: 'Inappropriate Content' },
-    { value: 'other', label: 'Other Safety Concern' },
-  ],
-};
+import { REPORT_REASONS_BY_TYPE as REASONS_BY_TYPE } from '../constants.js';
 
 export function ReportModal({ isOpen, onClose, targetType, targetId, targetTitle }) {
   const [reason, setReason] = useState(REASONS_BY_TYPE[targetType]?.[0]?.value || 'other');

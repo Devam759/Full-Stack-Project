@@ -1487,12 +1487,179 @@ export async function listBookings({
   };
 }
 
+/**
+ * Revises start/end dates on a pending ('requested') booking before escrow is frozen.
+ */
+export async function reviseBookingDates({
+  bookingId,
+  userId,
+  startDate,
+  endDate,
+  idempotency = null,
+}) {
+  try {
+    return await runInTransactionWithRetry(async (session) => {
+      const booking = await Booking.findById(bookingId).session(session);
+      if (!booking) {
+        throw new AppError(ERROR_CODES.BOOKING_NOT_FOUND, 'Booking not found', 404);
+      }
+
+      const isBorrower = booking.borrowerId.toString() === userId.toString();
+      const isLender = booking.lenderId.toString() === userId.toString();
+      if (!isBorrower && !isLender) {
+        throw new AppError(ERROR_CODES.FORBIDDEN, 'Not authorized to revise this booking', 403);
+      }
+
+      if (booking.status !== 'requested') {
+        throw new AppError(
+          ERROR_CODES.INVALID_STATE_TRANSITION,
+          'Dates can only be revised while the booking is still requested',
+          409,
+        );
+      }
+
+      const item = await Item.findById(booking.itemId).session(session);
+      if (!item || item.status !== 'active') {
+        throw new AppError(ERROR_CODES.ITEM_NOT_ACTIVE, 'Item is not currently active', 403);
+      }
+
+      const today = getTodayIST();
+      if (startDate < today) {
+        throw new AppError(ERROR_CODES.VALIDATION_ERROR, 'Start date cannot be in the past', 400);
+      }
+      if (endDate < startDate) {
+        throw new AppError(
+          ERROR_CODES.VALIDATION_ERROR,
+          'End date cannot be before start date',
+          400,
+        );
+      }
+
+      const daysList = getDaysInRange(startDate, endDate);
+      const totalDays = daysList.length;
+      const minDays = item.minDays || BUSINESS_CONFIG.MIN_BOOKING_DAYS;
+      const maxDays = item.maxDays || BUSINESS_CONFIG.MAX_BOOKING_DAYS;
+
+      if (totalDays < minDays) {
+        throw new AppError(
+          ERROR_CODES.VALIDATION_ERROR,
+          `Booking duration must be at least ${minDays} days`,
+          400,
+        );
+      }
+      if (totalDays > maxDays) {
+        throw new AppError(
+          ERROR_CODES.VALIDATION_ERROR,
+          `Booking duration cannot exceed ${maxDays} days`,
+          400,
+        );
+      }
+
+      const maxAhead = monthsDiff(today, startDate);
+      if (maxAhead > BUSINESS_CONFIG.AVAILABILITY_MAX_MONTHS_AHEAD) {
+        throw new AppError(
+          ERROR_CODES.VALIDATION_ERROR,
+          `Bookings cannot be made more than ${BUSINESS_CONFIG.AVAILABILITY_MAX_MONTHS_AHEAD} months in advance`,
+          400,
+        );
+      }
+
+      const conflictingLocks = await ItemDayLock.find({
+        itemId: booking.itemId,
+        day: { $in: daysList },
+      }).session(session);
+
+      if (conflictingLocks.length > 0) {
+        throw new AppError(
+          ERROR_CODES.DATES_NOT_AVAILABLE,
+          'Selected dates are not available for this item',
+          409,
+        );
+      }
+
+      const rentPaise = totalDays * item.rentPerDayPaise;
+      const totalHoldPaise = rentPaise + (booking.depositPaise || 0);
+
+      const wallet = await Wallet.findOne({ userId: booking.borrowerId }).session(session);
+      const availablePaise = wallet?.availablePaise || 0;
+      if (availablePaise < totalHoldPaise) {
+        throw new AppError(
+          ERROR_CODES.INSUFFICIENT_FUNDS,
+          `Insufficient borrower wallet balance for revised dates. Required: ₹${(totalHoldPaise / 100).toFixed(2)}`,
+          409,
+        );
+      }
+
+      booking.startDate = startDate;
+      booking.endDate = endDate;
+      booking.days = totalDays;
+      booking.rentPaise = rentPaise;
+      booking.pickupDeadline = calculatePickupDeadlineIST(startDate);
+      booking.dueAt = calculateDueAtIST(endDate);
+      booking.statusHistory.push({
+        fromStatus: booking.status,
+        toStatus: booking.status,
+        actorId: userId,
+        actorRole: isLender ? 'lender' : 'borrower',
+        reason: `Dates revised to ${startDate} -> ${endDate}`,
+        timestamp: new Date(),
+      });
+
+      await booking.save({ session });
+
+      const responseData = { booking, demo: true };
+      if (idempotency?.key) {
+        await saveIdempotencyRecord({
+          userId,
+          key: idempotency.key,
+          requestHash: idempotency.requestHash,
+          statusCode: 200,
+          responseBody: responseData,
+          session,
+        });
+      }
+
+      await emitDomainEvent(
+        'booking.dates_revised',
+        {
+          bookingId: booking._id,
+          borrowerId: booking.borrowerId,
+          lenderId: booking.lenderId,
+          startDate,
+          endDate,
+          days: totalDays,
+          rentPaise,
+          totalHoldPaise,
+        },
+        {
+          session,
+          bookingId: booking._id,
+          actorId: userId,
+          eventKey: `booking_dates_revised_${booking._id}_${Date.now()}`,
+        },
+      );
+
+      return { ...responseData, _statusCode: 200 };
+    });
+  } catch (err) {
+    if (isIdempotencyDuplicateError(err) && idempotency) {
+      return await handleIdempotencyConflict({
+        userId,
+        key: idempotency.key,
+        requestHash: idempotency.requestHash,
+      });
+    }
+    throw err;
+  }
+}
+
 export default {
   calculateDueAtIST,
   calculatePickupDeadlineIST,
   calculateLateCancelThresholdMs,
   transitionBookingStatus,
   createBookingRequest,
+  reviseBookingDates,
   acceptBooking,
   rejectBooking,
   cancelBooking,

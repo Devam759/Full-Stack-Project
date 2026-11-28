@@ -111,7 +111,7 @@ export function VerifyEmailScreen({ onNavigate }) {
           )}
 
           <div>
-            <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-bold text-neutral-800 mb-1.5">
               Verification token
             </label>
             <input

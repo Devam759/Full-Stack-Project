@@ -101,9 +101,7 @@ export function ResetPasswordScreen({ onNavigate, initialToken = '' }) {
 
           {!initialToken && (
             <div>
-              <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
-                Reset token
-              </label>
+              <label className="block text-xs font-bold text-neutral-800 mb-1.5">Reset token</label>
               <input
                 type="text"
                 required
@@ -116,9 +114,7 @@ export function ResetPasswordScreen({ onNavigate, initialToken = '' }) {
           )}
 
           <div>
-            <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
-              New password
-            </label>
+            <label className="block text-xs font-bold text-neutral-800 mb-1.5">New password</label>
             <div className="relative">
               <Lock className="w-4 h-4 text-neutral-400 absolute left-3.5 top-3.5" />
               <input
@@ -134,7 +130,7 @@ export function ResetPasswordScreen({ onNavigate, initialToken = '' }) {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-bold text-neutral-800 mb-1.5">
               Confirm new password
             </label>
             <div className="relative">

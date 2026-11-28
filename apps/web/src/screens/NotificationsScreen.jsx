@@ -7,6 +7,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Bell, Check, ExternalLink } from 'lucide-react';
 import { apiRequest } from '../api/client.js';
 import { useSocket } from '../context/SocketContext.jsx';
+import { ListSkeleton } from '../components/Skeleton.jsx';
 
 export function NotificationsScreen({ onNavigate }) {
   const { unreadCount, setUnreadCount } = useSocket();
@@ -118,8 +119,8 @@ export function NotificationsScreen({ onNavigate }) {
       {/* List */}
       <div className="bg-white rounded-3xl border border-neutral-200 divide-y divide-neutral-100 overflow-hidden shadow-xs">
         {loading ? (
-          <div className="py-16 text-center text-xs text-neutral-400 font-semibold">
-            Loading notifications...
+          <div className="p-4">
+            <ListSkeleton count={5} />
           </div>
         ) : notifications.length === 0 ? (
           <div className="py-16 text-center text-xs text-neutral-400 font-medium">

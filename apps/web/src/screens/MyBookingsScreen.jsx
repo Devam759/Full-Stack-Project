@@ -4,20 +4,11 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { ArrowRight, Loader2, Package, Clock } from 'lucide-react';
+import { ArrowRight, Package, Clock } from 'lucide-react';
 import { formatPaise } from '@borrowloop/shared';
 import { useAuth } from '../context/AuthContext.jsx';
-
-const STATUS_BADGES = {
-  requested: { label: 'Requested', bg: 'bg-amber-100', text: 'text-amber-800' },
-  accepted: { label: 'Accepted', bg: 'bg-indigo-100', text: 'text-indigo-800' },
-  picked_up: { label: 'In Use', bg: 'bg-emerald-100', text: 'text-emerald-800' },
-  returned: { label: 'Returned', bg: 'bg-blue-100', text: 'text-blue-800' },
-  disputed: { label: 'Disputed', bg: 'bg-rose-100', text: 'text-rose-800' },
-  completed: { label: 'Completed', bg: 'bg-emerald-100', text: 'text-emerald-800' },
-  cancelled: { label: 'Cancelled', bg: 'bg-slate-100', text: 'text-slate-700' },
-  expired: { label: 'Expired', bg: 'bg-slate-100', text: 'text-slate-600' },
-};
+import { ListSkeleton } from '../components/Skeleton.jsx';
+import { BOOKING_STATUS_BADGES as STATUS_BADGES } from '../constants.js';
 
 export function MyBookingsScreen({ onSelectBooking, onNavigate }) {
   const { apiFetch } = useAuth();
@@ -103,10 +94,7 @@ export function MyBookingsScreen({ onSelectBooking, onNavigate }) {
 
       {/* Content */}
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20 text-neutral-400">
-          <Loader2 className="w-8 h-8 animate-spin text-black mb-3" />
-          <p className="text-sm font-semibold text-neutral-600">Loading bookings...</p>
-        </div>
+        <ListSkeleton count={4} />
       ) : error ? (
         <div className="p-4 bg-red-50 border border-red-200 rounded-2xl text-red-700 text-xs font-medium">
           {error}

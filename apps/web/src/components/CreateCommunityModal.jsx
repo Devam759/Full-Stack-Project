@@ -74,7 +74,7 @@ export function CreateCommunityModal({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-bold text-neutral-800 mb-1.5">
               Community Name
             </label>
             <input
@@ -90,9 +90,7 @@ export function CreateCommunityModal({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
-              City / Region
-            </label>
+            <label className="block text-xs font-bold text-neutral-800 mb-1.5">City / Region</label>
             <input
               type="text"
               required
@@ -104,9 +102,7 @@ export function CreateCommunityModal({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
-              Description
-            </label>
+            <label className="block text-xs font-bold text-neutral-800 mb-1.5">Description</label>
             <textarea
               maxLength={500}
               rows={3}
@@ -118,9 +114,7 @@ export function CreateCommunityModal({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-2">
-              Access Type
-            </label>
+            <label className="block text-xs font-bold text-neutral-800 mb-2">Access Type</label>
             <div className="grid grid-cols-2 gap-3">
               <label
                 className={`p-3.5 border rounded-2xl flex items-start gap-2.5 cursor-pointer transition ${

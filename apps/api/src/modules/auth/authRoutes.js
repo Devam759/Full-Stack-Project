@@ -7,6 +7,7 @@ import {
   forgotPasswordSchema,
   resetPasswordSchema,
   changePasswordSchema,
+  clerkExchangeSchema,
 } from '@borrowloop/shared';
 import validate from '../../common/validate.js';
 import createRateLimiter from '../../common/rateLimiter.js';
@@ -54,6 +55,12 @@ authRouter.post(
   authController.resendVerification,
 );
 authRouter.post('/login', loginLimiter, validate({ body: loginSchema }), authController.login);
+authRouter.post(
+  '/clerk/exchange',
+  loginLimiter,
+  validate({ body: clerkExchangeSchema }),
+  authController.clerkExchange,
+);
 authRouter.post('/refresh', authController.refresh);
 authRouter.post('/logout', authController.logout);
 authRouter.post(

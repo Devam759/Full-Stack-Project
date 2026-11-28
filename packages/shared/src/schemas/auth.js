@@ -75,3 +75,7 @@ export const portalEnrollTotpSchema = z.object({
     .trim()
     .regex(/^\d{6}$/, 'TOTP code must be 6 digits'),
 });
+
+export const clerkExchangeSchema = z.object({
+  token: z.string().trim().min(1, 'Clerk session token is required'),
+});

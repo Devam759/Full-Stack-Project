@@ -160,7 +160,7 @@ export function AdminReconciliation({ token }) {
                   </td>
                   <td className="p-3">
                     <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
+                      className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
                         r.status === 'completed'
                           ? 'bg-emerald-100 text-emerald-800'
                           : r.status === 'in_progress'
@@ -318,7 +318,7 @@ export function AdminReconciliation({ token }) {
               <div className="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded border border-slate-200">
                 <div>
                   <span className="text-slate-500 block">Status</span>
-                  <span className="font-bold uppercase text-slate-900">{inspectedRun.status}</span>
+                  <span className="font-bold text-slate-900">{inspectedRun.status}</span>
                 </div>
                 <div>
                   <span className="text-slate-500 block">Discrepancies</span>

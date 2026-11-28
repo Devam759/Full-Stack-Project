@@ -3,21 +3,8 @@ import { Search, Plus, Filter, MapPin, Tag } from 'lucide-react';
 import { formatPaise, BUSINESS_CONFIG } from '@borrowloop/shared';
 import { apiRequest, toFriendlyErrorMessage } from '../api/client.js';
 import AdSlot from '../components/AdSlot.jsx';
-
-const CATEGORIES = [
-  { id: '', label: 'All Items' },
-  { id: 'books_and_study', label: 'Books & Study' },
-  { id: 'electronics_and_gadgets', label: 'Electronics & Tech' },
-  { id: 'home_and_kitchen', label: 'Home & Kitchen' },
-  { id: 'tools_and_diy', label: 'Tools & DIY' },
-  { id: 'sports_and_fitness', label: 'Sports & Fitness' },
-  { id: 'outdoor_and_camping', label: 'Outdoor & Camping' },
-  { id: 'board_games_and_hobbies', label: 'Board Games' },
-  { id: 'party_and_events', label: 'Party & Events' },
-  { id: 'clothing_and_costumes', label: 'Clothing' },
-  { id: 'musical_instruments', label: 'Music & Instruments' },
-  { id: 'other', label: 'Other' },
-];
+import { CardGridSkeleton } from '../components/Skeleton.jsx';
+import { BROWSE_CATEGORIES as CATEGORIES } from '../constants.js';
 
 export function ItemsBrowseScreen({ onSelectItem, onCreateItem }) {
   const [items, setItems] = useState([]);
@@ -69,7 +56,22 @@ export function ItemsBrowseScreen({ onSelectItem, onCreateItem }) {
       }
 
       const data = await apiRequest(`/items?${queryParams.toString()}`);
-      setItems(data.items || []);
+      let fetched = data.items || [];
+
+      // If GPS radius filter returned nothing, fall back to all items in the user's communities
+      if (fetched.length === 0 && userCoords) {
+        const fallbackParams = new URLSearchParams();
+        if (searchTerm.trim()) fallbackParams.set('q', searchTerm.trim());
+        if (selectedCategory) fallbackParams.set('category', selectedCategory);
+        if (fromDate && toDate) {
+          fallbackParams.set('from', fromDate);
+          fallbackParams.set('to', toDate);
+        }
+        const fallbackData = await apiRequest(`/items?${fallbackParams.toString()}`);
+        fetched = fallbackData.items || [];
+      }
+
+      setItems(fetched);
     } catch (err) {
       setError(toFriendlyErrorMessage(err, 'Unable to load items right now.'));
     } finally {
@@ -222,12 +224,7 @@ export function ItemsBrowseScreen({ onSelectItem, onCreateItem }) {
       )}
 
       {/* Loading state */}
-      {loading && (
-        <div className="py-12 text-center text-text-muted text-xs">
-          <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-          Loading items...
-        </div>
-      )}
+      {loading && <CardGridSkeleton count={6} />}
 
       {/* Empty State */}
       {!loading && !error && items.length === 0 && (
@@ -277,7 +274,7 @@ export function ItemsBrowseScreen({ onSelectItem, onCreateItem }) {
                     loading="lazy"
                   />
                   <div className="absolute top-2.5 left-2.5 flex gap-1">
-                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-black/70 text-white backdrop-blur-md uppercase tracking-wider">
+                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-black/70 text-white backdrop-blur-md">
                       {item.condition.replace('_', ' ')}
                     </span>
                   </div>

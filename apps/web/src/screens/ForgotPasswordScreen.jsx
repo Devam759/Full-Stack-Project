@@ -82,9 +82,7 @@ export function ForgotPasswordScreen({ onNavigate }) {
           )}
 
           <div>
-            <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
-              Email address
-            </label>
+            <label className="block text-xs font-bold text-neutral-800 mb-1.5">Email address</label>
             <div className="relative">
               <Mail className="w-4 h-4 text-neutral-400 absolute left-3.5 top-3.5" />
               <input

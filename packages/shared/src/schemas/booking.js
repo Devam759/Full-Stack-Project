@@ -41,6 +41,16 @@ export const createExtensionSchema = z
     path: ['requestedEndDate'],
   });
 
+export const reviseBookingDatesSchema = z
+  .object({
+    startDate: z.string().regex(DATE_REGEX, 'startDate must be in YYYY-MM-DD format'),
+    endDate: z.string().regex(DATE_REGEX, 'endDate must be in YYYY-MM-DD format'),
+  })
+  .refine((data) => data.endDate >= data.startDate, {
+    message: 'endDate must be on or after startDate',
+    path: ['endDate'],
+  });
+
 export const bookingQuerySchema = z.object({
   role: z.enum(['borrower', 'lender']).optional(),
   status: z.enum(BUSINESS_CONFIG.BOOKING_STATUSES).optional(),

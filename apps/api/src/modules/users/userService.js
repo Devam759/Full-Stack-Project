@@ -59,6 +59,14 @@ export async function updateProfile(user, updateData) {
     user.phone = updateData.phone;
   }
 
+  if (updateData.confirmAge === true && !user.ageConfirmedAt) {
+    user.ageConfirmedAt = new Date();
+  }
+
+  if (updateData.acceptTerms === true && !user.termsAcceptedAt) {
+    user.termsAcceptedAt = new Date();
+  }
+
   // Round coordinates to 2 decimal places (~1.1km precision) to preserve location privacy
   if (updateData.approxLocation && Array.isArray(updateData.approxLocation.coordinates)) {
     const [lng, lat] = updateData.approxLocation.coordinates;

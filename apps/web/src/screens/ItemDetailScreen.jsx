@@ -14,6 +14,8 @@ import { formatPaise, BUSINESS_CONFIG } from '@borrowloop/shared';
 import TrustBadge from '../components/TrustBadge.jsx';
 import ReportModal from '../components/ReportModal.jsx';
 import AdSlot from '../components/AdSlot.jsx';
+import { DetailPageSkeleton } from '../components/Skeleton.jsx';
+import { apiRequest, toFriendlyErrorMessage } from '../api/client.js';
 
 export function ItemDetailScreen({ itemId, onBack, onRequestBooking }) {
   const [item, setItem] = useState(null);
@@ -37,22 +39,10 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking }) {
       setLoading(true);
       setError(null);
       try {
-        const token = localStorage.getItem('accessToken');
-        const res = await fetch(`/v1/items/${itemId}`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
-          throw new Error(data.error?.message || 'Failed to load item details');
-        }
-
-        const data = await res.json();
+        const data = await apiRequest(`/items/${itemId}`);
         setItem(data);
       } catch (err) {
-        setError(err.message);
+        setError(toFriendlyErrorMessage(err, 'Could not load item details. Please try again.'));
       } finally {
         setLoading(false);
       }
@@ -68,17 +58,8 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking }) {
     if (!itemId) return;
     setCalendarLoading(true);
     try {
-      const token = localStorage.getItem('accessToken');
-      const res = await fetch(`/v1/items/${itemId}/availability?month=${selectedMonth}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        setCalendarDays(data.days || []);
-      }
+      const data = await apiRequest(`/items/${itemId}/availability?month=${selectedMonth}`);
+      setCalendarDays(data.days || []);
     } catch {
       // Ignored
     } finally {
@@ -108,12 +89,7 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking }) {
   };
 
   if (loading) {
-    return (
-      <div className="py-24 text-center text-text-muted text-xs">
-        <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-        Loading item details...
-      </div>
-    );
+    return <DetailPageSkeleton />;
   }
 
   if (error || !item) {
@@ -203,7 +179,7 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking }) {
 
               {/* Condition tag */}
               <div className="absolute top-4 left-4">
-                <span className="px-3 py-1 rounded-full text-xs font-bold bg-black text-white uppercase tracking-wider shadow-sm">
+                <span className="px-3 py-1 rounded-full text-xs font-bold bg-black text-white shadow-sm">
                   {item.condition.replace('_', ' ')}
                 </span>
               </div>
@@ -377,9 +353,7 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking }) {
           <div className="sticky top-24 bg-white border border-neutral-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
             <div className="flex items-center justify-between pb-4 border-b border-neutral-100">
               <div>
-                <span className="text-xs uppercase tracking-wider text-neutral-500 font-bold">
-                  Daily rate
-                </span>
+                <span className="text-xs text-neutral-500 font-bold">Daily rate</span>
                 <div className="text-3xl font-heading font-black text-black">
                   {formatPaise(item.rentPerDayPaise)}
                   <span className="text-sm font-normal text-neutral-500"> / day</span>

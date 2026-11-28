@@ -96,7 +96,7 @@ export function ModerationQueue({ token }) {
         );
       }
 
-      setSuccessMsg(`Action "${selectedAction}" executed successfully.`);
+      setSuccessMsg(`Action"${selectedAction}" executed successfully.`);
       setSelectedReport(null);
       setSelectedAction('');
       setActionNote('');
@@ -325,7 +325,7 @@ export function ModerationQueue({ token }) {
                       Reviewed by Agent #{r.reviewedById?.substring?.(18) || r.reviewedById}
                     </span>
                     <p>
-                      Action Taken: <span className="font-semibold uppercase">{r.careAction}</span>
+                      Action Taken: <span className="font-semibold">{r.careAction}</span>
                     </p>
                     {r.actionNote && <p className="italic">&ldquo;{r.actionNote}&rdquo;</p>}
                   </div>
@@ -405,8 +405,7 @@ export function ModerationQueue({ token }) {
           <div className="max-w-md w-full bg-white rounded-lg border border-slate-200 shadow-xl p-5 space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-slate-200">
               <h3 className="font-bold text-sm text-slate-900">
-                Execute Moderation Action:{' '}
-                <span className="uppercase text-black">{selectedAction}</span>
+                Execute Moderation Action: <span className="text-black">{selectedAction}</span>
               </h3>
               <button
                 type="button"
@@ -419,8 +418,7 @@ export function ModerationQueue({ token }) {
 
             <form onSubmit={handleExecuteAction} className="space-y-4 text-xs">
               <p className="text-slate-600">
-                You are about to execute action{' '}
-                <strong className="uppercase">{selectedAction}</strong> on{' '}
+                You are about to execute action <strong className="">{selectedAction}</strong> on{' '}
                 {selectedReport.targetType} #{selectedReport.targetId}. This operation will be
                 logged to the audit trail.
               </p>

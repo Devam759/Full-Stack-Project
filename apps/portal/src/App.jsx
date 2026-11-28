@@ -6,7 +6,6 @@ import {
   Settings,
   Lock,
   Mail,
-  KeyRound,
   AlertCircle,
   LogOut,
   TrendingUp,
@@ -35,14 +34,11 @@ import { maskEmail } from './utils.js';
 
 export function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [step, setStep] = useState('credentials'); // 'credentials' | 'totp'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [totpCode, setTotpCode] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
-  const [tempToken, setTempToken] = useState('');
   const [token, setToken] = useState('');
 
   // Portal Navigation State
@@ -69,36 +65,6 @@ export function App() {
       if (!res.ok) {
         throw new Error(data?.message || data?.error?.message || 'Invalid credentials');
       }
-      setTempToken(data.tempToken);
-      setStep('totp');
-    } catch (err) {
-      setError(err.message || 'Network error: failed to connect to portal service');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleTotpSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-
-    const cleanTotp = totpCode.trim().replace(/\s+/g, '');
-    if (!cleanTotp || cleanTotp.length !== 6 || !/^\d{6}$/.test(cleanTotp)) {
-      setError('Please enter a valid 6-digit authenticator code');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const res = await fetch('/v1/portal/auth/totp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tempToken, totpCode: cleanTotp }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data?.message || data?.error?.message || 'Invalid authenticator code');
-      }
       setIsAuthenticated(true);
       const user = data.user || { email, role: 'admin', name: 'Operations Team' };
       setCurrentUser(user);
@@ -111,7 +77,7 @@ export function App() {
         setActiveNav('disputes');
       }
     } catch (err) {
-      setError(err.message || 'Network error: failed to verify authenticator code');
+      setError(err.message || 'Network error: failed to connect to portal service');
     } finally {
       setLoading(false);
     }
@@ -119,11 +85,8 @@ export function App() {
 
   const handleLogout = () => {
     setIsAuthenticated(false);
-    setStep('credentials');
     setEmail('');
     setPassword('');
-    setTotpCode('');
-    setTempToken('');
     setToken('');
     setCurrentUser(null);
     setError('');
@@ -156,95 +119,47 @@ export function App() {
             </div>
           )}
 
-          {step === 'credentials' ? (
-            <form onSubmit={handleCredentialsSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
-                  Portal Email
-                </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-neutral-400 absolute left-3.5 top-3" />
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="admin@borrowloop.test"
-                    className="w-full text-xs pl-10 pr-3 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl outline-none focus:bg-white focus:border-black transition"
-                  />
-                </div>
+          <form onSubmit={handleCredentialsSubmit} className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-neutral-800 mb-1.5">
+                Portal Email
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-neutral-400 absolute left-3.5 top-3" />
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="admin@borrowloop.test"
+                  className="w-full text-xs pl-10 pr-3 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl outline-none focus:bg-white focus:border-black transition"
+                />
               </div>
+            </div>
 
-              <div>
-                <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
-                  Password
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-neutral-400 absolute left-3.5 top-3" />
-                  <input
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••••••"
-                    className="w-full text-xs pl-10 pr-3 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl outline-none focus:bg-white focus:border-black transition"
-                  />
-                </div>
+            <div>
+              <label className="block text-xs font-bold text-neutral-800 mb-1.5">Password</label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-neutral-400 absolute left-3.5 top-3" />
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  className="w-full text-xs pl-10 pr-3 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl outline-none focus:bg-white focus:border-black transition"
+                />
               </div>
+            </div>
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-3 bg-black hover:bg-neutral-800 active:scale-[0.99] text-white font-bold rounded-xl text-xs transition disabled:opacity-50"
-              >
-                {loading ? 'Verifying...' : 'Next: 2FA Authentication'}
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleTotpSubmit} className="space-y-4">
-              <div className="p-3.5 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-800">
-                <p className="font-bold text-black">Two-Factor Authentication Required</p>
-                <p className="mt-0.5 text-neutral-600">
-                  Enter the 6-digit verification code from your authenticator app (TOTP).
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
-                  TOTP Code
-                </label>
-                <div className="relative">
-                  <KeyRound className="w-4 h-4 text-neutral-400 absolute left-3.5 top-3" />
-                  <input
-                    type="text"
-                    required
-                    maxLength={6}
-                    autoFocus
-                    value={totpCode}
-                    onChange={(e) => setTotpCode(e.target.value)}
-                    placeholder="123456"
-                    className="w-full text-center text-sm tracking-widest pl-10 pr-3 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl outline-none focus:bg-white focus:border-black font-mono transition"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-3 bg-black hover:bg-neutral-800 active:scale-[0.99] text-white font-bold rounded-xl text-xs transition disabled:opacity-50"
-              >
-                {loading ? 'Validating Token...' : 'Verify & Log In'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setStep('credentials')}
-                className="w-full text-center text-xs text-neutral-500 hover:text-black font-medium py-1 transition"
-              >
-                Back to credentials
-              </button>
-            </form>
-          )}
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-3 bg-black hover:bg-neutral-800 active:scale-[0.99] text-white font-bold rounded-xl text-xs transition disabled:opacity-50"
+            >
+              {loading ? 'Signing in...' : 'Log in to Portal'}
+            </button>
+          </form>
         </div>
       </div>
     );
@@ -273,7 +188,7 @@ export function App() {
           </span>
 
           {isAdmin ? (
-            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-neutral-800 text-white border border-neutral-700 uppercase tracking-wider">
+            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-neutral-800 text-white border border-neutral-700">
               Admin
             </span>
           ) : (
@@ -302,7 +217,7 @@ export function App() {
           {/* Admin Navigation Section (ONLY rendered for Admin users) */}
           {isAdmin && (
             <div className="space-y-1">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-3 block mb-1">
+              <span className="text-[10px] font-bold text-slate-400 px-3 block mb-1">
                 Administration
               </span>
               <button
@@ -437,7 +352,7 @@ export function App() {
 
           {/* Operations Section (Visible to both Care Agent & Admin) */}
           <div className="space-y-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-3 block mb-1">
+            <span className="text-[10px] font-bold text-slate-400 px-3 block mb-1">
               Operations Care
             </span>
             <button

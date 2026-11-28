@@ -254,12 +254,12 @@ export function AdminAppeals({ token }) {
                 <span className="text-xs text-slate-500 font-mono">
                   Dispute #{item._id.slice(-6)}
                 </span>
-                <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-purple-100 text-purple-800">
+                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-purple-100 text-purple-800">
                   Appealed by {item.requesterRole || 'Party'}
                 </span>
               </div>
               <span
-                className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider self-start sm:self-auto ${
+                className={`px-2 py-0.5 rounded text-[10px] font-semibold self-start sm:self-auto ${
                   item.appeal?.status === 'pending'
                     ? 'bg-amber-100 text-amber-800'
                     : item.appeal?.status === 'upheld'

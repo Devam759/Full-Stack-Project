@@ -34,6 +34,7 @@ export function ProfileScreen({ onNavigate }) {
   const [statusMessage, setStatusMessage] = useState({ text: '', type: '' });
   const [ratings, setRatings] = useState([]);
   const [ratingsLoading, setRatingsLoading] = useState(false);
+  const [walletBalancePaise, setWalletBalancePaise] = useState(0);
 
   useEffect(() => {
     async function loadRatings() {
@@ -53,15 +54,19 @@ export function ProfileScreen({ onNavigate }) {
   }, [user]);
 
   useEffect(() => {
-    async function loadBlocked() {
+    async function loadBlockedAndWallet() {
       try {
-        const data = await apiRequest('/users/me/blocks');
-        setBlockedUsers(data.blocks || []);
+        const [blocksData, walletData] = await Promise.all([
+          apiRequest('/users/me/blocks').catch(() => ({ blocks: [] })),
+          apiRequest('/wallet').catch(() => ({ availablePaise: 0 })),
+        ]);
+        setBlockedUsers(blocksData.blocks || []);
+        setWalletBalancePaise(walletData.availablePaise || 0);
       } catch {
         // silent
       }
     }
-    loadBlocked();
+    loadBlockedAndWallet();
   }, []);
 
   const handleUpdate = async (e) => {
@@ -168,7 +173,7 @@ export function ProfileScreen({ onNavigate }) {
       {/* User Card */}
       <div className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-5">
         <div className="flex items-center gap-5">
-          <div className="w-18 h-18 rounded-full border border-neutral-200 overflow-hidden bg-neutral-100 flex items-center justify-center shrink-0">
+          <div className="w-20 h-20 rounded-full border border-neutral-200 overflow-hidden bg-neutral-100 flex items-center justify-center shrink-0">
             {user.photoUrl ? (
               <img src={user.photoUrl} alt={user.name} className="w-full h-full object-cover" />
             ) : (
@@ -219,26 +224,26 @@ export function ProfileScreen({ onNavigate }) {
             size="md"
           />
 
-          <div className="px-3.5 py-2 rounded-2xl bg-neutral-50 border border-neutral-200 flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => onNavigate('wallet')}
+            className="px-3.5 py-2 rounded-2xl bg-neutral-50 hover:bg-neutral-100 border border-neutral-200 flex items-center gap-2.5 transition"
+          >
             <Wallet className="w-4 h-4 text-black shrink-0" />
             <div className="text-right">
-              <span className="block text-[10px] text-neutral-500 font-bold uppercase tracking-wider">
-                Demo Wallet
-              </span>
+              <span className="block text-[10px] text-neutral-500 font-bold">Demo Wallet</span>
               <span className="text-xs font-black text-black font-mono">
-                {formatPaise(0, { showDemoTag: true })}
+                {formatPaise(walletBalancePaise, { showDemoTag: true })}
               </span>
             </div>
-          </div>
+          </button>
         </div>
       </div>
 
       {/* Edit Profile Form / Trigger */}
       <div className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-black uppercase tracking-wider">
-            Personal Information
-          </h3>
+          <h3 className="text-sm font-bold text-black">Personal Information</h3>
           <button
             type="button"
             onClick={() => setIsEditing(!isEditing)}
@@ -252,9 +257,7 @@ export function ProfileScreen({ onNavigate }) {
         {isEditing ? (
           <form onSubmit={handleUpdate} className="space-y-4 pt-2">
             <div>
-              <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
-                Full name
-              </label>
+              <label className="block text-xs font-bold text-neutral-800 mb-1.5">Full name</label>
               <input
                 type="text"
                 value={editName}
@@ -263,7 +266,7 @@ export function ProfileScreen({ onNavigate }) {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-bold text-neutral-800 mb-1.5">
                 Phone number
               </label>
               <input
@@ -298,7 +301,7 @@ export function ProfileScreen({ onNavigate }) {
       {/* Blocked Users Section */}
       {blockedUsers.length > 0 && (
         <div className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-3">
-          <h3 className="text-sm font-bold text-black uppercase tracking-wider flex items-center gap-2">
+          <h3 className="text-sm font-bold text-black flex items-center gap-2">
             <UserX className="w-4 h-4 text-neutral-500" />
             <span>Blocked Users ({blockedUsers.length})</span>
           </h3>
@@ -322,7 +325,7 @@ export function ProfileScreen({ onNavigate }) {
       {/* Revealed Reviews Section (Phase 7) */}
       <div className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-black uppercase tracking-wider flex items-center gap-2">
+          <h3 className="text-sm font-bold text-black flex items-center gap-2">
             <Star className="w-4 h-4 text-black fill-black" />
             <span>Public Reviews ({ratings.length})</span>
           </h3>
@@ -408,7 +411,7 @@ export function ProfileScreen({ onNavigate }) {
             <h3 className="text-base font-bold text-black">Change password</h3>
             <form onSubmit={handleChangePassword} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-neutral-800 mb-1.5">
                   Current password
                 </label>
                 <input
@@ -420,7 +423,7 @@ export function ProfileScreen({ onNavigate }) {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-neutral-800 mb-1.5">
                   New password
                 </label>
                 <input

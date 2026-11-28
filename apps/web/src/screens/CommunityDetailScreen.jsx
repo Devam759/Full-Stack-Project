@@ -11,17 +11,20 @@ import {
   LogOut,
   RefreshCw,
   Trash2,
+  ChevronDown,
 } from 'lucide-react';
 import { apiRequest } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { MapArea } from '../components/MapArea.jsx';
+import { DetailPageSkeleton } from '../components/Skeleton.jsx';
 
 export function CommunityDetailScreen({ communityId, onBack }) {
   const { user } = useAuth();
   const [community, setCommunity] = useState(null);
   const [members, setMembers] = useState([]);
   const [requests, setRequests] = useState([]);
-  const [activeTab, setActiveTab] = useState('overview'); // overview, members, requests
+  const [activeTab, setActiveTab] = useState('members'); // members, requests
+  const [membersOpen, setMembersOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
@@ -171,7 +174,7 @@ export function CommunityDetailScreen({ communityId, onBack }) {
   };
 
   if (loading) {
-    return <div className="p-8 text-center text-xs text-text-muted">Loading community...</div>;
+    return <DetailPageSkeleton />;
   }
 
   if (error || !community) {
@@ -377,79 +380,101 @@ export function CommunityDetailScreen({ communityId, onBack }) {
       {/* Tabs for Active Members & Owners */}
       {isMember && (
         <div className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 shadow-sm space-y-4">
-          <div className="flex gap-6 border-b border-neutral-200">
-            <button
-              type="button"
-              onClick={() => setActiveTab('members')}
-              className={`pb-3 text-sm font-bold border-b-2 transition ${
-                activeTab === 'members'
-                  ? 'border-black text-black'
-                  : 'border-transparent text-neutral-400 hover:text-black'
-              }`}
-            >
-              Members ({members.length})
-            </button>
-
-            {isOwner && (
+          <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
+            <div className="flex items-center gap-6">
               <button
                 type="button"
-                onClick={() => setActiveTab('requests')}
-                className={`pb-3 text-sm font-bold border-b-2 transition flex items-center gap-2 ${
-                  activeTab === 'requests'
-                    ? 'border-black text-black'
-                    : 'border-transparent text-neutral-400 hover:text-black'
+                onClick={() => {
+                  if (activeTab !== 'members') {
+                    setActiveTab('members');
+                    setMembersOpen(true);
+                  } else {
+                    setMembersOpen((prev) => !prev);
+                  }
+                }}
+                aria-expanded={activeTab === 'members' && membersOpen}
+                className={`text-sm font-bold transition flex items-center gap-1.5 ${
+                  activeTab === 'members' ? 'text-black' : 'text-neutral-500 hover:text-black'
                 }`}
               >
-                <span>Requests</span>
-                {requests.length > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-xs bg-black text-white">
-                    {requests.length}
-                  </span>
-                )}
+                <span>Members ({members.length})</span>
+                <ChevronDown
+                  className={`w-4 h-4 text-neutral-500 transition-transform duration-200 ${
+                    activeTab === 'members' && membersOpen ? 'rotate-180' : ''
+                  }`}
+                />
               </button>
-            )}
+
+              {isOwner && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('requests')}
+                  className={`text-sm font-bold transition flex items-center gap-2 ${
+                    activeTab === 'requests' ? 'text-black' : 'text-neutral-500 hover:text-black'
+                  }`}
+                >
+                  <span>Requests</span>
+                  {requests.length > 0 && (
+                    <span className="px-2 py-0.5 rounded-full text-xs bg-black text-white">
+                      {requests.length}
+                    </span>
+                  )}
+                </button>
+              )}
+            </div>
           </div>
 
-          {/* Members List */}
+          {/* Members List (Collapsible Dropdown) */}
           {activeTab === 'members' && (
-            <div className="divide-y divide-slate-100">
-              {members.map((m) => (
-                <div key={m.userId} className="py-2.5 flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-7 h-7 rounded-full bg-slate-100 overflow-hidden flex items-center justify-center font-bold text-[10px] text-slate-500">
-                      {m.photoUrl ? (
-                        <img src={m.photoUrl} alt={m.name} className="w-full h-full object-cover" />
-                      ) : (
-                        m.name.charAt(0)
+            <div className={`accordion-content ${membersOpen ? 'is-open' : ''}`}>
+              <div className="accordion-inner">
+                <div className="divide-y divide-slate-100">
+                  {members.map((m) => (
+                    <div
+                      key={m.userId}
+                      className="py-2.5 flex items-center justify-between text-xs"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-7 h-7 rounded-full bg-slate-100 overflow-hidden flex items-center justify-center font-bold text-[10px] text-slate-500">
+                          {m.photoUrl ? (
+                            <img
+                              src={m.photoUrl}
+                              alt={m.name}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            m.name.charAt(0)
+                          )}
+                        </div>
+                        <div>
+                          <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                            <span>{m.name}</span>
+                            {m.role === 'owner' && (
+                              <span className="text-[10px] px-1 py-0.2 rounded bg-black text-white font-bold">
+                                Owner
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[10px] text-text-muted flex items-center gap-1">
+                            <ShieldCheck className="w-3 h-3 text-black" />
+                            <span>Trust: {m.trustScore}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {isOwner && m.role !== 'owner' && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveMember(m.userId)}
+                          className="text-[11px] text-red-600 hover:underline"
+                        >
+                          Remove
+                        </button>
                       )}
                     </div>
-                    <div>
-                      <div className="font-semibold text-slate-900 flex items-center gap-1.5">
-                        <span>{m.name}</span>
-                        {m.role === 'owner' && (
-                          <span className="text-[10px] px-1 py-0.2 rounded bg-black text-white font-bold">
-                            Owner
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[10px] text-text-muted flex items-center gap-1">
-                        <ShieldCheck className="w-3 h-3 text-black" />
-                        <span>Trust: {m.trustScore}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {isOwner && m.role !== 'owner' && (
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveMember(m.userId)}
-                      className="text-[11px] text-red-600 hover:underline"
-                    >
-                      Remove
-                    </button>
-                  )}
+                  ))}
                 </div>
-              ))}
+              </div>
             </div>
           )}
 
@@ -501,9 +526,7 @@ export function CommunityDetailScreen({ communityId, onBack }) {
       {/* Owner Administration Controls */}
       {isOwner && (
         <div className="bg-surface rounded-brand border border-slate-200 p-4 shadow-sm space-y-2">
-          <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-            Owner Controls
-          </h3>
+          <h3 className="text-xs font-bold text-slate-900">Owner Controls</h3>
 
           <div className="flex gap-2">
             <button

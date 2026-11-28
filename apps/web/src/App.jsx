@@ -155,7 +155,7 @@ const PUBLIC_SCREENS = new Set([
 ]);
 
 function MainAppShell() {
-  const { user, requiresPhoto, setRequiresPhoto, logout } = useAuth();
+  const { user, requiresPhoto, setRequiresPhoto } = useAuth();
 
   const initialRoute =
     typeof window !== 'undefined'
@@ -364,6 +364,22 @@ function MainAppShell() {
             >
               Communities
             </button>
+            {user && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedBookingId(null);
+                  navigateTo('my-bookings');
+                }}
+                className={`hover:text-white transition ${
+                  currentScreen === 'my-bookings' || currentScreen === 'booking-detail'
+                    ? 'text-white'
+                    : ''
+                }`}
+              >
+                Bookings
+              </button>
+            )}
           </nav>
         </div>
 
@@ -413,14 +429,6 @@ function MainAppShell() {
                   {user.name?.split(' ')[0] || 'Account'}
                 </span>
               </button>
-              <button
-                type="button"
-                onClick={logout}
-                className="text-xs text-neutral-400 hover:text-white transition px-2 py-1"
-                title="Log out"
-              >
-                Exit
-              </button>
             </div>
           ) : (
             <div className="flex items-center gap-3">
@@ -445,27 +453,34 @@ function MainAppShell() {
 
       {/* Screen Router */}
       <main className="flex-1 w-full">
-        {currentScreen === 'onboarding' && <OnboardingScreen onNavigate={navigateTo} />}
+        {currentScreen === 'onboarding' && (
+          <div key="onboarding" className="w-full animate-page-enter">
+            <OnboardingScreen onNavigate={navigateTo} />
+          </div>
+        )}
 
         {currentScreen === 'not-found' && (
-          <NotFoundScreen onNavigate={navigateTo} isAuthenticated={Boolean(user)} />
+          <div key="not-found" className="w-full animate-page-enter">
+            <NotFoundScreen onNavigate={navigateTo} isAuthenticated={Boolean(user)} />
+          </div>
+        )}
+
+        {/* Auth Screens with Side Motion Graphics */}
+        {['signup', 'login'].includes(currentScreen) && (
+          <div key={currentScreen} className="w-full animate-page-enter">
+            {currentScreen === 'signup' && <SignUpScreen onNavigate={navigateTo} />}
+            {currentScreen === 'login' && <LoginScreen onNavigate={navigateTo} />}
+          </div>
         )}
 
         {/* Focused Auth and Form Screens */}
-        {[
-          'signup',
-          'login',
-          'forgot-password',
-          'reset-password',
-          'verify-email',
-          'photo-step',
-        ].includes(currentScreen) && (
+        {['forgot-password', 'reset-password', 'verify-email', 'photo-step'].includes(
+          currentScreen,
+        ) && (
           <div
             key={currentScreen}
             className="max-w-md mx-auto px-4 py-10 w-full animate-page-enter"
           >
-            {currentScreen === 'signup' && <SignUpScreen onNavigate={navigateTo} />}
-            {currentScreen === 'login' && <LoginScreen onNavigate={navigateTo} />}
             {currentScreen === 'forgot-password' && (
               <ForgotPasswordScreen onNavigate={navigateTo} />
             )}
@@ -583,7 +598,10 @@ function MainAppShell() {
 
         {/* User Account and Dashboard Screens */}
         {['my-bookings', 'wallet', 'profile', 'notifications'].includes(currentScreen) && (
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 w-full">
+          <div
+            key={currentScreen}
+            className="max-w-4xl mx-auto px-4 sm:px-6 py-8 w-full animate-page-enter"
+          >
             {currentScreen === 'notifications' && (
               <NotificationsScreen
                 onNavigate={(link) => {
@@ -621,8 +639,21 @@ function MainAppShell() {
           </div>
         )}
 
-        {/* Footer (only on non-onboarding screens) */}
-        {currentScreen !== 'onboarding' && (
+        {/* Footer (only on main browse and account pages) */}
+        {![
+          'onboarding',
+          'login',
+          'signup',
+          'forgot-password',
+          'reset-password',
+          'verify-email',
+          'photo-step',
+          'not-found',
+          'create-item',
+          'booking-request',
+          'booking-detail',
+          'dispute-detail',
+        ].includes(currentScreen) && (
           <footer className="py-6 text-center text-xs text-neutral-400 pb-24 md:pb-8 border-t border-neutral-100">
             <span>&copy; {new Date().getFullYear()} BorrowLoop • Demo money mode</span>
           </footer>

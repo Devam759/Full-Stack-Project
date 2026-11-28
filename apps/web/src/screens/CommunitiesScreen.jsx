@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { MapPin, Search, Users, Plus, Globe, Lock, ArrowRight, Compass } from 'lucide-react';
 import { apiRequest } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
-import { CreateCommunityModal } from './CreateCommunityModal.jsx';
+import { CreateCommunityModal } from '../components/CreateCommunityModal.jsx';
+import { CardGridSkeleton } from '../components/Skeleton.jsx';
 
 export function CommunitiesScreen({ onSelectCommunity }) {
   const { user } = useAuth();
@@ -162,9 +163,7 @@ export function CommunitiesScreen({ onSelectCommunity }) {
       {/* Communities Grid */}
       <div>
         {loading ? (
-          <div className="py-20 text-center text-sm text-neutral-400 font-medium">
-            Finding nearby communities...
-          </div>
+          <CardGridSkeleton count={6} />
         ) : communities.length === 0 ? (
           /* Empty State */
           <div className="bg-white rounded-3xl border border-neutral-200 p-12 text-center space-y-4 shadow-sm max-w-xl mx-auto">

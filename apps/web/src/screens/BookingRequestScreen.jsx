@@ -8,6 +8,7 @@ import React, { useState, useEffect } from 'react';
 import { ArrowLeft, Calendar, ShieldCheck, AlertCircle, Loader2 } from 'lucide-react';
 import { formatPaise } from '@borrowloop/shared';
 import { useAuth } from '../context/AuthContext.jsx';
+import { DetailPageSkeleton } from '../components/Skeleton.jsx';
 
 export function BookingRequestScreen({ itemId, onBack, onSuccess, onNavigate }) {
   const { apiFetch } = useAuth();
@@ -32,15 +33,17 @@ export function BookingRequestScreen({ itemId, onBack, onSuccess, onNavigate }) 
     async function loadData() {
       try {
         setLoading(true);
+        const now = new Date();
+        const currentMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
         const [itemRes, walletRes, availRes] = await Promise.all([
           apiFetch(`/items/${itemId}`),
           apiFetch('/wallet'),
-          apiFetch(`/items/${itemId}/availability`),
+          apiFetch(`/items/${itemId}/availability?month=${currentMonthStr}`),
         ]);
 
         if (mounted) {
-          setItem(itemRes.item);
-          setWallet(walletRes.wallet);
+          setItem(itemRes.item || itemRes);
+          setWallet(walletRes.wallet || walletRes);
           setAvailability(availRes.days || []);
           setIdempotencyKey(crypto.randomUUID());
         }
@@ -80,7 +83,12 @@ export function BookingRequestScreen({ itemId, onBack, onSuccess, onNavigate }) 
   const hasSufficientFunds = availablePaise >= totalHoldPaise;
 
   const isDateReserved = availability.some(
-    (lock) => startDate && endDate && lock.day >= startDate && lock.day <= endDate,
+    (lock) =>
+      lock.status === 'taken' &&
+      startDate &&
+      endDate &&
+      lock.day >= startDate &&
+      lock.day <= endDate,
   );
 
   async function handleSubmit(e) {
@@ -129,12 +137,7 @@ export function BookingRequestScreen({ itemId, onBack, onSuccess, onNavigate }) 
   }
 
   if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center p-12 text-text-muted">
-        <Loader2 className="w-8 h-8 animate-spin text-primary mb-3" />
-        <p className="text-sm font-medium">Loading item and availability...</p>
-      </div>
-    );
+    return <DetailPageSkeleton />;
   }
 
   if (!item) {
@@ -216,7 +219,7 @@ export function BookingRequestScreen({ itemId, onBack, onSuccess, onNavigate }) 
             <div>
               <label
                 htmlFor="startDate"
-                className="block text-xs font-bold text-neutral-700 uppercase tracking-wider mb-1.5"
+                className="block text-xs font-bold text-neutral-700 mb-1.5"
               >
                 Start date
               </label>
@@ -227,14 +230,11 @@ export function BookingRequestScreen({ itemId, onBack, onSuccess, onNavigate }) 
                 value={startDate}
                 min={new Date().toISOString().slice(0, 10)}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full text-sm px-4 py-3 bg-neutral-100 hover:bg-neutral-100/80 focus:bg-white border border-transparent focus:border-black rounded-xl outline-none font-medium transition"
+                className="w-full text-sm px-4 py-3 bg-neutral-100 hover:bg-neutral-100/80 focus:bg-white border border-transparent focus:border-black rounded-xl outline-none font-medium transition cursor-pointer"
               />
             </div>
             <div>
-              <label
-                htmlFor="endDate"
-                className="block text-xs font-bold text-neutral-700 uppercase tracking-wider mb-1.5"
-              >
+              <label htmlFor="endDate" className="block text-xs font-bold text-neutral-700 mb-1.5">
                 End date
               </label>
               <input
@@ -244,7 +244,7 @@ export function BookingRequestScreen({ itemId, onBack, onSuccess, onNavigate }) 
                 value={endDate}
                 min={startDate || new Date().toISOString().slice(0, 10)}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full text-sm px-4 py-3 bg-neutral-100 hover:bg-neutral-100/80 focus:bg-white border border-transparent focus:border-black rounded-xl outline-none font-medium transition"
+                className="w-full text-sm px-4 py-3 bg-neutral-100 hover:bg-neutral-100/80 focus:bg-white border border-transparent focus:border-black rounded-xl outline-none font-medium transition cursor-pointer"
               />
             </div>
           </div>

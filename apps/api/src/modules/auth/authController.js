@@ -84,6 +84,31 @@ export async function login(req, res, next) {
   }
 }
 
+export async function clerkExchange(req, res, next) {
+  try {
+    const { token } = req.body;
+    const userAgent = req.headers['user-agent'];
+
+    const result = await authService.exchangeClerkToken({ token, userAgent });
+
+    setRefreshCookie(res, result.refreshToken);
+
+    const responsePayload = {
+      user: result.user,
+      accessToken: result.accessToken,
+      requiresPhoto: result.requiresPhoto,
+    };
+
+    if (BUSINESS_CONFIG.ALLOW_REFRESH_TOKEN_BODY_FALLBACK) {
+      responsePayload.refreshToken = result.refreshToken;
+    }
+
+    res.status(200).json(responsePayload);
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function refresh(req, res, next) {
   try {
     const tokenFromCookie = req.cookies?.[REFRESH_COOKIE_NAME];

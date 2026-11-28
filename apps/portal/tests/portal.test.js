@@ -37,14 +37,14 @@ describe('Portal App Authentication and Safety Guards', () => {
     element.dispatchEvent(new Event('input', { bubbles: true }));
   };
 
-  it('renders initial portal login screen requiring 2FA credentials', () => {
+  it('renders initial portal login screen with email and password fields', () => {
     act(() => {
       root.render(React.createElement(App));
     });
 
     expect(container.textContent).toContain('BorrowLoop Operations');
     expect(container.textContent).toContain('Care Agent & Admin Portal');
-    expect(container.textContent).toContain('Next: 2FA Authentication');
+    expect(container.textContent).toContain('Log in to Portal');
   });
 
   it('proves network failures never log anyone in and display clear error message', async () => {
@@ -77,15 +77,9 @@ describe('Portal App Authentication and Safety Guards', () => {
     expect(container.textContent).toContain('Failed to fetch');
   });
 
-  it('completes full 2FA login flow and renders Operations Dashboard with "Demo money" indicator', async () => {
+  it('completes portal login flow and renders Operations Dashboard with "Demo money" indicator', async () => {
     global.fetch = vi.fn().mockImplementation((url) => {
       if (url === '/v1/portal/auth/login') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({ tempToken: 'temp-jwt-token-123' }),
-        });
-      }
-      if (url === '/v1/portal/auth/totp') {
         return Promise.resolve({
           ok: true,
           json: async () => ({
@@ -107,7 +101,6 @@ describe('Portal App Authentication and Safety Guards', () => {
       root.render(React.createElement(App));
     });
 
-    // Step 1: Submit credentials
     const emailInput = container.querySelector('input[type="email"]');
     const passwordInput = container.querySelector('input[type="password"]');
     const form1 = container.querySelector('form');
@@ -121,21 +114,7 @@ describe('Portal App Authentication and Safety Guards', () => {
       form1.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     });
 
-    // Step 2: TOTP screen is presented
-    expect(container.textContent).toContain('Two-Factor Authentication Required');
-    const totpInput = container.querySelector('input[type="text"]');
-    expect(totpInput).not.toBeNull();
-
-    act(() => {
-      setNativeValue(totpInput, '123456');
-    });
-
-    const form2 = container.querySelector('form');
-    await act(async () => {
-      form2.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-    });
-
-    // Step 3: Verified and dashboard rendered with Demo money indicator and navigation
+    // Verified and dashboard rendered with Demo money indicator and navigation
     expect(container.textContent).toContain('BorrowLoop Operations Portal');
     expect(container.textContent).toContain('Demo money');
     expect(container.textContent).toContain('Disputes Queue');

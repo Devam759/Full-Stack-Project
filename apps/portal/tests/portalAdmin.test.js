@@ -43,12 +43,6 @@ describe('Sub-step 9f: Portal Admin Frontend & RBAC Integration Tests', () => {
       if (url === '/v1/portal/auth/login') {
         return Promise.resolve({
           ok: true,
-          json: async () => ({ tempToken: 'temp-care-jwt' }),
-        });
-      }
-      if (url === '/v1/portal/auth/totp') {
-        return Promise.resolve({
-          ok: true,
           json: async () => ({
             accessToken: 'portal-token-care-1',
             user: {
@@ -87,17 +81,6 @@ describe('Sub-step 9f: Portal Admin Frontend & RBAC Integration Tests', () => {
       form1.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     });
 
-    // Step 2: Submit TOTP
-    const totpInput = container.querySelector('input[type="text"]');
-    act(() => {
-      setNativeValue(totpInput, '654321');
-    });
-
-    const form2 = container.querySelector('form');
-    await act(async () => {
-      form2.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-    });
-
     // Care agent must see Care workspace, masked email, Care Agent badge
     expect(container.textContent).toContain('BorrowLoop Operations Portal');
     expect(container.textContent).toContain('Care Agent');
@@ -119,12 +102,6 @@ describe('Sub-step 9f: Portal Admin Frontend & RBAC Integration Tests', () => {
   it('admin login renders overview with Demo money badges and admin navigation', async () => {
     global.fetch = vi.fn().mockImplementation((url) => {
       if (url === '/v1/portal/auth/login') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({ tempToken: 'temp-admin-jwt' }),
-        });
-      }
-      if (url === '/v1/portal/auth/totp') {
         return Promise.resolve({
           ok: true,
           json: async () => ({
@@ -174,17 +151,6 @@ describe('Sub-step 9f: Portal Admin Frontend & RBAC Integration Tests', () => {
 
     await act(async () => {
       form1.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-    });
-
-    // Step 2: Submit TOTP
-    const totpInput = container.querySelector('input[type="text"]');
-    act(() => {
-      setNativeValue(totpInput, '112233');
-    });
-
-    const form2 = container.querySelector('form');
-    await act(async () => {
-      form2.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     });
 
     // Admin lands on Overview & Analytics tab

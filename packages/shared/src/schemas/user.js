@@ -8,6 +8,8 @@ export const updateProfileSchema = z
     phone: z.string().trim().max(20).optional(),
     photoUrl: z.string().trim().url('Must be a valid URL').optional(),
     approxLocation: geoPointSchema.optional(),
+    confirmAge: z.literal(true).optional(),
+    acceptTerms: z.literal(true).optional(),
   })
   .strict(); // Rejects unknown fields like role, trustScore, status, emailVerified
 

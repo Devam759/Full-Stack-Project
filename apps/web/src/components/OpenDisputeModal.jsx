@@ -201,7 +201,7 @@ export function OpenDisputeModal({
                       onClick={() => setPhotos((prev) => prev.filter((_, i) => i !== idx))}
                       className="absolute -top-1 -right-1 bg-black text-white rounded-full w-5 h-5 text-xs flex items-center justify-center font-bold"
                     >
-                      ×
+                      �,
                     </button>
                   </div>
                 ))}

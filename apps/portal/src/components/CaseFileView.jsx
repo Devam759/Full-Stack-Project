@@ -6,10 +6,10 @@ import {
   Clock,
   Camera,
   MessageSquare,
-  RefreshCw,
   Scale,
 } from 'lucide-react';
 import { formatPaise, calculateCommission } from '@borrowloop/shared';
+import { PortalDetailSkeleton } from './Skeleton.jsx';
 
 export function CaseFileView({ disputeId, token, currentUser, onBack }) {
   const [caseFile, setCaseFile] = useState(null);
@@ -185,12 +185,7 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
   };
 
   if (loading) {
-    return (
-      <div className="p-12 text-center text-xs text-slate-500">
-        <RefreshCw className="w-6 h-6 mx-auto mb-2 animate-spin text-black" />
-        Loading case file details...
-      </div>
-    );
+    return <PortalDetailSkeleton />;
   }
 
   if (!caseFile) {
@@ -282,7 +277,7 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
         <div className="lg:col-span-2 space-y-6">
           {/* Booking Lifecycle Timeline */}
           <div className="bg-white p-5 rounded-lg border border-slate-200 shadow-sm space-y-3">
-            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+            <h3 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-slate-500" />
               Booking & Dispute Timeline
             </h3>
@@ -319,7 +314,7 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
             {/* Borrower Card */}
             <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-sm space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-500 uppercase">Borrower</span>
+                <span className="text-xs font-bold text-slate-500">Borrower</span>
                 <span className="text-xs px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold">
                   Status: {caseFile.borrower?.status || 'active'}
                 </span>
@@ -347,7 +342,7 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
             {/* Lender Card */}
             <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-sm space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-500 uppercase">Lender</span>
+                <span className="text-xs font-bold text-slate-500">Lender</span>
                 <span className="text-xs px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold">
                   Status: {caseFile.lender?.status || 'active'}
                 </span>
@@ -374,9 +369,7 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
 
           {/* Item Details Card */}
           <div className="bg-white p-5 rounded-lg border border-slate-200 shadow-sm space-y-3">
-            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-              Item & Rental Escrow
-            </h3>
+            <h3 className="text-xs font-bold text-slate-800">Item & Rental Escrow</h3>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
               <div>
                 <p className="text-slate-500">Item Title</p>
@@ -406,7 +399,7 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
           {/* Handover & Evidence Gallery */}
           <div className="bg-white p-5 rounded-lg border border-slate-200 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+              <h3 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                 <Camera className="w-3.5 h-3.5 text-slate-500" />
                 Evidence & Handover Photos
               </h3>
@@ -821,7 +814,7 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
                     >
                       {zeroSumBalance === 0
                         ? '✓ Verified: Double-Entry Zero-Sum'
-                        : `✗ Imbalance: ${zeroSumBalance} paise`}
+                        : `�,  Imbalance: ${zeroSumBalance} paise`}
                     </span>
                   </div>
                 </div>

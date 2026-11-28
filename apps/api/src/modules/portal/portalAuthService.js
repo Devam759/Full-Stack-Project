@@ -9,7 +9,7 @@ import {
   generateRandomToken,
   DUMMY_ARGON2_HASH,
 } from '../../common/crypto.js';
-import { signAccessToken, signPreTotpToken, verifyAccessToken } from '../../common/jwt.js';
+import { signAccessToken, verifyAccessToken } from '../../common/jwt.js';
 import { verifyTotpCode, generateTotpSecret } from '../../services/totpService.js';
 import { getRedisClient } from '../../redis.js';
 
@@ -58,11 +58,11 @@ async function clearTotpAttempts(userId, redis) {
 }
 
 /**
- * Step 1 of Portal Login: Email + Password check.
- * Issues a scoped 5-minute pre-TOTP token on success.
+ * Portal Login: Email + Password check.
+ * Issues portal session tokens directly (2FA disabled).
  */
-export async function portalLogin({ email, password }) {
-  const user = await User.findOne({ email }).select('+passwordHash +totpSecret');
+export async function portalLogin({ email, password, userAgent }) {
+  const user = await User.findOne({ email }).select('+passwordHash');
 
   if (!user || !['care_agent', 'admin'].includes(user.role)) {
     await verifyPassword(DUMMY_ARGON2_HASH, password);
@@ -78,21 +78,31 @@ export async function portalLogin({ email, password }) {
     throw new AppError(ERROR_CODES.FORBIDDEN, `Portal account is ${user.status}`, 403);
   }
 
-  if (!user.totpSecret) {
-    throw new AppError(
-      ERROR_CODES.TOTP_REQUIRED,
-      'TOTP authentication is not enrolled. An admin must generate an enrollment link.',
-      403,
-      { enrollmentRequired: true },
-    );
-  }
+  user.lastLoginAt = new Date();
+  await user.save();
 
-  // Issue pre-TOTP token with specific audience
-  const tempToken = signPreTotpToken({ sub: user._id.toString() });
+  const rawRefreshToken = generateRandomToken(40);
+  const familyId = uuidv4();
+  const tokenHash = hashToken(rawRefreshToken);
+  const expiresAt = new Date(Date.now() + BUSINESS_CONFIG.REFRESH_TOKEN_EXPIRY_SECONDS * 1000);
+
+  await RefreshToken.create({
+    userId: user._id,
+    tokenHash,
+    familyId,
+    expiresAt,
+    userAgent: userAgent || 'portal',
+  });
+
+  const accessToken = signAccessToken(
+    { sub: user._id.toString(), role: user.role },
+    TOKEN_AUDIENCES.PORTAL,
+  );
 
   return {
-    totpRequired: true,
-    tempToken,
+    user,
+    accessToken,
+    refreshToken: rawRefreshToken,
   };
 }
 

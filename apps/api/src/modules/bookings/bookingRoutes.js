@@ -20,6 +20,7 @@ import {
   cancelBookingSchema,
   rejectBookingSchema,
   createExtensionSchema,
+  reviseBookingDatesSchema,
   bookingQuerySchema,
   createMessageSchema,
   confirmPinSchema,
@@ -127,6 +128,16 @@ router.post(
   requireNotFrozen,
   requireNotSuspended,
   bookingController.acceptBooking,
+);
+
+// Revise dates on a pending booking request
+router.patch(
+  '/:id/dates',
+  requireIdempotencyKey(),
+  requireNotFrozen,
+  requireNotSuspended,
+  validate({ body: reviseBookingDatesSchema }),
+  bookingController.reviseDates,
 );
 
 // Reject a booking request

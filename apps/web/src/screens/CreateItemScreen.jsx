@@ -1,27 +1,40 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowLeft, Upload, Trash2, AlertTriangle, ShieldAlert } from 'lucide-react';
 import { toPaise, BUSINESS_CONFIG } from '@borrowloop/shared';
+import { apiRequest, toFriendlyErrorMessage } from '../api/client.js';
+import { CATEGORIES, CONDITIONS } from '../constants.js';
 
-const CATEGORIES = [
-  { value: 'books_and_study', label: 'Books & Study Material' },
-  { value: 'electronics_and_gadgets', label: 'Electronics & Tech Gadgets' },
-  { value: 'home_and_kitchen', label: 'Home & Kitchen Appliances' },
-  { value: 'tools_and_diy', label: 'Tools & DIY Equipment' },
-  { value: 'sports_and_fitness', label: 'Sports & Fitness Gear' },
-  { value: 'outdoor_and_camping', label: 'Outdoor & Camping Equipment' },
-  { value: 'board_games_and_hobbies', label: 'Board Games & Hobbies' },
-  { value: 'party_and_events', label: 'Party, Audio & Event Supplies' },
-  { value: 'clothing_and_costumes', label: 'Clothing & Costumes' },
-  { value: 'musical_instruments', label: 'Musical Instruments' },
-  { value: 'other', label: 'Other Useful Everyday Items' },
-];
-
-const CONDITIONS = [
-  { value: 'new', label: 'Brand New (Unused / in box)' },
-  { value: 'like_new', label: 'Like New (Flawless condition)' },
-  { value: 'good', label: 'Good (Minor wear, fully functional)' },
-  { value: 'fair', label: 'Fair (Visible wear, works normally)' },
-];
+const fileToDataUrl = (file) =>
+  new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const maxDim = 640;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        URL.revokeObjectURL(objectUrl);
+        resolve(canvas.toDataURL('image/jpeg', 0.72));
+      } catch (err) {
+        URL.revokeObjectURL(objectUrl);
+        reject(err);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error('Could not read image file'));
+      reader.readAsDataURL(file);
+    };
+    img.src = objectUrl;
+  });
 
 export function CreateItemScreen({ onBack, onSuccess }) {
   const [title, setTitle] = useState('');
@@ -48,18 +61,12 @@ export function CreateItemScreen({ onBack, onSuccess }) {
   useEffect(() => {
     async function loadCommunities() {
       try {
-        const token = localStorage.getItem('accessToken');
-        const res = await fetch('/v1/communities/nearby?radius=50', {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.ok) {
-          const data = await res.json();
-          // Filter to communities where user is a member
-          const joined = (data.communities || []).filter((c) => c.membershipStatus === 'active');
-          setAvailableCommunities(joined);
-          if (joined.length > 0) {
-            setSelectedCommunities([joined[0]._id]);
-          }
+        const data = await apiRequest('/communities/nearby?city=Bengaluru');
+        // Filter to communities where user is a member
+        const joined = (data.communities || []).filter((c) => c.membershipStatus === 'active');
+        setAvailableCommunities(joined);
+        if (joined.length > 0) {
+          setSelectedCommunities([joined[0]._id]);
         }
       } catch {
         // Fallback
@@ -82,48 +89,42 @@ export function CreateItemScreen({ onBack, onSuccess }) {
     setError(null);
 
     try {
-      const token = localStorage.getItem('accessToken');
       for (const file of files) {
         // 1. Get signed signature
-        const signRes = await fetch('/v1/uploads/sign', {
+        const signData = await apiRequest('/uploads/sign', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
           body: JSON.stringify({ type: 'item' }),
         });
 
-        if (!signRes.ok) {
-          throw new Error('Failed to obtain signed upload authorization');
+        // 2. Upload directly to Cloudinary (or use demo fallback URL when in demo mode)
+        if (signData && signData.apiKey !== 'demo_key') {
+          const formData = new FormData();
+          formData.append('file', file);
+          formData.append('api_key', signData.apiKey);
+          formData.append('timestamp', signData.timestamp);
+          formData.append('signature', signData.signature);
+          formData.append('folder', signData.folder);
+          formData.append('image_metadata', 'false');
+          formData.append('tags', signData.tags);
+
+          const uploadRes = await fetch(signData.uploadUrl, {
+            method: 'POST',
+            body: formData,
+          });
+
+          if (!uploadRes.ok) {
+            throw new Error('Image upload failed');
+          }
+
+          const uploadResult = await uploadRes.json();
+          setPhotos((prev) => [...prev, uploadResult.secure_url]);
+        } else {
+          const localDataUrl = await fileToDataUrl(file);
+          setPhotos((prev) => [...prev, localDataUrl]);
         }
-
-        const signData = await signRes.json();
-
-        // 2. Upload directly to Cloudinary
-        const formData = new FormData();
-        formData.append('file', file);
-        formData.append('api_key', signData.apiKey);
-        formData.append('timestamp', signData.timestamp);
-        formData.append('signature', signData.signature);
-        formData.append('folder', signData.folder);
-        formData.append('image_metadata', 'false');
-        formData.append('tags', signData.tags);
-
-        const uploadRes = await fetch(signData.uploadUrl, {
-          method: 'POST',
-          body: formData,
-        });
-
-        if (!uploadRes.ok) {
-          throw new Error('Image upload failed');
-        }
-
-        const uploadResult = await uploadRes.json();
-        setPhotos((prev) => [...prev, uploadResult.secure_url]);
       }
     } catch (err) {
-      setError(err.message);
+      setError(toFriendlyErrorMessage(err, 'Could not upload photo. Please try again.'));
     } finally {
       setUploading(false);
     }
@@ -187,24 +188,14 @@ export function CreateItemScreen({ onBack, onSuccess }) {
 
     setSubmitting(true);
     try {
-      const token = localStorage.getItem('accessToken');
-      const res = await fetch('/v1/items', {
+      const data = await apiRequest('/items', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error?.message || 'Failed to list item');
-      }
-
       onSuccess(data);
     } catch (err) {
-      setError(err.message);
+      setError(toFriendlyErrorMessage(err, 'Could not list item. Please try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -238,9 +229,7 @@ export function CreateItemScreen({ onBack, onSuccess }) {
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Title */}
         <div>
-          <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
-            Item title *
-          </label>
+          <label className="block text-xs font-bold text-neutral-800 mb-1.5">Item title *</label>
           <input
             type="text"
             required
@@ -255,9 +244,7 @@ export function CreateItemScreen({ onBack, onSuccess }) {
 
         {/* Category */}
         <div>
-          <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
-            Category *
-          </label>
+          <label className="block text-xs font-bold text-neutral-800 mb-1.5">Category *</label>
           <select
             value={category}
             onChange={(e) => {
@@ -301,9 +288,7 @@ export function CreateItemScreen({ onBack, onSuccess }) {
 
         {/* Condition */}
         <div>
-          <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
-            Condition *
-          </label>
+          <label className="block text-xs font-bold text-neutral-800 mb-1.5">Condition *</label>
           <select
             value={condition}
             onChange={(e) => setCondition(e.target.value)}
@@ -319,7 +304,7 @@ export function CreateItemScreen({ onBack, onSuccess }) {
 
         {/* Photos (Cloudinary upload) */}
         <div>
-          <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-2">
+          <label className="block text-xs font-bold text-neutral-800 mb-2">
             Photos (1 to {BUSINESS_CONFIG.MAX_ITEM_PHOTOS}) *
           </label>
 
@@ -364,9 +349,7 @@ export function CreateItemScreen({ onBack, onSuccess }) {
 
         {/* Description */}
         <div>
-          <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
-            Description *
-          </label>
+          <label className="block text-xs font-bold text-neutral-800 mb-1.5">Description *</label>
           <textarea
             required
             rows={4}
@@ -390,7 +373,7 @@ export function CreateItemScreen({ onBack, onSuccess }) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-neutral-700 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-bold text-neutral-700 mb-1">
                 Daily rent (₹) *
               </label>
               <input
@@ -404,7 +387,7 @@ export function CreateItemScreen({ onBack, onSuccess }) {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-neutral-700 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-bold text-neutral-700 mb-1">
                 Security deposit (₹) *
               </label>
               <input
@@ -420,7 +403,7 @@ export function CreateItemScreen({ onBack, onSuccess }) {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-neutral-700 uppercase tracking-wider mb-1">
+            <label className="block text-xs font-bold text-neutral-700 mb-1">
               Late fee per day (₹, optional)
             </label>
             <input
@@ -435,7 +418,7 @@ export function CreateItemScreen({ onBack, onSuccess }) {
 
           <div className="grid grid-cols-2 gap-4 pt-1">
             <div>
-              <label className="block text-xs font-bold text-neutral-700 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-bold text-neutral-700 mb-1">
                 Min days (1-30)
               </label>
               <input
@@ -448,7 +431,7 @@ export function CreateItemScreen({ onBack, onSuccess }) {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-neutral-700 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-bold text-neutral-700 mb-1">
                 Max days (1-30)
               </label>
               <input
@@ -465,7 +448,7 @@ export function CreateItemScreen({ onBack, onSuccess }) {
 
         {/* Community Visibility Selection (Rule 1) */}
         <div>
-          <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-2">
+          <label className="block text-xs font-bold text-neutral-800 mb-2">
             Select communities to share with *
           </label>
           {availableCommunities.length === 0 ? (

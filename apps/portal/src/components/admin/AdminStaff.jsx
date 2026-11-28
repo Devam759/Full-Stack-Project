@@ -217,7 +217,7 @@ export function AdminStaff({ token }) {
                     <div className="text-slate-500 font-mono text-[11px]">{maskEmail(a.email)}</div>
                   </td>
                   <td className="p-3">
-                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-blue-100 text-blue-800">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-100 text-blue-800">
                       {a.role}
                     </span>
                   </td>

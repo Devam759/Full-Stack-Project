@@ -111,7 +111,7 @@ export function OnboardingScreen({ onNavigate }) {
   const faqs = [
     {
       q: 'How does the security deposit work?',
-      a: 'When you book an item, the required deposit is safely held by BorrowLoop. Your money is never sent directly to the owner—it stays protected until you return the item and complete the handover check.',
+      a: 'When you book an item, the required deposit is safely held by BorrowLoop. Your money is never sent directly to the owner, it stays protected until you return the item and complete the handover check.',
     },
     {
       q: 'How do pickup and return QR codes protect me?',
@@ -137,7 +137,7 @@ export function OnboardingScreen({ onNavigate }) {
       <section className="sticky top-[60px] z-30 bg-amber-500 text-black py-2.5 px-4 font-medium text-xs border-b border-amber-600/20">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 bg-black text-amber-300 rounded font-bold uppercase tracking-wider text-[10px]">
+            <span className="px-2 py-0.5 bg-black text-amber-300 rounded font-bold text-[10px]">
               Demo Mode
             </span>
             <span>
@@ -264,7 +264,7 @@ export function OnboardingScreen({ onNavigate }) {
         </div>
       </section>
 
-      {/* 3. "EXPLORE WHAT YOU CAN BORROW" (Uber 6-Card Category Grid) */}
+      {/* 3."EXPLORE WHAT YOU CAN BORROW" (Uber 6-Card Category Grid) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 reveal-section">
         <div className="space-y-2 mb-8">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-black tracking-tight">
@@ -312,7 +312,7 @@ export function OnboardingScreen({ onNavigate }) {
         </div>
       </section>
 
-      {/* 4. "PLAN FOR LATER" (Uber Reserve Split Feature Card) */}
+      {/* 4."PLAN FOR LATER" (Uber Reserve Split Feature Card) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 reveal-section">
         <div className="bg-neutral-50 border border-neutral-200 rounded-3xl p-8 sm:p-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -381,7 +381,7 @@ export function OnboardingScreen({ onNavigate }) {
         </div>
       </section>
 
-      {/* 5. DARK CONTRAST SECTION (Matching "Uber One" Spotlight) */}
+      {/* 5. DARK CONTRAST SECTION (Matching"Uber One" Spotlight) */}
       <section className="bg-black text-white py-16 px-4 sm:px-6 lg:px-8 reveal-section">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-8 space-y-4">
@@ -423,7 +423,7 @@ export function OnboardingScreen({ onNavigate }) {
         </div>
       </section>
 
-      {/* 6. "BORROW WITH FRIENDS SEAMLESSLY" (Split Feature) */}
+      {/* 6."BORROW WITH FRIENDS SEAMLESSLY" (Split Feature) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 reveal-section">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           {/* Left: Graphic Mockup */}
@@ -574,7 +574,7 @@ export function OnboardingScreen({ onNavigate }) {
         </div>
       </section>
 
-      {/* 8. "LOOKING FOR CAMPUS SOLUTIONS?" (Matching Uber for Business) */}
+      {/* 8."LOOKING FOR CAMPUS SOLUTIONS?" (Matching Uber for Business) */}
       <section className="bg-black text-white py-16 px-4 sm:px-6 lg:px-8 reveal-section">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-4">
@@ -671,7 +671,7 @@ export function OnboardingScreen({ onNavigate }) {
         </div>
       </section>
 
-      {/* 10. "DO MORE IN THE APP" (PWA / Mobile Section) */}
+      {/* 10."DO MORE IN THE APP" (PWA / Mobile Section) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 reveal-section">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="bg-neutral-50 rounded-2xl p-6 border border-neutral-200 flex items-center gap-6">
@@ -724,9 +724,7 @@ export function OnboardingScreen({ onNavigate }) {
           {/* 4 Link Columns */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-xs text-neutral-400">
             <div className="space-y-3">
-              <h4 className="font-bold text-white uppercase tracking-wider text-[11px]">
-                Platform
-              </h4>
+              <h4 className="font-bold text-white text-[11px]">Platform</h4>
               <ul className="space-y-2">
                 <li>
                   <button
@@ -768,9 +766,7 @@ export function OnboardingScreen({ onNavigate }) {
             </div>
 
             <div className="space-y-3">
-              <h4 className="font-bold text-white uppercase tracking-wider text-[11px]">
-                Trust & Safety
-              </h4>
+              <h4 className="font-bold text-white text-[11px]">Trust & Safety</h4>
               <ul className="space-y-2">
                 <li>
                   <span className="hover:text-white cursor-pointer">QR Handover Check-in</span>
@@ -788,7 +784,7 @@ export function OnboardingScreen({ onNavigate }) {
             </div>
 
             <div className="space-y-3">
-              <h4 className="font-bold text-white uppercase tracking-wider text-[11px]">Company</h4>
+              <h4 className="font-bold text-white text-[11px]">Company</h4>
               <ul className="space-y-2">
                 <li>
                   <button
@@ -830,9 +826,7 @@ export function OnboardingScreen({ onNavigate }) {
             </div>
 
             <div className="space-y-3">
-              <h4 className="font-bold text-white uppercase tracking-wider text-[11px]">
-                Safe Sharing
-              </h4>
+              <h4 className="font-bold text-white text-[11px]">Safe Sharing</h4>
               <p className="text-[11px] leading-relaxed text-neutral-400">
                 BorrowLoop connects neighbors and local communities to share everyday gear safely
                 with held deposits and verified handovers.

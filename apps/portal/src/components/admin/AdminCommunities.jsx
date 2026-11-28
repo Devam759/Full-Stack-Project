@@ -175,11 +175,11 @@ export function AdminCommunities({ token }) {
                     <div className="font-semibold text-slate-900">{c.name}</div>
                     <div className="text-slate-500 font-mono text-[11px]">/{c.slug}</div>
                   </td>
-                  <td className="p-3 uppercase text-slate-700 font-medium text-[11px]">{c.type}</td>
+                  <td className="p-3 text-slate-700 font-medium text-[11px]">{c.type}</td>
                   <td className="p-3 text-slate-700">{c.city || '-'}</td>
                   <td className="p-3">
                     <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
+                      className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
                         c.status === 'active'
                           ? 'bg-emerald-100 text-emerald-800'
                           : 'bg-red-100 text-red-800'

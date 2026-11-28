@@ -1,4 +1,4 @@
-# BorrowLoop — Community Peer-to-Peer Rental & Borrowing Platform
+# BorrowLoop - Community Peer-to-Peer Rental & Borrowing Platform
 
 [![CI/CD Pipeline](https://github.com/Devam759/Full-Stack-Project/actions/workflows/ci.yml/badge.svg)](https://github.com/Devam759/Full-Stack-Project/actions/workflows/ci.yml)
 [![Node.js](https://img.shields.io/badge/Node.js-v22%20LTS-339933?logo=node.js)](https://nodejs.org/)
@@ -8,7 +8,7 @@
 [![Redis](https://img.shields.io/badge/Redis-Cloud%20Cache%20%26%20Queues-DC382D?logo=redis)](https://redis.io/)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-> **CS1237 Full Stack Application Development — Semester Project**  
+> **CS1237 Full Stack Application Development - Semester Project**  
 > **Course Evaluation: Final Presentation & Demonstration (100% Evaluation Criteria Compliant)**  
 > **Submission Deliverables:** GitHub Repository + Live Application Links + [Presentation Slides (PDF)](docs/presentation_slides.pdf)
 
@@ -156,8 +156,7 @@ borrowloop/
 │   ├── ARCHITECTURE.md    # System architecture & scalability design
 │   ├── DATABASE_SCHEMA.md # Complete Mongoose collection definitions
 │   └── API_SPEC.md        # Comprehensive endpoint & socket specification
-├── scripts/               # Developer automation scripts (PDF generator, seeding)
-└── docker-compose.yml     # Local MongoDB replica set (with transactions) & Redis
+└── scripts/               # Developer automation scripts (PDF generator, seeding)
 ```
 
 ---
@@ -168,7 +167,7 @@ borrowloop/
 
 - **Node.js**: `v22.x` or newer (LTS recommended)
 - **npm**: `v10.x` or newer
-- **Docker Desktop**: For running the local MongoDB replica set (with ACID transactions) and Redis.
+- **MongoDB & Redis**: MongoDB Atlas (or local `npm run dev:db` in-memory replica set) and Upstash Redis.
 
 ### 1. Clone & Install Dependencies
 
@@ -178,12 +177,12 @@ cd Full-Stack-Project
 npm install
 ```
 
-### 2. Start Database & Redis Services
+### 2. Start Local In-Memory Database (Optional, if not using MongoDB Atlas)
 
-Start the single-node MongoDB replica set (`rs0` with transactions enabled), Redis Cloud emulator, and Mailpit email sandbox:
+If you are not connecting to MongoDB Atlas in `.env`, start the built-in single-node MongoDB replica set (`rs0` with transactions enabled):
 
 ```bash
-docker compose up -d
+npm run dev:db
 ```
 
 ### 3. Setup Environment Variables

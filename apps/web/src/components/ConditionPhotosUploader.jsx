@@ -6,7 +6,39 @@
 
 import React, { useState } from 'react';
 import { Camera, Upload, Check, AlertCircle, Loader2 } from 'lucide-react';
-import api from '../api/client.js';
+import { apiRequest, toFriendlyErrorMessage } from '../api/client.js';
+
+const fileToDataUrl = (file) =>
+  new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const maxDim = 640;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        URL.revokeObjectURL(objectUrl);
+        resolve(canvas.toDataURL('image/jpeg', 0.72));
+      } catch (err) {
+        URL.revokeObjectURL(objectUrl);
+        reject(err);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error('Could not read image file'));
+      reader.readAsDataURL(file);
+    };
+    img.src = objectUrl;
+  });
 
 export default function ConditionPhotosUploader({ bookingId, stage = 'pickup', onUploadComplete }) {
   const [photos, setPhotos] = useState([]);
@@ -28,56 +60,66 @@ export default function ConditionPhotosUploader({ bookingId, stage = 'pickup', o
       setError(null);
       const uploadedList = [];
 
-      for (const file of files) {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
         // 1. Get signed upload signature from API
-        const signRes = await api.post('/uploads/sign', {
-          type: 'handover',
-          bookingId,
-          stage,
+        const signRes = await apiRequest('/uploads/sign', {
+          method: 'POST',
+          body: JSON.stringify({
+            type: 'handover',
+            bookingId,
+            stage,
+          }),
         });
 
-        // 2. Direct upload to Cloudinary or demo upload handler
-        const formData = new FormData();
-        formData.append('file', file);
-        formData.append('api_key', signRes.apiKey);
-        formData.append('timestamp', signRes.timestamp);
-        formData.append('signature', signRes.signature);
-        formData.append('folder', signRes.folder);
+        // 2. Direct upload to Cloudinary or demo compressed data URL fallback
+        if (signRes && signRes.apiKey !== 'demo_key') {
+          const formData = new FormData();
+          formData.append('file', file);
+          formData.append('api_key', signRes.apiKey);
+          formData.append('timestamp', signRes.timestamp);
+          formData.append('signature', signRes.signature);
+          formData.append('folder', signRes.folder);
+          formData.append('image_metadata', 'false');
+          if (signRes.tags) formData.append('tags', signRes.tags);
 
-        let uploadUrl = signRes.uploadUrl || 'https://api.cloudinary.com/v1_1/demo/image/upload';
-        let uploadResult;
-
-        try {
-          const cloudRes = await fetch(uploadUrl, {
+          const cloudRes = await fetch(signRes.uploadUrl, {
             method: 'POST',
             body: formData,
           });
-          uploadResult = await cloudRes.json();
-        } catch {
-          // Local/test fallback object
-          uploadResult = {
-            public_id: `${signRes.folder}/mock_${Date.now()}`,
-            secure_url: URL.createObjectURL(file),
-          };
-        }
 
-        uploadedList.push({
-          publicId: uploadResult.public_id || `${signRes.folder}/img_${Date.now()}`,
-          url: uploadResult.secure_url || uploadResult.url || URL.createObjectURL(file),
-        });
+          if (!cloudRes.ok) {
+            throw new Error('Image upload failed');
+          }
+
+          const uploadResult = await cloudRes.json();
+          uploadedList.push({
+            publicId: uploadResult.public_id || `${signRes.folder}/img_${Date.now()}_${i}`,
+            url: uploadResult.secure_url,
+          });
+        } else {
+          const localDataUrl = await fileToDataUrl(file);
+          uploadedList.push({
+            publicId: `${signRes.folder}/demo_${Date.now()}_${i}`,
+            url: localDataUrl,
+          });
+        }
       }
 
       // 3. Register uploaded photos with API
-      const registerRes = await api.post(`/bookings/${bookingId}/photos`, {
-        stage,
-        photos: uploadedList,
+      const registerRes = await apiRequest(`/bookings/${bookingId}/photos`, {
+        method: 'POST',
+        body: JSON.stringify({
+          stage,
+          photos: uploadedList,
+        }),
       });
 
       setPhotos((prev) => [...prev, ...uploadedList]);
       setSuccess(true);
       onUploadComplete?.(registerRes.photos);
     } catch (err) {
-      setError(err.message || 'Failed to upload photos');
+      setError(toFriendlyErrorMessage(err, 'Failed to upload photos'));
     } finally {
       setUploading(false);
     }
@@ -88,9 +130,7 @@ export default function ConditionPhotosUploader({ bookingId, stage = 'pickup', o
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
           <Camera className="w-4 h-4 text-neutral-900" />
-          <h4 className="text-xs font-bold text-neutral-900 uppercase tracking-wider">
-            Condition Photos ({stage})
-          </h4>
+          <h4 className="text-xs font-bold text-neutral-900">Condition Photos ({stage})</h4>
         </div>
         <span className="text-[10px] text-neutral-500 font-semibold">Max 6 photos</span>
       </div>
