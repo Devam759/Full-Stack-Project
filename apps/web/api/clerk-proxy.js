@@ -42,10 +42,17 @@ export default async function handler(req, res) {
 
   res.statusCode = upstream.status;
   upstream.headers.forEach((value, key) => {
-    if (!['content-encoding', 'content-length', 'transfer-encoding'].includes(key.toLowerCase())) {
+    const lower = key.toLowerCase();
+    if (
+      !['content-encoding', 'content-length', 'transfer-encoding', 'set-cookie'].includes(lower)
+    ) {
       res.setHeader(key, value);
     }
   });
+  const setCookies = upstream.headers.getSetCookie?.() || [];
+  if (setCookies.length > 0) {
+    res.setHeader('set-cookie', setCookies);
+  }
 
   const buf = Buffer.from(await upstream.arrayBuffer());
   res.end(buf);
