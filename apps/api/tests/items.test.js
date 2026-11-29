@@ -509,6 +509,56 @@ describe('Items, Search, and Availability (Phase 3)', () => {
       expect(res.status).toBe(400);
       expect(res.body.error.message).toMatch(/past/i);
     });
+
+    it('supports advanced filters (condition, price, pickup, owner rating/type, listedWithin) and sorting', async () => {
+      // Price ascending
+      const ascRes = await request(app)
+        .get('/v1/items?sort=price_asc')
+        .set('Authorization', `Bearer ${tokenBob}`);
+      expect(ascRes.status).toBe(200);
+      expect(ascRes.body.items[0].rentPerDayPaise).toBeLessThanOrEqual(
+        ascRes.body.items[1].rentPerDayPaise,
+      );
+
+      // Price descending
+      const descRes = await request(app)
+        .get('/v1/items?sort=price_desc')
+        .set('Authorization', `Bearer ${tokenBob}`);
+      expect(descRes.status).toBe(200);
+      expect(descRes.body.items[0].rentPerDayPaise).toBeGreaterThanOrEqual(
+        descRes.body.items[1].rentPerDayPaise,
+      );
+
+      // Condition + price range + listedWithin + ownerType
+      const condRes = await request(app)
+        .get(
+          '/v1/items?condition=good&minPrice=5000&maxPrice=12000&listedWithin=today&ownerType=individual',
+        )
+        .set('Authorization', `Bearer ${tokenBob}`);
+      expect(condRes.status).toBe(200);
+      expect(condRes.body.items.length).toBe(1);
+      expect(condRes.body.items[0].title).toBe('Electric Screwdriver Kit');
+
+      // Pickup option delivery returns 0 when only self_pickup items exist, self_pickup returns all 3
+      const delivRes = await request(app)
+        .get('/v1/items?pickupOption=delivery')
+        .set('Authorization', `Bearer ${tokenBob}`);
+      expect(delivRes.status).toBe(200);
+      expect(delivRes.body.items.length).toBe(0);
+
+      const selfRes = await request(app)
+        .get('/v1/items?pickupOption=self_pickup&sort=nearest&lat=12.97&lng=77.64')
+        .set('Authorization', `Bearer ${tokenBob}`);
+      expect(selfRes.status).toBe(200);
+      expect(selfRes.body.items.length).toBe(3);
+
+      // Owner rating filter (userAlice has default 0, so minOwnerRating=4 returns 0)
+      const ratingRes = await request(app)
+        .get('/v1/items?minOwnerRating=4')
+        .set('Authorization', `Bearer ${tokenBob}`);
+      expect(ratingRes.status).toBe(200);
+      expect(ratingRes.body.items.length).toBe(0);
+    });
   });
 
   describe('Item Availability Calendar Endpoint (Rule 11)', () => {
@@ -711,6 +761,104 @@ describe('Items, Search, and Availability (Phase 3)', () => {
       expect(res.status).toBe(200);
       expect(res.body.length).toBeGreaterThanOrEqual(1);
       expect(res.body.some((i) => i.title === 'Alice Board Game')).toBe(true);
+    });
+  });
+
+  describe('Owner Block / Unblock Availability', () => {
+    it('saves initial blockedDates on creation, blocks/unblocks manually, and protects booking locks', async () => {
+      const nextMonthDate = new Date();
+      nextMonthDate.setUTCMonth(nextMonthDate.getUTCMonth() + 1);
+      const monthStr = nextMonthDate.toISOString().slice(0, 7);
+      const initialDay = `${monthStr}-05`;
+      const blockDay = `${monthStr}-10`;
+      const bookedDay = `${monthStr}-12`;
+
+      const createRes = await request(app)
+        .post('/v1/items')
+        .set('Authorization', `Bearer ${tokenAlice}`)
+        .send({
+          title: 'Owner Availability Camera',
+          description: 'Camera with pre-blocked dates for owner travel.',
+          category: 'tools_and_diy',
+          condition: 'like_new',
+          photos: [
+            `https://res.cloudinary.com/demo_cloud/image/upload/borrowloop/items/${userAlice._id}/cam.jpg`,
+          ],
+          rentPerDayPaise: 200_00,
+          depositPaise: 1000_00,
+          communityIds: [communityA._id.toString()],
+          blockedDates: [initialDay],
+        });
+
+      expect(createRes.status).toBe(201);
+      const itemId = createRes.body._id;
+
+      // Verify initialDay lock exists with bookingId: null
+      const initialLock = await ItemDayLock.findOne({ itemId, day: initialDay });
+      expect(initialLock).not.toBeNull();
+      expect(initialLock.bookingId).toBeNull();
+
+      // Non-owner cannot block dates
+      const forbiddenRes = await request(app)
+        .post(`/v1/items/${itemId}/availability/block`)
+        .set('Authorization', `Bearer ${tokenBob}`)
+        .send({ dates: [blockDay] });
+      expect(forbiddenRes.status).toBe(403);
+
+      // Owner can block additional dates
+      const blockRes = await request(app)
+        .post(`/v1/items/${itemId}/availability/block`)
+        .set('Authorization', `Bearer ${tokenAlice}`)
+        .send({ dates: [blockDay] });
+      expect(blockRes.status).toBe(200);
+      expect(blockRes.body.addedCount).toBe(1);
+
+      // Simulate an active booking lock on bookedDay
+      await ItemDayLock.create({
+        itemId,
+        day: bookedDay,
+        bookingId: userBob._id,
+      });
+
+      // Owner gets lockType breakdown; non-owner does not
+      const ownerAvail = await request(app)
+        .get(`/v1/items/${itemId}/availability?month=${monthStr}`)
+        .set('Authorization', `Bearer ${tokenAlice}`);
+      expect(ownerAvail.status).toBe(200);
+      expect(ownerAvail.body.days.find((d) => d.day === blockDay).lockType).toBe('manual');
+      expect(ownerAvail.body.days.find((d) => d.day === bookedDay).lockType).toBe('booked');
+
+      const bobAvail = await request(app)
+        .get(`/v1/items/${itemId}/availability?month=${monthStr}`)
+        .set('Authorization', `Bearer ${tokenBob}`);
+      expect(bobAvail.status).toBe(200);
+      expect(bobAvail.body.days.find((d) => d.day === blockDay).status).toBe('taken');
+      expect(bobAvail.body.days.find((d) => d.day === blockDay).lockType).toBeUndefined();
+
+      // Cannot block or unblock a booking-locked date (409 Conflict)
+      const conflictBlock = await request(app)
+        .post(`/v1/items/${itemId}/availability/block`)
+        .set('Authorization', `Bearer ${tokenAlice}`)
+        .send({ dates: [bookedDay] });
+      expect(conflictBlock.status).toBe(409);
+
+      const conflictUnblock = await request(app)
+        .post(`/v1/items/${itemId}/availability/unblock`)
+        .set('Authorization', `Bearer ${tokenAlice}`)
+        .send({ dates: [bookedDay] });
+      expect(conflictUnblock.status).toBe(409);
+
+      // Owner can unblock manually blocked date
+      const unblockRes = await request(app)
+        .post(`/v1/items/${itemId}/availability/unblock`)
+        .set('Authorization', `Bearer ${tokenAlice}`)
+        .send({ dates: [initialDay, blockDay] });
+      expect(unblockRes.status).toBe(200);
+      expect(unblockRes.body.removedCount).toBe(2);
+
+      // Booking lock remains untouched
+      const remainingBookingLock = await ItemDayLock.findOne({ itemId, day: bookedDay });
+      expect(remainingBookingLock).not.toBeNull();
     });
   });
 });

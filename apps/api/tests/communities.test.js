@@ -529,4 +529,103 @@ describe('Communities and Location (Phase 2)', () => {
       expect(mineRes.body.communities[0].membershipStatus).toBe('active');
     });
   });
+
+  describe('Extended Community Creation, Stats, Items, Edit & Privacy', () => {
+    it('creates community with category, cover, location, rules, maxMembers; enforces admin edit, stats, and private access', async () => {
+      // 1. Create public community with full metadata
+      const createRes = await request(app)
+        .post('/v1/communities')
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({
+          name: 'JKLU Robotics Club',
+          description: 'Sharing robotics kits, sensors, and lab equipment on campus.',
+          category: 'College / University',
+          coverImageUrl: 'https://res.cloudinary.com/demo/image/upload/v1/cover.jpg',
+          country: 'India',
+          state: 'Rajasthan',
+          city: 'Jaipur',
+          locality: 'Mahapura',
+          type: 'public',
+          membershipApproval: 'auto',
+          rules: '1. Return sensors intact.\n2. Meet at Innovation Lab.',
+          maxMembers: 2,
+          location: { type: 'Point', coordinates: [75.65, 26.83] },
+        });
+      expect(createRes.status).toBe(201);
+      const commId = createRes.body.community._id;
+      expect(createRes.body.community.category).toBe('College / University');
+      expect(createRes.body.community.maxMembers).toBe(2);
+
+      // 2. Detail includes real stats, rules, and owner role
+      const detailRes = await request(app)
+        .get(`/v1/communities/${commId}`)
+        .set('Authorization', `Bearer ${ownerToken}`);
+      expect(detailRes.status).toBe(200);
+      expect(detailRes.body.community.userRole).toBe('owner');
+      expect(detailRes.body.community.stats).toEqual({
+        totalMembers: 1,
+        totalItems: 0,
+        successfulBorrowings: 0,
+      });
+      expect(detailRes.body.community.rules).toContain('Return sensors intact');
+
+      // 3. Invalid ID returns 404 gracefully
+      const invalidRes = await request(app).get('/v1/communities/not-a-valid-id');
+      expect(invalidRes.status).toBe(404);
+
+      // 4. Non-owner cannot edit community (403)
+      const nonOwnerPatch = await request(app)
+        .patch(`/v1/communities/${commId}`)
+        .set('Authorization', `Bearer ${memberToken}`)
+        .send({ description: 'Unauthorized edit attempt' });
+      expect(nonOwnerPatch.status).toBe(403);
+
+      // 5. Owner can edit community
+      const ownerPatch = await request(app)
+        .patch(`/v1/communities/${commId}`)
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({ type: 'private', rules: 'Updated campus lab rules.' });
+      expect(ownerPatch.status).toBe(200);
+      expect(ownerPatch.body.community.type).toBe('private');
+      expect(ownerPatch.body.community.rules).toBe('Updated campus lab rules.');
+
+      // 6. Outsider cannot view private community rules or items
+      const outsiderDetail = await request(app)
+        .get(`/v1/communities/${commId}`)
+        .set('Authorization', `Bearer ${memberToken}`);
+      expect(outsiderDetail.status).toBe(200);
+      expect(outsiderDetail.body.community.rules).toBeUndefined();
+      expect(outsiderDetail.body.community.description).toBeUndefined();
+
+      const outsiderItems = await request(app)
+        .get(`/v1/communities/${commId}/items`)
+        .set('Authorization', `Bearer ${memberToken}`);
+      expect(outsiderItems.status).toBe(403);
+
+      // 7. Member joins with invite code (reaches maxMembers=2), third user is blocked with 409
+      const inviteCode = ownerPatch.body.community.inviteCode;
+      const join2 = await request(app)
+        .post(`/v1/communities/${commId}/join`)
+        .set('Authorization', `Bearer ${memberToken}`)
+        .send({ inviteCode });
+      expect(join2.status).toBe(200);
+
+      const thirdUser = await User.create({
+        name: 'Third User',
+        email: `third_${Date.now()}@test.com`,
+        passwordHash: 'dummyhash',
+        status: 'active',
+        emailVerified: true,
+      });
+      const thirdToken = signAccessToken(
+        { sub: thirdUser._id.toString(), role: 'user' },
+        BUSINESS_CONFIG.TOKEN_AUDIENCES.USER,
+      );
+      const join3 = await request(app)
+        .post(`/v1/communities/${commId}/join`)
+        .set('Authorization', `Bearer ${thirdToken}`)
+        .send({ inviteCode });
+      expect(join3.status).toBe(409);
+    });
+  });
 });

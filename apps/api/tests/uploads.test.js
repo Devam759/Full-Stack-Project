@@ -60,4 +60,17 @@ describe('Uploads Signature & URL Validation (Phase 1)', () => {
       'https://res.cloudinary.com/demo_cloud/image/upload/borrowloop/profiles/virus.exe';
     expect(isValidCloudinaryPhotoUrl(invalidExtension, 'profile')).toBe(false);
   });
+
+  it('isValidCloudinaryPhotoUrl accepts safe image data URLs in demo mode and rejects non-image data URLs', () => {
+    expect(isValidCloudinaryPhotoUrl('data:image/jpeg;base64,/9j/4AAQSkZJRg==', 'item', 'u1')).toBe(
+      true,
+    );
+    expect(isValidCloudinaryPhotoUrl('data:image/png;base64,iVBORw0KGgo=', 'item', 'u1')).toBe(
+      true,
+    );
+    expect(
+      isValidCloudinaryPhotoUrl('data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=', 'item', 'u1'),
+    ).toBe(false);
+    expect(isValidCloudinaryPhotoUrl('data:text/html;base64,PGh0bWw+', 'item', 'u1')).toBe(false);
+  });
 });

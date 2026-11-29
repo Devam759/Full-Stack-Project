@@ -12,6 +12,11 @@ import {
   AlertCircle,
   CheckCircle,
   Star,
+  Package,
+  Plus,
+  Pencil,
+  PauseCircle,
+  PlayCircle,
 } from 'lucide-react';
 import { formatPaise } from '@borrowloop/shared';
 import TrustBadge from '../components/TrustBadge.jsx';
@@ -35,6 +40,10 @@ export function ProfileScreen({ onNavigate }) {
   const [ratings, setRatings] = useState([]);
   const [ratingsLoading, setRatingsLoading] = useState(false);
   const [walletBalancePaise, setWalletBalancePaise] = useState(0);
+  const [myItems, setMyItems] = useState([]);
+  const [myItemsLoading, setMyItemsLoading] = useState(false);
+  const [itemActionId, setItemActionId] = useState(null);
+  const [confirmRemoveItemId, setConfirmRemoveItemId] = useState(null);
 
   useEffect(() => {
     async function loadRatings() {
@@ -56,18 +65,60 @@ export function ProfileScreen({ onNavigate }) {
   useEffect(() => {
     async function loadBlockedAndWallet() {
       try {
-        const [blocksData, walletData] = await Promise.all([
+        setMyItemsLoading(true);
+        const [blocksData, walletData, itemsData] = await Promise.all([
           apiRequest('/users/me/blocks').catch(() => ({ blocks: [] })),
           apiRequest('/wallet').catch(() => ({ availablePaise: 0 })),
+          apiRequest('/items/mine').catch(() => []),
         ]);
         setBlockedUsers(blocksData.blocks || []);
         setWalletBalancePaise(walletData.availablePaise || 0);
+        setMyItems(Array.isArray(itemsData) ? itemsData : []);
       } catch {
         // silent
+      } finally {
+        setMyItemsLoading(false);
       }
     }
     loadBlockedAndWallet();
   }, []);
+
+  const handleToggleItemStatus = async (item) => {
+    const nextStatus = item.status === 'paused' ? 'active' : 'paused';
+    setItemActionId(item._id);
+    try {
+      const updated = await apiRequest(`/items/${item._id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      setMyItems((prev) =>
+        prev.map((it) => (it._id === item._id ? { ...it, status: updated.status } : it)),
+      );
+      setStatusMessage({
+        text: nextStatus === 'paused' ? 'Listing paused' : 'Listing resumed',
+        type: 'success',
+      });
+    } catch (err) {
+      setStatusMessage({ text: err.message || 'Could not update listing status', type: 'error' });
+    } finally {
+      setItemActionId(null);
+    }
+  };
+
+  const handleRemoveItem = async (itemId) => {
+    setItemActionId(itemId);
+    try {
+      await apiRequest(`/items/${itemId}`, { method: 'DELETE' });
+      setMyItems((prev) => prev.filter((it) => it._id !== itemId));
+      setConfirmRemoveItemId(null);
+      setStatusMessage({ text: 'Listing removed', type: 'success' });
+    } catch (err) {
+      setStatusMessage({ text: err.message || 'Could not remove listing', type: 'error' });
+      setConfirmRemoveItemId(null);
+    } finally {
+      setItemActionId(null);
+    }
+  };
 
   const handleUpdate = async (e) => {
     e.preventDefault();
@@ -294,6 +345,152 @@ export function ProfileScreen({ onNavigate }) {
               <span className="text-neutral-500 text-xs">Primary Email:</span>
               <span className="font-semibold text-black">{user.email}</span>
             </div>
+          </div>
+        )}
+      </div>
+
+      {/* My Listings Section */}
+      <div className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-bold text-black flex items-center gap-2">
+            <Package className="w-4 h-4 text-neutral-600" />
+            <span>My Listings ({myItems.length})</span>
+          </h3>
+          <button
+            type="button"
+            onClick={() => onNavigate?.('create-item')}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black hover:bg-neutral-800 text-white text-xs font-bold transition"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>List item</span>
+          </button>
+        </div>
+
+        {myItemsLoading ? (
+          <div className="text-xs text-neutral-400 py-3 text-center">Loading your listings...</div>
+        ) : myItems.length === 0 ? (
+          <p className="text-xs text-neutral-500 py-2">
+            You haven&apos;t listed any items yet. List an item to share with your community.
+          </p>
+        ) : (
+          <div className="divide-y divide-neutral-100">
+            {myItems.map((it) => {
+              const thumb =
+                it.photoVariants?.[0]?.card ||
+                it.photos?.[0] ||
+                'https://placehold.co/120x120?text=Item';
+              const isBusy = itemActionId === it._id;
+              return (
+                <div
+                  key={it._id}
+                  className="py-3.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onNavigate?.('item-detail', { itemId: it._id })}
+                    className="flex items-center gap-3 text-left min-w-0 flex-1 group"
+                  >
+                    <img
+                      src={thumb}
+                      alt={it.title}
+                      className="w-14 h-14 rounded-xl object-cover bg-neutral-100 border border-neutral-200 shrink-0"
+                    />
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-sm text-black group-hover:underline truncate">
+                          {it.title}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold capitalize ${
+                            it.status === 'active'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : it.status === 'paused'
+                                ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                : 'bg-neutral-100 text-neutral-700 border border-neutral-200'
+                          }`}
+                        >
+                          {it.status?.replace('_', ' ') || 'active'}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-neutral-500">
+                        <span className="font-semibold text-black">
+                          {it.rentPerDayPaise === 0
+                            ? 'Free'
+                            : `${formatPaise(it.rentPerDayPaise)} / day`}
+                        </span>
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                          Demo money
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => onNavigate?.('edit-item', { itemId: it._id })}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-neutral-200 hover:border-black text-xs font-bold text-black transition disabled:opacity-50"
+                    >
+                      <Pencil className="w-3 h-3" />
+                      <span>Edit</span>
+                    </button>
+
+                    {['active', 'paused'].includes(it.status) && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => handleToggleItemStatus(it)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-neutral-200 hover:border-black text-xs font-bold text-black transition disabled:opacity-50"
+                      >
+                        {it.status === 'paused' ? (
+                          <>
+                            <PlayCircle className="w-3 h-3" />
+                            <span>Resume</span>
+                          </>
+                        ) : (
+                          <>
+                            <PauseCircle className="w-3 h-3" />
+                            <span>Pause</span>
+                          </>
+                        )}
+                      </button>
+                    )}
+
+                    {confirmRemoveItemId === it._id ? (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => handleRemoveItem(it._id)}
+                          className="px-2.5 py-1.5 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition disabled:opacity-50"
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => setConfirmRemoveItemId(null)}
+                          className="px-2.5 py-1.5 rounded-full border border-neutral-200 text-xs font-bold text-neutral-600 hover:text-black"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => setConfirmRemoveItemId(it._id)}
+                        aria-label={`Remove ${it.title}`}
+                        className="p-1.5 rounded-full border border-red-200 hover:bg-red-50 text-red-600 transition disabled:opacity-50"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

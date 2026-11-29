@@ -23,6 +23,8 @@ export function generateUploadSignature(type, userId, options = {}) {
   } else if (type === 'dispute') {
     const disputeId = options.disputeId || options.bookingId || userId;
     folder = `${UPLOAD_FOLDERS.DISPUTE}/${disputeId}`;
+  } else if (type === 'community') {
+    folder = `${UPLOAD_FOLDERS.COMMUNITY}/${userId}`;
   } else {
     folder = `${UPLOAD_FOLDERS.ITEM}/${userId}`;
   }
@@ -70,6 +72,14 @@ export function generateUploadSignature(type, userId, options = {}) {
  */
 export function isValidCloudinaryPhotoUrl(url, expectedType = 'profile', expectedUserId = null) {
   if (typeof url !== 'string' || !url.trim()) return false;
+
+  // In demo mode (Cloudinary not configured), allow local base64 image data URLs uploaded by the client
+  if (
+    config.IMAGE_API_KEY === 'demo_key' &&
+    /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(url.trim())
+  ) {
+    return true;
+  }
 
   const folder =
     expectedType === 'profile'

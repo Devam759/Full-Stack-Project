@@ -16,6 +16,7 @@ import {
   updateItemSchema,
   itemSearchQuerySchema,
   itemAvailabilityQuerySchema,
+  manageItemAvailabilitySchema,
 } from '@borrowloop/shared';
 import * as itemController from './itemController.js';
 
@@ -38,6 +39,8 @@ itemRouter.get(
   itemController.searchItems,
 );
 
+itemRouter.get('/mine', authenticate(), itemController.getUserItems);
+
 itemRouter.get('/:id', authenticate(), itemController.getItemById);
 
 itemRouter.patch(
@@ -54,6 +57,20 @@ itemRouter.get(
   authenticate(),
   validate({ query: itemAvailabilityQuerySchema }),
   itemController.getItemAvailability,
+);
+
+itemRouter.post(
+  '/:id/availability/block',
+  authenticate(),
+  validate({ body: manageItemAvailabilitySchema }),
+  itemController.blockItemDates,
+);
+
+itemRouter.post(
+  '/:id/availability/unblock',
+  authenticate(),
+  validate({ body: manageItemAvailabilitySchema }),
+  itemController.unblockItemDates,
 );
 
 export default itemRouter;

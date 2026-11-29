@@ -13,6 +13,7 @@ import { VerifyEmailScreen } from './screens/VerifyEmailScreen.jsx';
 import { ProfileScreen } from './screens/ProfileScreen.jsx';
 import { CommunitiesScreen } from './screens/CommunitiesScreen.jsx';
 import { CommunityDetailScreen } from './screens/CommunityDetailScreen.jsx';
+import { CreateCommunityScreen } from './screens/CreateCommunityScreen.jsx';
 import { ItemsBrowseScreen } from './screens/ItemsBrowseScreen.jsx';
 import { ItemDetailScreen } from './screens/ItemDetailScreen.jsx';
 import { CreateItemScreen } from './screens/CreateItemScreen.jsx';
@@ -76,7 +77,11 @@ function parseRouteFromPath(path, isAuthenticated) {
   if (path === '/items') return { screen: 'items' };
   if (path === '/items/new') return { screen: 'create-item' };
   if (path === '/communities') return { screen: 'communities' };
+  if (path === '/communities/new') return { screen: 'create-community' };
   if (path === '/bookings') return { screen: 'my-bookings' };
+
+  const itemEditMatch = path.match(/^\/items\/([a-zA-Z0-9_-]+)\/edit$/);
+  if (itemEditMatch) return { screen: 'edit-item', itemId: itemEditMatch[1] };
 
   const itemMatch = path.match(/^\/items\/([a-zA-Z0-9_-]+)$/);
   if (itemMatch) return { screen: 'item-detail', itemId: itemMatch[1] };
@@ -123,10 +128,14 @@ function getPathForScreen(screen, params = {}) {
       return '/items';
     case 'create-item':
       return '/items/new';
+    case 'edit-item':
+      return params.itemId ? `/items/${params.itemId}/edit` : '/items';
     case 'item-detail':
       return params.itemId ? `/items/${params.itemId}` : '/items';
     case 'communities':
       return '/communities';
+    case 'create-community':
+      return '/communities/new';
     case 'community-detail':
       return params.communityId ? `/communities/${params.communityId}` : '/communities';
     case 'booking-request':
@@ -176,6 +185,7 @@ function MainAppShell() {
   const [selectedItemId, setSelectedItemId] = useState(initialRoute.itemId || null);
   const [selectedBookingId, setSelectedBookingId] = useState(initialRoute.bookingId || null);
   const [selectedDisputeId, setSelectedDisputeId] = useState(initialRoute.disputeId || null);
+  const [bookingDates, setBookingDates] = useState({ startDate: '', endDate: '' });
 
   // Sync with browser navigation (Back / Forward)
   useEffect(() => {
@@ -288,6 +298,10 @@ function MainAppShell() {
         title: 'List an Item for Rent | BorrowLoop',
         description:
           'Share idle tools, cameras, or gear with your community and earn demo rental returns.',
+      },
+      'edit-item': {
+        title: 'Edit Item Listing | BorrowLoop',
+        description: 'Update item details, pricing, photos, or community visibility.',
       },
       'booking-request': {
         title: 'Reserve Item & Escrow Hold | BorrowLoop',
@@ -609,6 +623,7 @@ function MainAppShell() {
         {/* Catalog, Detail, and Community Screens */}
         {[
           'communities',
+          'create-community',
           'community-detail',
           'items',
           'item-detail',
@@ -616,6 +631,7 @@ function MainAppShell() {
           'booking-detail',
           'dispute-detail',
           'create-item',
+          'edit-item',
         ].includes(currentScreen) && (
           <div
             key={currentScreen}
@@ -626,6 +642,14 @@ function MainAppShell() {
                 onSelectCommunity={(id) => {
                   navigateTo('community-detail', { communityId: id });
                 }}
+                onCreateCommunity={() => navigateTo('create-community')}
+              />
+            )}
+
+            {currentScreen === 'create-community' && (
+              <CreateCommunityScreen
+                onBack={() => navigateTo('communities')}
+                onCreated={(communityId) => navigateTo('community-detail', { communityId })}
               />
             )}
 
@@ -635,6 +659,10 @@ function MainAppShell() {
                 onBack={() => {
                   navigateTo('communities');
                 }}
+                onSelectItem={(id) => {
+                  navigateTo('item-detail', { itemId: id });
+                }}
+                onCreateItem={() => navigateTo('create-item')}
               />
             )}
 
@@ -653,7 +681,13 @@ function MainAppShell() {
                 onBack={() => {
                   navigateTo('items');
                 }}
-                onRequestBooking={(id) => {
+                onEditItem={(id) => navigateTo('edit-item', { itemId: id })}
+                onDeleted={() => navigateTo('items')}
+                onRequestBooking={(id, dates) => {
+                  setBookingDates({
+                    startDate: dates?.startDate || '',
+                    endDate: dates?.endDate || '',
+                  });
                   navigateTo('booking-request', { itemId: id });
                 }}
               />
@@ -662,6 +696,8 @@ function MainAppShell() {
             {currentScreen === 'booking-request' && selectedItemId && (
               <BookingRequestScreen
                 itemId={selectedItemId}
+                initialStartDate={bookingDates.startDate}
+                initialEndDate={bookingDates.endDate}
                 onBack={() => navigateTo('item-detail')}
                 onSuccess={(newBooking) => {
                   navigateTo('booking-detail', { bookingId: newBooking._id });
@@ -693,10 +729,19 @@ function MainAppShell() {
 
             {currentScreen === 'create-item' && (
               <CreateItemScreen
-                onBack={() => setCurrentScreen('items')}
+                onBack={() => navigateTo('items')}
                 onSuccess={(newItem) => {
-                  setSelectedItemId(newItem._id);
-                  setCurrentScreen('item-detail');
+                  navigateTo('item-detail', { itemId: newItem._id });
+                }}
+              />
+            )}
+
+            {currentScreen === 'edit-item' && selectedItemId && (
+              <CreateItemScreen
+                itemId={selectedItemId}
+                onBack={() => navigateTo('item-detail', { itemId: selectedItemId })}
+                onSuccess={(updatedItem) => {
+                  navigateTo('item-detail', { itemId: updatedItem._id });
                 }}
               />
             )}
@@ -757,6 +802,7 @@ function MainAppShell() {
           'photo-step',
           'not-found',
           'create-item',
+          'edit-item',
           'booking-request',
           'booking-detail',
           'dispute-detail',
@@ -787,7 +833,8 @@ function MainAppShell() {
           className={`flex flex-col items-center gap-1 p-2 min-w-[56px] focus:outline-none ${
             currentScreen === 'items' ||
             currentScreen === 'item-detail' ||
-            currentScreen === 'create-item'
+            currentScreen === 'create-item' ||
+            currentScreen === 'edit-item'
               ? 'text-white font-bold'
               : 'text-neutral-400 hover:text-white'
           }`}

@@ -82,6 +82,11 @@ const UserSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    accountType: {
+      type: String,
+      enum: BUSINESS_CONFIG.OWNER_TYPES,
+      default: 'individual',
+    },
     approxLocation: {
       type: {
         type: String,

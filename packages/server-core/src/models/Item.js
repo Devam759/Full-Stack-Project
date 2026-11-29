@@ -37,6 +37,16 @@ const itemSchema = new mongoose.Schema(
       required: true,
       enum: BUSINESS_CONFIG.ITEM_CONDITIONS,
     },
+    pickupOptions: {
+      type: [String],
+      enum: BUSINESS_CONFIG.PICKUP_OPTIONS,
+      default: ['self_pickup'],
+    },
+    borrowCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     photos: {
       type: [String],
       required: true,

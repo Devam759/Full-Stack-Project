@@ -166,3 +166,21 @@ export async function getMembers(req, res, next) {
     next(err);
   }
 }
+
+export async function getItems(req, res, next) {
+  try {
+    const items = await communityService.getCommunityItems(req.params.id, req.user?._id);
+    res.status(200).json({ items });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function update(req, res, next) {
+  try {
+    const community = await communityService.updateCommunity(req.params.id, req.user._id, req.body);
+    res.status(200).json({ community });
+  } catch (err) {
+    next(err);
+  }
+}

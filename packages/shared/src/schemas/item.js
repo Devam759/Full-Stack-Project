@@ -108,7 +108,15 @@ export const createItemSchema = z
         lng: z.number().min(-180).max(180),
       })
       .optional(),
+    pickupOptions: z
+      .array(z.enum(BUSINESS_CONFIG.PICKUP_OPTIONS))
+      .min(1, 'Select at least one pickup option')
+      .default(['self_pickup']),
     electronicsWarningAccepted: z.boolean().optional(),
+    blockedDates: z
+      .array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Blocked date must be YYYY-MM-DD'))
+      .max(180, 'Cannot pre-block more than 180 dates at once')
+      .optional(),
   })
   .strict()
   .superRefine((data, ctx) => {
@@ -189,6 +197,10 @@ export const updateItemSchema = z
         lng: z.number().min(-180).max(180),
       })
       .optional(),
+    pickupOptions: z
+      .array(z.enum(BUSINESS_CONFIG.PICKUP_OPTIONS))
+      .min(1, 'Select at least one pickup option')
+      .optional(),
     electronicsWarningAccepted: z.boolean().optional(),
   })
   .strict()
@@ -219,6 +231,14 @@ export const itemSearchQuerySchema = z
       .optional(),
     minPrice: z.coerce.number().int().min(0).optional(),
     maxPrice: z.coerce.number().int().min(0).optional(),
+    priceType: z.enum(['any', 'free', 'paid']).default('any'),
+    depositType: z.enum(['any', 'none', 'required']).default('any'),
+    condition: z.enum(BUSINESS_CONFIG.ITEM_CONDITIONS).optional(),
+    pickupOption: z.enum(BUSINESS_CONFIG.PICKUP_OPTIONS).optional(),
+    minOwnerRating: z.coerce.number().min(1).max(5).optional(),
+    ownerType: z.enum(BUSINESS_CONFIG.OWNER_TYPES).optional(),
+    listedWithin: z.enum(BUSINESS_CONFIG.RECENTLY_LISTED_WINDOWS).optional(),
+    sort: z.enum(BUSINESS_CONFIG.ITEM_SORT_OPTIONS).default('recommended'),
     from: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/, 'from must be YYYY-MM-DD')
@@ -267,3 +287,46 @@ export const itemSearchQuerySchema = z
 export const itemAvailabilityQuerySchema = z.object({
   month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Month must be in YYYY-MM format'),
 });
+
+export const manageItemAvailabilitySchema = z
+  .object({
+    dates: z
+      .array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD'))
+      .min(1)
+      .max(180)
+      .optional(),
+    from: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'from must be YYYY-MM-DD')
+      .optional(),
+    to: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'to must be YYYY-MM-DD')
+      .optional(),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    const hasDates = Array.isArray(data.dates) && data.dates.length > 0;
+    const hasRange = Boolean(data.from && data.to);
+    if (!hasDates && !hasRange) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['dates'],
+        message: 'Provide either dates or a from/to date range',
+      });
+    }
+    if ((data.from && !data.to) || (data.to && !data.from)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['from'],
+        message: 'Both from and to dates must be provided together',
+      });
+    }
+    if (data.from && data.to && data.from > data.to) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['from'],
+        message: 'from date cannot be after to date',
+      });
+    }
+  });

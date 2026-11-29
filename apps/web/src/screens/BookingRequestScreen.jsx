@@ -10,13 +10,20 @@ import { formatPaise } from '@borrowloop/shared';
 import { useAuth } from '../context/AuthContext.jsx';
 import { DetailPageSkeleton } from '../components/Skeleton.jsx';
 
-export function BookingRequestScreen({ itemId, onBack, onSuccess, onNavigate }) {
+export function BookingRequestScreen({
+  itemId,
+  initialStartDate = '',
+  initialEndDate = '',
+  onBack,
+  onSuccess,
+  onNavigate,
+}) {
   const { apiFetch } = useAuth();
   const [item, setItem] = useState(null);
   const [wallet, setWallet] = useState(null);
   const [availability, setAvailability] = useState([]);
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [startDate, setStartDate] = useState(initialStartDate);
+  const [endDate, setEndDate] = useState(initialEndDate);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);

@@ -75,3 +75,21 @@ export async function getUserItems(req, res, next) {
     next(err);
   }
 }
+
+export async function blockItemDates(req, res, next) {
+  try {
+    const result = await itemService.blockItemDates(req.user, req.params.id, req.body);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function unblockItemDates(req, res, next) {
+  try {
+    const result = await itemService.unblockItemDates(req.user, req.params.id, req.body);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}

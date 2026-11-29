@@ -7,6 +7,20 @@ const clerkEnabled = Boolean(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
 const needsProfileCompletion = (u) =>
   Boolean(u && (!u.photoUrl || !u.termsAcceptedAt || !u.ageConfirmedAt));
 
+// Deduplicate initial /auth/refresh across React 18 StrictMode double-mounts in dev
+// so refresh token reuse detection is never triggered on page reload.
+let inFlightInitialRefresh = null;
+function fetchInitialRefresh() {
+  if (!inFlightInitialRefresh) {
+    inFlightInitialRefresh = apiRequest('/auth/refresh', { method: 'POST' }).finally(() => {
+      setTimeout(() => {
+        inFlightInitialRefresh = null;
+      }, 1000);
+    });
+  }
+  return inFlightInitialRefresh;
+}
+
 function ClerkSessionBridge({
   user,
   onClerkToken,
@@ -73,9 +87,11 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    let active = true;
     async function loadUser() {
       try {
-        const refreshData = await apiRequest('/auth/refresh', { method: 'POST' });
+        const refreshData = await fetchInitialRefresh();
+        if (!active) return;
         setAccessToken(refreshData.accessToken);
         setUser(refreshData.user);
         if (needsProfileCompletion(refreshData.user)) {
@@ -83,13 +99,16 @@ export function AuthProvider({ children }) {
         }
       } catch {
         // Not logged in or expired
-        setUser(null);
+        if (active) setUser(null);
       } finally {
-        setRefreshDone(true);
+        if (active) setRefreshDone(true);
       }
     }
 
     loadUser();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = async (email, password) => {

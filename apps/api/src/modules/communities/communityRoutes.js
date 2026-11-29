@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   createCommunitySchema,
+  updateCommunitySchema,
   joinCommunitySchema,
   nearbyCommunityQuerySchema,
   searchCommunityQuerySchema,
@@ -75,6 +76,17 @@ communityRouter.get('/:id', optionalAuth, communityController.getDetail);
 
 // Member list route (members-only)
 communityRouter.get('/:id/members', authenticate(), communityController.getMembers);
+
+// Community items route
+communityRouter.get('/:id/items', optionalAuth, communityController.getItems);
+
+// Update community (owner-only)
+communityRouter.patch(
+  '/:id',
+  authenticate(),
+  validate({ body: updateCommunitySchema }),
+  communityController.update,
+);
 
 // Creation
 communityRouter.post(

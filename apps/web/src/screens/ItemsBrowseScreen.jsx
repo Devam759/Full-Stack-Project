@@ -1,24 +1,129 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Search, Plus, Filter, MapPin, Tag } from 'lucide-react';
-import { formatPaise, BUSINESS_CONFIG } from '@borrowloop/shared';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import {
+  Search,
+  Plus,
+  SlidersHorizontal,
+  Tag,
+  ArrowUpDown,
+  LayoutGrid,
+  List,
+  X,
+} from 'lucide-react';
 import { apiRequest, toFriendlyErrorMessage } from '../api/client.js';
 import AdSlot from '../components/AdSlot.jsx';
 import { CardGridSkeleton } from '../components/Skeleton.jsx';
+import { MarketplaceSidebar } from '../components/MarketplaceSidebar.jsx';
+import { MarketplaceItemCard } from '../components/MarketplaceItemCard.jsx';
+import { formatDisplayDate } from '../components/AvailabilityCalendar.jsx';
 import { BROWSE_CATEGORIES as CATEGORIES } from '../constants.js';
+
+const SORT_OPTIONS = [
+  { id: 'recommended', label: 'Recommended' },
+  { id: 'recent', label: 'Recently Added' },
+  { id: 'price_asc', label: 'Price: Low to High' },
+  { id: 'price_desc', label: 'Price: High to Low' },
+  { id: 'nearest', label: 'Nearest First' },
+  { id: 'highest_rated', label: 'Highest Rated' },
+  { id: 'popular', label: 'Most Popular' },
+];
+
+const DEFAULT_FILTERS = {
+  priceType: 'any',
+  minPriceRupees: '',
+  maxPriceRupees: '',
+  condition: '',
+  radiusKm: 10,
+  fromDate: '',
+  toDate: '',
+  pickupOption: '',
+  minOwnerRating: '',
+};
 
 export function ItemsBrowseScreen({ onSelectItem, onCreateItem }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Filters
+  // Discovery controls
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
-  const [radiusKm, setRadiusKm] = useState(10);
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
+  const [sortBy, setSortBy] = useState('recommended');
+  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'list'
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [userCoords, setUserCoords] = useState(null);
-  const [showFilters, setShowFilters] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+
+  const requestSeqRef = useRef(0);
+  const initialMountRef = useRef(true);
+
+  const handleFilterChange = (key, value) => {
+    setFilters((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const clearAllFilters = () => {
+    setFilters(DEFAULT_FILTERS);
+    setSelectedCategory('');
+    setSearchTerm('');
+    setSortBy('recommended');
+  };
+
+  const activeFilterChips = [];
+  if (selectedCategory) {
+    const label = CATEGORIES.find((c) => c.id === selectedCategory)?.label || selectedCategory;
+    activeFilterChips.push({
+      key: 'category',
+      label: `Category: ${label}`,
+      onRemove: () => setSelectedCategory(''),
+    });
+  }
+  if (filters.priceType !== 'any') {
+    activeFilterChips.push({
+      key: 'priceType',
+      label: `Price: ${filters.priceType === 'free' ? 'Free' : 'Paid'}`,
+      onRemove: () => handleFilterChange('priceType', 'any'),
+    });
+  }
+  if (filters.minPriceRupees !== '' || filters.maxPriceRupees !== '') {
+    activeFilterChips.push({
+      key: 'priceRange',
+      label: `₹${filters.minPriceRupees || 0} – ₹${filters.maxPriceRupees || '∞'}`,
+      onRemove: () => {
+        handleFilterChange('minPriceRupees', '');
+        handleFilterChange('maxPriceRupees', '');
+      },
+    });
+  }
+  if (filters.condition) {
+    activeFilterChips.push({
+      key: 'condition',
+      label: `Condition: ${filters.condition.replace('_', ' ')}`,
+      onRemove: () => handleFilterChange('condition', ''),
+    });
+  }
+  if (filters.fromDate && filters.toDate) {
+    activeFilterChips.push({
+      key: 'dates',
+      label: `${formatDisplayDate(filters.fromDate)} – ${formatDisplayDate(filters.toDate)}`,
+      onRemove: () => {
+        handleFilterChange('fromDate', '');
+        handleFilterChange('toDate', '');
+      },
+    });
+  }
+  if (filters.pickupOption) {
+    activeFilterChips.push({
+      key: 'pickup',
+      label: filters.pickupOption === 'delivery' ? 'Delivery Available' : 'Self Pickup',
+      onRemove: () => handleFilterChange('pickupOption', ''),
+    });
+  }
+  if (filters.minOwnerRating) {
+    activeFilterChips.push({
+      key: 'rating',
+      label: `${filters.minOwnerRating}+ Stars`,
+      onRemove: () => handleFilterChange('minOwnerRating', ''),
+    });
+  }
 
   // Detect user geolocation if allowed
   useEffect(() => {
@@ -37,55 +142,82 @@ export function ItemsBrowseScreen({ onSelectItem, onCreateItem }) {
     }
   }, []);
 
+  const buildQueryParams = useCallback(
+    (includeGeo) => {
+      const params = new URLSearchParams();
+      if (searchTerm.trim()) params.set('q', searchTerm.trim());
+      if (selectedCategory) params.set('category', selectedCategory);
+      if (sortBy) params.set('sort', sortBy);
+      if (filters.priceType && filters.priceType !== 'any') {
+        params.set('priceType', filters.priceType);
+      }
+      if (filters.minPriceRupees !== '' && !Number.isNaN(Number(filters.minPriceRupees))) {
+        params.set('minPrice', Math.max(0, Math.round(Number(filters.minPriceRupees) * 100)));
+      }
+      if (filters.maxPriceRupees !== '' && !Number.isNaN(Number(filters.maxPriceRupees))) {
+        params.set('maxPrice', Math.max(0, Math.round(Number(filters.maxPriceRupees) * 100)));
+      }
+      if (filters.condition) params.set('condition', filters.condition);
+      if (filters.pickupOption) params.set('pickupOption', filters.pickupOption);
+      if (filters.minOwnerRating) params.set('minOwnerRating', filters.minOwnerRating);
+      if (includeGeo && userCoords) {
+        params.set('lat', userCoords.lat);
+        params.set('lng', userCoords.lng);
+        params.set('radius', filters.radiusKm);
+      }
+      if (filters.fromDate && filters.toDate) {
+        params.set('from', filters.fromDate);
+        params.set('to', filters.toDate);
+      }
+      return params;
+    },
+    [searchTerm, selectedCategory, sortBy, filters, userCoords],
+  );
+
   const fetchItems = useCallback(async () => {
+    const reqId = ++requestSeqRef.current;
     setLoading(true);
     setError(null);
 
     try {
-      const queryParams = new URLSearchParams();
-      if (searchTerm.trim()) queryParams.set('q', searchTerm.trim());
-      if (selectedCategory) queryParams.set('category', selectedCategory);
-      if (userCoords) {
-        queryParams.set('lat', userCoords.lat);
-        queryParams.set('lng', userCoords.lng);
-        queryParams.set('radius', radiusKm);
-      }
-      if (fromDate && toDate) {
-        queryParams.set('from', fromDate);
-        queryParams.set('to', toDate);
-      }
-
+      const queryParams = buildQueryParams(true);
       const data = await apiRequest(`/items?${queryParams.toString()}`);
+      if (reqId !== requestSeqRef.current) return;
       let fetched = data.items || [];
 
-      // If GPS radius filter returned nothing, fall back to all items in the user's communities
       if (fetched.length === 0 && userCoords) {
-        const fallbackParams = new URLSearchParams();
-        if (searchTerm.trim()) fallbackParams.set('q', searchTerm.trim());
-        if (selectedCategory) fallbackParams.set('category', selectedCategory);
-        if (fromDate && toDate) {
-          fallbackParams.set('from', fromDate);
-          fallbackParams.set('to', toDate);
-        }
+        const fallbackParams = buildQueryParams(false);
         const fallbackData = await apiRequest(`/items?${fallbackParams.toString()}`);
+        if (reqId !== requestSeqRef.current) return;
         fetched = fallbackData.items || [];
       }
 
       setItems(fetched);
     } catch (err) {
+      if (reqId !== requestSeqRef.current) return;
       setError(toFriendlyErrorMessage(err, 'Unable to load items right now.'));
     } finally {
-      setLoading(false);
+      if (reqId === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
-  }, [searchTerm, selectedCategory, radiusKm, fromDate, toDate, userCoords]);
+  }, [buildQueryParams, userCoords]);
 
   useEffect(() => {
-    fetchItems();
+    if (initialMountRef.current) {
+      initialMountRef.current = false;
+      fetchItems();
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      fetchItems();
+    }, 350);
+    return () => clearTimeout(timer);
   }, [fetchItems]);
 
   return (
-    <div className="p-4 pb-24 space-y-4">
-      {/* Schema.org ItemList JSON-LD for rich catalog search indexing */}
+    <div className="pb-24 space-y-6">
+      {/* Schema.org ItemList JSON-LD */}
       {items.length > 0 && (
         <script
           type="application/ld+json"
@@ -116,209 +248,288 @@ export function ItemsBrowseScreen({ onSelectItem, onCreateItem }) {
         />
       )}
 
-      {/* Header & List Item CTA */}
-      <div className="flex items-center justify-between">
+      {/* 1. Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-xl font-heading font-bold text-slate-900">Borrow Items</h1>
-          <p className="text-xs text-text-muted">Everyday items from your communities</p>
+          <h1 className="text-3xl sm:text-4xl font-heading font-black tracking-tight text-black">
+            Borrow more. Buy less.
+          </h1>
+          <p className="text-sm text-neutral-500 mt-1">
+            Discover things you need from people around you.
+          </p>
         </div>
+
         <button
           type="button"
           onClick={onCreateItem}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary text-white text-xs font-semibold rounded-lg hover:bg-primary-dark transition shadow-xs"
+          className="self-start sm:self-auto inline-flex items-center gap-2 px-5 py-3 bg-black hover:bg-neutral-800 text-white text-xs font-bold rounded-full transition shadow-xs"
         >
           <Plus className="w-4 h-4" />
           <span>List Item</span>
         </button>
       </div>
 
-      {/* Top Home Banner Ad Placement */}
-      <AdSlot placement="home_banner" currentScreen="items" />
-
-      {/* Search Input Bar */}
+      {/* 2. Prominent Search Bar */}
       <div className="relative">
+        <Search className="w-5 h-5 text-neutral-400 absolute left-4 top-3.5 pointer-events-none" />
         <input
           type="text"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Search tools, games, cameras..."
-          className="w-full pl-9 pr-10 py-2 bg-surface border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary shadow-xs"
+          placeholder="Search cameras, power drills, camping tents, board games..."
+          aria-label="Search items"
+          className="w-full pl-12 pr-12 py-3.5 bg-white border border-neutral-200 rounded-2xl text-sm text-black placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-black/10 focus:border-black shadow-xs"
         />
-        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-        <button
-          type="button"
-          onClick={() => setShowFilters(!showFilters)}
-          className={`absolute right-2 top-2 p-1 rounded hover:bg-slate-100 ${
-            showFilters ? 'text-primary' : 'text-slate-400'
-          }`}
-          aria-label="Toggle Filters"
-        >
-          <Filter className="w-4 h-4" />
-        </button>
-      </div>
-
-      {/* Expandable Advanced Filters */}
-      {showFilters && (
-        <div className="p-3 bg-surface border border-slate-200 rounded-xl space-y-3 shadow-xs text-xs">
-          <div>
-            <div className="flex justify-between items-center mb-1">
-              <span className="font-medium text-slate-700">Distance Radius</span>
-              <span className="text-primary font-semibold">{radiusKm} km</span>
-            </div>
-            <input
-              type="range"
-              min="1"
-              max={BUSINESS_CONFIG.MAX_SEARCH_RADIUS_KM}
-              value={radiusKm}
-              onChange={(e) => setRadiusKm(Number(e.target.value))}
-              className="w-full accent-primary"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="block text-slate-700 font-medium mb-1">Available From</label>
-              <input
-                type="date"
-                value={fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
-                className="w-full p-1.5 bg-background border border-slate-200 rounded text-xs"
-              />
-            </div>
-            <div>
-              <label className="block text-slate-700 font-medium mb-1">Available To</label>
-              <input
-                type="date"
-                value={toDate}
-                onChange={(e) => setToDate(e.target.value)}
-                className="w-full p-1.5 bg-background border border-slate-200 rounded text-xs"
-              />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Horizontal Category Chips */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs">
-        {CATEGORIES.map((cat) => (
-          <button
-            key={cat.id}
-            type="button"
-            onClick={() => setSelectedCategory(cat.id)}
-            className={`whitespace-nowrap px-3 py-1 rounded-full font-medium transition ${
-              selectedCategory === cat.id
-                ? 'bg-primary text-white shadow-xs'
-                : 'bg-surface border border-slate-200 text-slate-700 hover:bg-slate-50'
-            }`}
-          >
-            {cat.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Error state */}
-      {error && (
-        <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-xs">
-          {error}
-        </div>
-      )}
-
-      {/* Loading state */}
-      {loading && <CardGridSkeleton count={6} />}
-
-      {/* Empty State */}
-      {!loading && !error && items.length === 0 && (
-        <div className="py-12 text-center bg-surface border border-dashed border-slate-200 rounded-xl p-6">
-          <Tag className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-          <h3 className="font-heading font-semibold text-slate-800 text-sm">No items found</h3>
-          <p className="text-xs text-text-muted mt-1 max-w-xs mx-auto">
-            {searchTerm || selectedCategory
-              ? 'Try adjusting your search terms or filters.'
-              : 'Be the first in your community to list an item for others to borrow!'}
-          </p>
+        {searchTerm && (
           <button
             type="button"
-            onClick={onCreateItem}
-            className="mt-4 inline-flex items-center gap-1 px-3 py-1.5 bg-primary text-white text-xs font-semibold rounded-lg hover:bg-primary-dark transition"
+            onClick={() => setSearchTerm('')}
+            className="absolute right-3.5 top-3 p-1 rounded-full hover:bg-neutral-100 text-neutral-400 hover:text-black"
+            aria-label="Clear search"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>List an Item</span>
+            <X className="w-4 h-4" />
           </button>
-        </div>
-      )}
+        )}
+      </div>
 
-      {/* Search Results Ad Placement */}
-      <AdSlot placement="search_results" currentScreen="items" />
+      {/* Top Home Banner Ad Placement */}
+      <AdSlot placement="home_banner" currentScreen="items" />
 
-      {/* Items Cards Grid */}
-      {!loading && !error && items.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
-          {items.map((item) => {
-            const cardImg =
-              item.photoVariants?.[0]?.card ||
-              item.photos?.[0] ||
-              'https://placehold.co/600x400?text=No+Photo';
+      {/* Mobile / Tablet Category Strip + Filter Drawer Trigger */}
+      <div className="lg:hidden space-y-3">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setMobileDrawerOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-black text-white text-xs font-bold shrink-0"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>Filters</span>
+            {activeFilterChips.length > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full bg-amber-400 text-black text-[10px]">
+                {activeFilterChips.length}
+              </span>
+            )}
+          </button>
 
-            return (
-              <div
-                key={item._id}
-                onClick={() => onSelectItem(item._id)}
-                className="bg-white border border-neutral-200 rounded-2xl overflow-hidden hover:shadow-lg transition-all duration-200 cursor-pointer flex flex-col group"
+          <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat.id || 'all'}
+                type="button"
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`whitespace-nowrap px-3.5 py-2 rounded-full font-semibold transition border ${
+                  selectedCategory === cat.id
+                    ? 'bg-black text-white border-black'
+                    : 'bg-white border-neutral-200 text-neutral-700 hover:bg-neutral-100'
+                }`}
               >
-                {/* Photo Preview */}
-                <div className="relative aspect-[4/3] w-full bg-neutral-100 overflow-hidden">
-                  <img
-                    src={cardImg}
-                    alt={item.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                    loading="lazy"
-                  />
-                  <div className="absolute top-2.5 left-2.5 flex gap-1">
-                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-black/70 text-white backdrop-blur-md">
-                      {item.condition.replace('_', ' ')}
-                    </span>
-                  </div>
-                  {item.distanceBand && (
-                    <div className="absolute bottom-2.5 left-2.5 bg-white/95 backdrop-blur-md px-2.5 py-1 rounded-full text-[11px] font-bold text-black flex items-center gap-1 shadow-xs">
-                      <MapPin className="w-3 h-3 text-neutral-800" />
-                      <span>{item.distanceBand}</span>
-                    </div>
-                  )}
-                </div>
+                {cat.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
 
-                {/* Card Content */}
-                <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
-                  <div>
-                    <h2 className="font-bold text-neutral-900 text-sm line-clamp-1 group-hover:text-neutral-600 transition">
-                      {item.title}
-                    </h2>
-                    <p className="text-xs text-neutral-500 line-clamp-2 mt-1 leading-relaxed">
-                      {item.description}
-                    </p>
-                  </div>
+      {/* 3. Main Two-Column Marketplace Layout */}
+      <div className="flex flex-col lg:flex-row gap-8 items-start">
+        {/* LEFT COLUMN: Persistent Desktop Sidebar */}
+        <div className="hidden lg:block w-[272px] shrink-0">
+          <MarketplaceSidebar
+            selectedCategory={selectedCategory}
+            onSelectCategory={setSelectedCategory}
+            filters={filters}
+            onChangeFilter={handleFilterChange}
+            onClearAll={clearAllFilters}
+            activeFilterCount={activeFilterChips.length}
+          />
+        </div>
 
-                  <div className="pt-3 border-t border-neutral-100 flex items-center justify-between">
-                    <div>
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-base font-extrabold text-black">
-                          {formatPaise(item.rentPerDayPaise)}
-                        </span>
-                        <span className="text-[11px] text-neutral-500 font-medium">/ day</span>
-                      </div>
-                      <div className="text-[11px] text-neutral-400">
-                        Deposit: {formatPaise(item.depositPaise)}
-                      </div>
-                    </div>
+        {/* RIGHT COLUMN: Main Item Discovery Area */}
+        <div className="flex-1 min-w-0 w-full space-y-5">
+          {/* Discovery Toolbar */}
+          <div className="bg-white border border-neutral-200 rounded-2xl px-5 py-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+            <div className="flex items-baseline gap-2.5">
+              <h2 className="text-base font-heading font-bold text-black">Available Items</h2>
+              {!loading && (
+                <span className="text-xs font-semibold text-neutral-500">
+                  ({items.length} {items.length === 1 ? 'item' : 'items'})
+                </span>
+              )}
+            </div>
 
-                    {/* Demo Money Tag - Hard Rule 9 */}
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                      Demo money
-                    </span>
-                  </div>
-                </div>
+            <div className="flex items-center gap-2.5">
+              {/* Sort Dropdown */}
+              <div className="relative">
+                <ArrowUpDown className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-2.5 pointer-events-none" />
+                <select
+                  aria-label="Sort items"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="pl-8 pr-3 py-2 bg-neutral-50 hover:bg-white border border-neutral-200 rounded-xl text-xs font-bold text-neutral-800 focus:outline-none focus:border-black cursor-pointer"
+                >
+                  {SORT_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      Sort: {opt.label}
+                    </option>
+                  ))}
+                </select>
               </div>
-            );
-          })}
+
+              {/* Grid / List Toggle */}
+              <div className="inline-flex rounded-xl border border-neutral-200 p-0.5 bg-neutral-50">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('grid')}
+                  aria-label="Grid view"
+                  className={`p-1.5 rounded-lg transition ${
+                    viewMode === 'grid'
+                      ? 'bg-white text-black shadow-xs'
+                      : 'text-neutral-400 hover:text-black'
+                  }`}
+                >
+                  <LayoutGrid className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('list')}
+                  aria-label="List view"
+                  className={`p-1.5 rounded-lg transition ${
+                    viewMode === 'list'
+                      ? 'bg-white text-black shadow-xs'
+                      : 'text-neutral-400 hover:text-black'
+                  }`}
+                >
+                  <List className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Applied Filter Chips */}
+          {activeFilterChips.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              {activeFilterChips.map((chip) => (
+                <button
+                  key={chip.key}
+                  type="button"
+                  onClick={chip.onRemove}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-neutral-200 hover:border-black text-xs font-semibold text-neutral-800 transition shadow-xs"
+                >
+                  <span>{chip.label}</span>
+                  <X className="w-3 h-3 text-neutral-400" />
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={clearAllFilters}
+                className="text-xs font-bold text-neutral-500 hover:text-black underline ml-1"
+              >
+                Clear all
+              </button>
+            </div>
+          )}
+
+          {/* Error State */}
+          {error && (
+            <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-2xl text-xs font-medium">
+              {error}
+            </div>
+          )}
+
+          {/* Loading State */}
+          {loading && <CardGridSkeleton count={6} columns={3} />}
+
+          {/* Empty State */}
+          {!loading && !error && items.length === 0 && (
+            <div className="py-16 text-center bg-white border border-dashed border-neutral-200 rounded-3xl p-8 space-y-3">
+              <Tag className="w-8 h-8 text-neutral-300 mx-auto" />
+              <h3 className="font-heading font-bold text-black text-base">No items found</h3>
+              <p className="text-xs text-neutral-500 max-w-sm mx-auto">
+                {searchTerm || activeFilterChips.length > 0
+                  ? 'Try adjusting your search keywords or clearing some sidebar filters.'
+                  : 'Be the first in your community to list an item for others to borrow!'}
+              </p>
+              <div className="pt-2 flex items-center justify-center gap-3">
+                {(searchTerm || activeFilterChips.length > 0) && (
+                  <button
+                    type="button"
+                    onClick={clearAllFilters}
+                    className="px-4 py-2 rounded-full border border-neutral-200 text-xs font-bold text-neutral-800 hover:bg-neutral-50"
+                  >
+                    Reset filters
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onCreateItem}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-black text-white text-xs font-bold rounded-full hover:bg-neutral-800 transition"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>List an Item</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Search Results Ad Placement */}
+          <AdSlot placement="search_results" currentScreen="items" />
+
+          {/* Items 3-Column Grid / List */}
+          {!loading && !error && items.length > 0 && (
+            <div
+              className={
+                viewMode === 'list'
+                  ? 'space-y-4'
+                  : 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6'
+              }
+            >
+              {items.map((item) => (
+                <MarketplaceItemCard
+                  key={item._id}
+                  item={item}
+                  viewMode={viewMode}
+                  onSelect={onSelectItem}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Mobile / Tablet Filter Drawer */}
+      {mobileDrawerOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div className="fixed inset-0 bg-black/50" onClick={() => setMobileDrawerOpen(false)} />
+          <div className="relative ml-auto w-full max-w-sm bg-neutral-50 h-full overflow-y-auto p-4 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between bg-white px-4 py-3 rounded-2xl border border-neutral-200">
+              <span className="font-heading font-bold text-sm text-black">Filter Items</span>
+              <button
+                type="button"
+                onClick={() => setMobileDrawerOpen(false)}
+                className="p-1.5 rounded-lg hover:bg-neutral-100"
+                aria-label="Close filters"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <MarketplaceSidebar
+              hideCategories
+              selectedCategory={selectedCategory}
+              onSelectCategory={setSelectedCategory}
+              filters={filters}
+              onChangeFilter={handleFilterChange}
+              onClearAll={clearAllFilters}
+              activeFilterCount={activeFilterChips.length}
+            />
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(false)}
+              className="w-full py-3 bg-black text-white rounded-full text-xs font-bold shadow-sm"
+            >
+              Show {items.length} results
+            </button>
+          </div>
         </div>
       )}
     </div>

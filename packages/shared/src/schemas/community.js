@@ -2,6 +2,26 @@ import { z } from 'zod';
 import { geoPointSchema } from './common.js';
 import { BUSINESS_CONFIG } from '../config.js';
 
+const coverImageSchema = z
+  .string()
+  .trim()
+  .refine(
+    (val) => {
+      if (!val) return true;
+      if (val.startsWith('data:image/')) {
+        return /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(val) && val.length <= 2_000_000;
+      }
+      try {
+        const parsed = new URL(val);
+        return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+      } catch {
+        return false;
+      }
+    },
+    { message: 'Cover image must be a valid JPG, PNG, or WebP URL' },
+  )
+  .default('');
+
 export const createCommunitySchema = z
   .object({
     name: z
@@ -14,9 +34,56 @@ export const createCommunitySchema = z
         (val) => ({ message: `"${val}" is a reserved name and cannot be used` }),
       ),
     description: z.string().trim().max(500, 'Description cannot exceed 500 characters').default(''),
-    type: z.enum(['public', 'private']),
-    location: geoPointSchema,
+    category: z.enum(BUSINESS_CONFIG.COMMUNITY_CATEGORIES).default('Neighborhood'),
+    coverImageUrl: coverImageSchema,
+    country: z.string().trim().max(80).default(''),
+    state: z.string().trim().max(80).default(''),
     city: z.string().trim().min(2, 'City is required').max(50),
+    locality: z.string().trim().max(100).default(''),
+    type: z.enum(['public', 'private']),
+    membershipApproval: z.enum(BUSINESS_CONFIG.COMMUNITY_APPROVAL_MODES).optional(),
+    rules: z.string().trim().max(2000, 'Rules cannot exceed 2000 characters').default(''),
+    maxMembers: z.preprocess(
+      (v) => (v === '' || v === undefined ? null : v),
+      z.coerce
+        .number()
+        .int('Maximum member limit must be a whole number')
+        .min(2, 'Minimum limit is 2 members')
+        .max(100000, 'Maximum limit is 100,000 members')
+        .nullable(),
+    ),
+    location: geoPointSchema,
+  })
+  .strict();
+
+export const updateCommunitySchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, 'Community name must be at least 2 characters')
+      .max(60, 'Community name must not exceed 60 characters')
+      .refine(
+        (val) => !BUSINESS_CONFIG.RESERVED_COMMUNITY_NAMES.includes(val.toLowerCase()),
+        (val) => ({ message: `"${val}" is a reserved name and cannot be used` }),
+      )
+      .optional(),
+    description: z.string().trim().max(500).optional(),
+    category: z.enum(BUSINESS_CONFIG.COMMUNITY_CATEGORIES).optional(),
+    coverImageUrl: coverImageSchema.optional(),
+    country: z.string().trim().max(80).optional(),
+    state: z.string().trim().max(80).optional(),
+    city: z.string().trim().min(2).max(50).optional(),
+    locality: z.string().trim().max(100).optional(),
+    type: z.enum(['public', 'private']).optional(),
+    membershipApproval: z.enum(BUSINESS_CONFIG.COMMUNITY_APPROVAL_MODES).optional(),
+    rules: z.string().trim().max(2000).optional(),
+    maxMembers: z
+      .preprocess(
+        (v) => (v === '' ? null : v),
+        z.coerce.number().int().min(2).max(100000).nullable(),
+      )
+      .optional(),
   })
   .strict();
 

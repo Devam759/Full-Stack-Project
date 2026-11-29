@@ -198,6 +198,11 @@ export async function createItem(user, itemData) {
     coordinates = communities[0].location.coordinates;
   }
 
+  let initialBlockedDates = [];
+  if (Array.isArray(itemData.blockedDates) && itemData.blockedDates.length > 0) {
+    initialBlockedDates = resolveAndValidateOwnerDates({ dates: itemData.blockedDates });
+  }
+
   return runInTransaction(async (session) => {
     const [item] = await Item.create(
       [
@@ -207,6 +212,7 @@ export async function createItem(user, itemData) {
           description: itemData.description,
           category: itemData.category,
           condition: itemData.condition,
+          pickupOptions: itemData.pickupOptions || ['self_pickup'],
           photos: itemData.photos,
           rentPerDayPaise: itemData.rentPerDayPaise,
           depositPaise: itemData.depositPaise,
@@ -224,6 +230,17 @@ export async function createItem(user, itemData) {
       ],
       { session },
     );
+
+    if (initialBlockedDates.length > 0) {
+      await ItemDayLock.insertMany(
+        initialBlockedDates.map((day) => ({
+          itemId: item._id,
+          day,
+          bookingId: null,
+        })),
+        { session },
+      );
+    }
 
     return formatItemResponse(item);
   });
@@ -496,10 +513,74 @@ export async function searchItems(requesterUser, queryParams) {
     filter.category = queryParams.category;
   }
 
+  if (queryParams.condition) {
+    filter.condition = queryParams.condition;
+  }
+
+  if (queryParams.pickupOption) {
+    if (queryParams.pickupOption === 'self_pickup') {
+      filter.$and = filter.$and || [];
+      filter.$and.push({
+        $or: [{ pickupOptions: 'self_pickup' }, { pickupOptions: { $exists: false } }],
+      });
+    } else {
+      filter.pickupOptions = queryParams.pickupOption;
+    }
+  }
+
+  if (queryParams.listedWithin) {
+    let sinceDate = null;
+    if (queryParams.listedWithin === 'today') {
+      sinceDate = new Date(`${getTodayIST()}T00:00:00.000+05:30`);
+    } else if (queryParams.listedWithin === '7d') {
+      sinceDate = new Date(Date.now() - 7 * 86400_000);
+    } else if (queryParams.listedWithin === '30d') {
+      sinceDate = new Date(Date.now() - 30 * 86400_000);
+    }
+    if (sinceDate) {
+      filter.createdAt = { $gte: sinceDate };
+    }
+  }
+
+  if (queryParams.minOwnerRating !== undefined || queryParams.ownerType) {
+    const ownerFilter = { status: 'active' };
+    if (queryParams.minOwnerRating !== undefined) {
+      ownerFilter.ratingAvg = { $gte: queryParams.minOwnerRating };
+    }
+    if (queryParams.ownerType) {
+      if (queryParams.ownerType === 'individual') {
+        ownerFilter.$or = [{ accountType: 'individual' }, { accountType: { $exists: false } }];
+      } else {
+        ownerFilter.accountType = queryParams.ownerType;
+      }
+    }
+    const matchingOwners = await User.find(ownerFilter, '_id');
+    const matchingOwnerIds = matchingOwners
+      .map((u) => u._id)
+      .filter((id) => !excludedOwnerIds.some((ex) => ex.equals(id)));
+    if (matchingOwnerIds.length === 0) {
+      return { items: [], nextCursor: null };
+    }
+    delete filter.ownerId;
+    filter.ownerId = { $in: matchingOwnerIds };
+  }
+
   if (queryParams.minPrice !== undefined || queryParams.maxPrice !== undefined) {
     filter.rentPerDayPaise = {};
     if (queryParams.minPrice !== undefined) filter.rentPerDayPaise.$gte = queryParams.minPrice;
     if (queryParams.maxPrice !== undefined) filter.rentPerDayPaise.$lte = queryParams.maxPrice;
+  }
+
+  if (queryParams.priceType === 'free') {
+    filter.rentPerDayPaise = { ...(filter.rentPerDayPaise || {}), $eq: 0 };
+  } else if (queryParams.priceType === 'paid') {
+    filter.rentPerDayPaise = { ...(filter.rentPerDayPaise || {}), $gt: 0 };
+  }
+
+  if (queryParams.depositType === 'none') {
+    filter.depositPaise = 0;
+  } else if (queryParams.depositType === 'required') {
+    filter.depositPaise = { $gt: 0 };
   }
 
   // 5. Geospatial + Text Search (Rule 2: $text + $geoWithin centerSphere)
@@ -535,19 +616,35 @@ export async function searchItems(requesterUser, queryParams) {
 
   // 7. Pagination Cursor & Sort
   const limit = queryParams.limit || BUSINESS_CONFIG.DEFAULT_PAGE_LIMIT;
+  const sortMode = queryParams.sort || 'recommended';
   let sortCriteria = { createdAt: -1, _id: -1 };
+  if (sortMode === 'price_asc') {
+    sortCriteria = { rentPerDayPaise: 1, createdAt: -1, _id: -1 };
+  } else if (sortMode === 'price_desc') {
+    sortCriteria = { rentPerDayPaise: -1, createdAt: -1, _id: -1 };
+  } else if (sortMode === 'popular') {
+    sortCriteria = { borrowCount: -1, ratingCount: -1, ratingAvg: -1, createdAt: -1, _id: -1 };
+  } else if (sortMode === 'highest_rated' || sortMode === 'recommended') {
+    sortCriteria = { ratingAvg: -1, ratingCount: -1, createdAt: -1, _id: -1 };
+  }
 
+  let skipOffset = 0;
   if (queryParams.cursor) {
     try {
       const decoded = JSON.parse(Buffer.from(queryParams.cursor, 'base64').toString('utf8'));
-      if (decoded.createdAt && decoded._id) {
-        filter.$or = [
-          { createdAt: { $lt: new Date(decoded.createdAt) } },
-          {
-            createdAt: new Date(decoded.createdAt),
-            _id: { $lt: new mongoose.Types.ObjectId(decoded._id) },
-          },
-        ];
+      if (typeof decoded.offset === 'number' && decoded.offset >= 0) {
+        skipOffset = decoded.offset;
+      } else if (decoded.createdAt && decoded._id && sortMode === 'recent') {
+        filter.$and = filter.$and || [];
+        filter.$and.push({
+          $or: [
+            { createdAt: { $lt: new Date(decoded.createdAt) } },
+            {
+              createdAt: new Date(decoded.createdAt),
+              _id: { $lt: new mongoose.Types.ObjectId(decoded._id) },
+            },
+          ],
+        });
       }
     } catch {
       // Invalid cursor ignored
@@ -555,19 +652,60 @@ export async function searchItems(requesterUser, queryParams) {
   }
 
   // 8. Date candidate query and refill loop (Rule 3)
+  const requesterCoords = hasGeoQuery ? { lat: queryParams.lat, lng: queryParams.lng } : null;
+
+  if (sortMode === 'nearest' && requesterCoords) {
+    const allCandidates = await Item.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(200)
+      .populate('ownerId', 'name photoUrl trustScore ratingAvg ratingCount accountType');
+
+    let candidateLockedIds = new Set();
+    if (requestedDays.length > 0 && allCandidates.length > 0) {
+      const lockedRecords = await ItemDayLock.find(
+        {
+          itemId: { $in: allCandidates.map((c) => c._id) },
+          day: { $in: requestedDays },
+        },
+        'itemId',
+      );
+      candidateLockedIds = new Set(lockedRecords.map((r) => r.itemId.toString()));
+    }
+
+    const withDistances = allCandidates
+      .filter((item) => !candidateLockedIds.has(item._id.toString()))
+      .map((item) => {
+        const coords = item.location?.coordinates;
+        const dist = Array.isArray(coords)
+          ? haversineDistanceMeters(requesterCoords.lat, requesterCoords.lng, coords[1], coords[0])
+          : Number.MAX_SAFE_INTEGER;
+        return { item, dist };
+      })
+      .sort((a, b) => a.dist - b.dist);
+
+    const sliced = withDistances.slice(skipOffset, skipOffset + limit);
+    const hasMoreNearest = withDistances.length > skipOffset + limit;
+    return {
+      items: sliced.map(({ item }) => formatItemResponse(item, requesterCoords)),
+      nextCursor: hasMoreNearest
+        ? Buffer.from(JSON.stringify({ offset: skipOffset + limit })).toString('base64')
+        : null,
+    };
+  }
+
   const candidateBatchSize = limit * 2;
   const availableItems = [];
   let currentFilter = { ...filter };
+  let loopSkip = skipOffset;
   let lastEvaluatedItem = null;
   let hasMore = true;
-
-  const requesterCoords = hasGeoQuery ? { lat: queryParams.lat, lng: queryParams.lng } : null;
 
   while (availableItems.length < limit && hasMore) {
     const candidates = await Item.find(currentFilter)
       .sort(sortCriteria)
+      .skip(sortMode === 'recent' ? 0 : loopSkip)
       .limit(candidateBatchSize)
-      .populate('ownerId', 'name photoUrl trustScore');
+      .populate('ownerId', 'name photoUrl trustScore ratingAvg ratingCount accountType');
 
     if (candidates.length === 0) {
       hasMore = false;
@@ -592,7 +730,9 @@ export async function searchItems(requesterUser, queryParams) {
       candidateLockedIds = new Set(lockedRecords.map((r) => r.itemId.toString()));
     }
 
+    let consumed = 0;
     for (const item of candidates) {
+      consumed += 1;
       lastEvaluatedItem = item;
       if (!candidateLockedIds.has(item._id.toString())) {
         availableItems.push(formatItemResponse(item, requesterCoords));
@@ -601,13 +741,19 @@ export async function searchItems(requesterUser, queryParams) {
         }
       }
     }
+    loopSkip += consumed;
 
-    if (hasMore && availableItems.length < limit && lastEvaluatedItem) {
+    if (hasMore && availableItems.length < limit && lastEvaluatedItem && sortMode === 'recent') {
       currentFilter = {
         ...filter,
-        $or: [
-          { createdAt: { $lt: lastEvaluatedItem.createdAt } },
-          { createdAt: lastEvaluatedItem.createdAt, _id: { $lt: lastEvaluatedItem._id } },
+        $and: [
+          ...(filter.$and || []),
+          {
+            $or: [
+              { createdAt: { $lt: lastEvaluatedItem.createdAt } },
+              { createdAt: lastEvaluatedItem.createdAt, _id: { $lt: lastEvaluatedItem._id } },
+            ],
+          },
         ],
       };
     }
@@ -616,10 +762,14 @@ export async function searchItems(requesterUser, queryParams) {
   let nextCursor = null;
   if (lastEvaluatedItem && (hasMore || availableItems.length === limit)) {
     nextCursor = Buffer.from(
-      JSON.stringify({
-        createdAt: lastEvaluatedItem.createdAt.toISOString(),
-        _id: lastEvaluatedItem._id.toString(),
-      }),
+      JSON.stringify(
+        sortMode === 'recent'
+          ? {
+              createdAt: lastEvaluatedItem.createdAt.toISOString(),
+              _id: lastEvaluatedItem._id.toString(),
+            }
+          : { offset: loopSkip },
+      ),
     ).toString('base64');
   }
 
@@ -681,25 +831,202 @@ export async function getItemAvailability(requesterUser, itemId, monthStr) {
     day: { $gte: startDay, $lte: endDay },
   });
 
-  const lockedDaysSet = new Set(locks.map((l) => l.day));
+  const lockByDayMap = new Map(locks.map((l) => [l.day, l]));
   const todayIST = getTodayIST();
 
   const days = [];
   for (let d = 1; d <= totalDays; d++) {
     const dayStr = `${monthStr}-${String(d).padStart(2, '0')}`;
     const isPast = dayStr < todayIST;
-    const isLocked = lockedDaysSet.has(dayStr);
+    const lock = lockByDayMap.get(dayStr);
 
-    days.push({
+    const entry = {
       day: dayStr,
-      status: isPast || isLocked ? 'taken' : 'free',
-    });
+      status: isPast || lock ? 'taken' : 'free',
+    };
+    if (isOwner) {
+      entry.lockType = isPast ? 'past' : lock ? (lock.bookingId ? 'booked' : 'manual') : 'free';
+    }
+    days.push(entry);
   }
 
   return {
     month: monthStr,
     days,
   };
+}
+
+/**
+ * Expands and validates owner-provided dates or from/to range in IST.
+ *
+ * @param {{ dates?: string[], from?: string, to?: string }} input
+ * @returns {string[]} Sorted, deduplicated YYYY-MM-DD strings
+ */
+function resolveAndValidateOwnerDates({ dates, from, to }) {
+  const rawSet = new Set();
+  if (Array.isArray(dates)) {
+    for (const d of dates) rawSet.add(d);
+  }
+  if (from && to) {
+    const [sy, sm, sd] = from.split('-').map(Number);
+    const [ey, em, ed] = to.split('-').map(Number);
+    let cur = Date.UTC(sy, sm - 1, sd);
+    const end = Date.UTC(ey, em - 1, ed);
+    if (cur > end) {
+      throw new AppError(ERROR_CODES.VALIDATION_ERROR, 'from date cannot be after to date', 400);
+    }
+    while (cur <= end) {
+      const dt = new Date(cur);
+      rawSet.add(
+        `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(
+          dt.getUTCDate(),
+        ).padStart(2, '0')}`,
+      );
+      cur += 86400_000;
+    }
+  }
+
+  const targetDates = Array.from(rawSet).sort();
+  if (targetDates.length === 0) {
+    throw new AppError(ERROR_CODES.VALIDATION_ERROR, 'At least one date is required', 400);
+  }
+  if (targetDates.length > 180) {
+    throw new AppError(
+      ERROR_CODES.VALIDATION_ERROR,
+      'Cannot modify more than 180 dates in a single request',
+      400,
+    );
+  }
+
+  const todayIST = getTodayIST();
+  const currentMonth = getCurrentMonthIST();
+
+  for (const dayStr of targetDates) {
+    if (dayStr < todayIST) {
+      throw new AppError(
+        ERROR_CODES.VALIDATION_ERROR,
+        `Cannot modify availability for past date: ${dayStr}`,
+        400,
+      );
+    }
+    const monthDiff = monthsDiff(currentMonth, dayStr.slice(0, 7));
+    if (monthDiff > BUSINESS_CONFIG.AVAILABILITY_MAX_MONTHS_AHEAD) {
+      throw new AppError(
+        ERROR_CODES.VALIDATION_ERROR,
+        `Cannot manage availability more than ${BUSINESS_CONFIG.AVAILABILITY_MAX_MONTHS_AHEAD} months in advance`,
+        400,
+      );
+    }
+  }
+
+  return targetDates;
+}
+
+/**
+ * Manually blocks dates (bookingId: null) for an item owned by the caller.
+ * Rejects if any date in the range is locked by an active booking.
+ *
+ * @param {object} user
+ * @param {string} itemId
+ * @param {{ dates?: string[], from?: string, to?: string }} payload
+ */
+export async function blockItemDates(user, itemId, payload) {
+  const targetDates = resolveAndValidateOwnerDates(payload);
+
+  const item = await Item.findById(itemId);
+  if (!item || item.status === 'removed') {
+    throw new AppError(ERROR_CODES.NOT_FOUND, 'Item not found', 404);
+  }
+  if (item.ownerId.toString() !== user._id.toString()) {
+    throw new AppError(
+      ERROR_CODES.FORBIDDEN,
+      'You do not have permission to manage availability for this item',
+      403,
+    );
+  }
+
+  return runInTransaction(async (session) => {
+    const existingLocks = await ItemDayLock.find({
+      itemId: item._id,
+      day: { $in: targetDates },
+    }).session(session);
+
+    const hasBookingConflict = existingLocks.some((lock) => lock.bookingId !== null);
+    if (hasBookingConflict) {
+      throw new AppError(
+        ERROR_CODES.CONFLICT,
+        'Cannot block dates reserved by an active booking',
+        409,
+      );
+    }
+
+    const existingDays = new Set(existingLocks.map((l) => l.day));
+    const toInsert = targetDates.filter((d) => !existingDays.has(d));
+
+    if (toInsert.length > 0) {
+      await ItemDayLock.insertMany(
+        toInsert.map((day) => ({
+          itemId: item._id,
+          day,
+          bookingId: null,
+        })),
+        { session },
+      );
+    }
+
+    return { blockedDates: targetDates, addedCount: toInsert.length };
+  });
+}
+
+/**
+ * Unblocks manually blocked dates (where bookingId === null) for an item owned by the caller.
+ * Never modifies or deletes booking-related locks.
+ *
+ * @param {object} user
+ * @param {string} itemId
+ * @param {{ dates?: string[], from?: string, to?: string }} payload
+ */
+export async function unblockItemDates(user, itemId, payload) {
+  const targetDates = resolveAndValidateOwnerDates(payload);
+
+  const item = await Item.findById(itemId);
+  if (!item || item.status === 'removed') {
+    throw new AppError(ERROR_CODES.NOT_FOUND, 'Item not found', 404);
+  }
+  if (item.ownerId.toString() !== user._id.toString()) {
+    throw new AppError(
+      ERROR_CODES.FORBIDDEN,
+      'You do not have permission to manage availability for this item',
+      403,
+    );
+  }
+
+  return runInTransaction(async (session) => {
+    const bookingLocks = await ItemDayLock.find({
+      itemId: item._id,
+      day: { $in: targetDates },
+      bookingId: { $ne: null },
+    }).session(session);
+
+    if (bookingLocks.length > 0) {
+      throw new AppError(
+        ERROR_CODES.CONFLICT,
+        'Cannot unblock dates reserved by an active booking',
+        409,
+      );
+    }
+
+    const res = await ItemDayLock.deleteMany(
+      {
+        itemId: item._id,
+        day: { $in: targetDates },
+        bookingId: null,
+      },
+      { session },
+    );
+
+    return { unblockedDates: targetDates, removedCount: res.deletedCount || 0 };
+  });
 }
 
 /**

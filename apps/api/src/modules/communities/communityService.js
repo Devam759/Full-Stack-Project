@@ -4,7 +4,8 @@ import { AppError, ERROR_CODES, BUSINESS_CONFIG } from '@borrowloop/shared';
 import Community from '../../models/Community.js';
 import Membership from '../../models/Membership.js';
 import Block from '../../models/Block.js';
-import { handleCommunityMembershipLoss } from '../items/itemService.js';
+import { Item, Booking } from '@borrowloop/server-core';
+import { handleCommunityMembershipLoss, formatItemResponse } from '../items/itemService.js';
 
 /**
  * Calculates human-readable distance bands to preserve location privacy.
@@ -71,6 +72,41 @@ export function notifyCommunityOwner(_ownerId, _communityId, _requesterId) {
   // Stuffed for Phase 6 Notification service
 }
 
+async function getActiveItemCountsByCommunityIds(communityIds) {
+  if (!communityIds || communityIds.length === 0) return new Map();
+  const rows = await Item.aggregate([
+    { $match: { status: 'active', communityIds: { $in: communityIds } } },
+    { $unwind: '$communityIds' },
+    { $match: { communityIds: { $in: communityIds } } },
+    { $group: { _id: '$communityIds', count: { $sum: 1 } } },
+  ]);
+  return new Map(rows.map((r) => [r._id.toString(), r.count]));
+}
+
+function buildCommunitySummary(comm, { userMembership, userId, itemCountMap, distanceBand }) {
+  const idStr = comm._id.toString();
+  return {
+    _id: comm._id,
+    id: comm._id,
+    name: comm.name,
+    slug: comm.slug,
+    category: comm.category || 'Neighborhood',
+    coverImageUrl: comm.coverImageUrl || '',
+    city: comm.city,
+    locality: comm.locality || '',
+    type: comm.type,
+    membershipApproval:
+      comm.membershipApproval || (comm.type === 'private' ? 'admin_approval' : 'auto'),
+    memberCount: comm.memberCount,
+    itemCount: itemCountMap.get(idStr) || 0,
+    ...(distanceBand ? { distanceBand } : {}),
+    membershipStatus: userMembership ? userMembership.status : 'none',
+    userRole: userMembership?.role || null,
+    isOwner: Boolean(userId && comm.ownerId && comm.ownerId.toString() === userId.toString()),
+    createdAt: comm.createdAt,
+  };
+}
+
 /**
  * Searches for communities nearby within radius using MongoDB $nearSphere.
  * Enforces privacy: private communities only show name, city, member count to outsiders.
@@ -93,15 +129,19 @@ export async function getNearbyCommunities({ lat, lng, radius = 10000, userId })
 
   if (communities.length === 0) return [];
 
-  // One single query to check current user's membership status across all returned communities
+  // One single query to check current user's membership status and active item counts
+  const communityIds = communities.map((c) => c._id);
   let userMembershipsMap = new Map();
+  const [memberships, itemCountMap] = await Promise.all([
+    userId
+      ? Membership.find({
+          userId,
+          communityId: { $in: communityIds },
+        }).lean()
+      : Promise.resolve([]),
+    getActiveItemCountsByCommunityIds(communityIds),
+  ]);
   if (userId) {
-    const communityIds = communities.map((c) => c._id);
-    const memberships = await Membership.find({
-      userId,
-      communityId: { $in: communityIds },
-    }).lean();
-
     userMembershipsMap = new Map(memberships.map((m) => [m.communityId.toString(), m]));
   }
 
@@ -125,17 +165,12 @@ export async function getNearbyCommunities({ lat, lng, radius = 10000, userId })
     const userMembership = userMembershipsMap.get(comm._id.toString());
     const isMember = userMembership && userMembership.status === 'active';
 
-    const basePayload = {
-      id: comm._id,
-      name: comm.name,
-      slug: comm.slug,
-      city: comm.city,
-      type: comm.type,
-      memberCount: comm.memberCount,
+    const basePayload = buildCommunitySummary(comm, {
+      userMembership,
+      userId,
+      itemCountMap,
       distanceBand: formatDistanceBand(distMeters),
-      membershipStatus: userMembership ? userMembership.status : 'none',
-      userRole: userMembership?.role || null,
-    };
+    });
 
     // Private community outsiders do not see description or exact location
     if (comm.type === 'private' && !isMember) {
@@ -160,27 +195,27 @@ export async function getMyCommunities(userId) {
   const memberships = await Membership.find({ userId, status: 'active' }).lean();
   if (memberships.length === 0) return [];
 
+  const communityIds = memberships.map((m) => m.communityId);
   const membershipByCommId = new Map(memberships.map((m) => [m.communityId.toString(), m]));
-  const communities = await Community.find({
-    _id: { $in: memberships.map((m) => m.communityId) },
-    status: 'active',
-  })
-    .sort({ name: 1 })
-    .lean();
+  const [communities, itemCountMap] = await Promise.all([
+    Community.find({
+      _id: { $in: communityIds },
+      status: 'active',
+    })
+      .sort({ name: 1 })
+      .lean(),
+    getActiveItemCountsByCommunityIds(communityIds),
+  ]);
 
   return communities.map((comm) => {
     const m = membershipByCommId.get(comm._id.toString());
     return {
-      _id: comm._id,
-      id: comm._id,
-      name: comm.name,
-      slug: comm.slug,
-      city: comm.city,
-      type: comm.type,
+      ...buildCommunitySummary(comm, {
+        userMembership: m || { status: 'active', role: null },
+        userId,
+        itemCountMap,
+      }),
       description: comm.description,
-      memberCount: comm.memberCount,
-      membershipStatus: m?.status || 'active',
-      userRole: m?.role || null,
     };
   });
 }
@@ -212,27 +247,24 @@ export async function searchCommunities({ q, city, cursor, limit = 20, userId })
   const results = hasNextPage ? communities.slice(0, limit) : communities;
   const nextCursor = hasNextPage ? results[results.length - 1]._id.toString() : null;
 
-  let userMembershipsMap = new Map();
-  if (userId && results.length > 0) {
-    const ids = results.map((c) => c._id);
-    const memberships = await Membership.find({ userId, communityId: { $in: ids } }).lean();
-    userMembershipsMap = new Map(memberships.map((m) => [m.communityId.toString(), m]));
-  }
+  const ids = results.map((c) => c._id);
+  const [memberships, itemCountMap] = await Promise.all([
+    userId && results.length > 0
+      ? Membership.find({ userId, communityId: { $in: ids } }).lean()
+      : Promise.resolve([]),
+    getActiveItemCountsByCommunityIds(ids),
+  ]);
+  const userMembershipsMap = new Map(memberships.map((m) => [m.communityId.toString(), m]));
 
   const items = results.map((comm) => {
     const userMembership = userMembershipsMap.get(comm._id.toString());
     const isMember = userMembership && userMembership.status === 'active';
 
-    const base = {
-      id: comm._id,
-      name: comm.name,
-      slug: comm.slug,
-      city: comm.city,
-      type: comm.type,
-      memberCount: comm.memberCount,
-      membershipStatus: userMembership ? userMembership.status : 'none',
-      userRole: userMembership?.role || null,
-    };
+    const base = buildCommunitySummary(comm, {
+      userMembership,
+      userId,
+      itemCountMap,
+    });
 
     if (comm.type === 'private' && !isMember) {
       return base;
@@ -251,6 +283,10 @@ export async function searchCommunities({ q, city, cursor, limit = 20, userId })
  * Fetches community detail by ID.
  */
 export async function getCommunityDetail(communityId, userId) {
+  if (!mongoose.Types.ObjectId.isValid(communityId)) {
+    throw new AppError(ERROR_CODES.NOT_FOUND, 'Community not found', 404);
+  }
+
   const community = await Community.findOne({
     _id: communityId,
     status: { $ne: 'deleted' },
@@ -268,15 +304,40 @@ export async function getCommunityDetail(communityId, userId) {
   const isMember = membership && membership.status === 'active';
   const isOwner = userId && community.ownerId.toString() === userId.toString();
 
+  // Compute real database-driven statistics
+  const activeCommunityItems = await Item.find(
+    { communityIds: community._id, status: 'active' },
+    '_id',
+  ).lean();
+  const communityItemIds = activeCommunityItems.map((i) => i._id);
+  const successfulBorrowings =
+    communityItemIds.length > 0
+      ? await Booking.countDocuments({ itemId: { $in: communityItemIds }, status: 'completed' })
+      : 0;
+
   const baseDetail = {
     id: community._id,
     name: community.name,
     slug: community.slug,
+    category: community.category || 'Neighborhood',
+    coverImageUrl: community.coverImageUrl || '',
+    country: community.country || '',
+    state: community.state || '',
     city: community.city,
+    locality: community.locality || '',
     type: community.type,
+    membershipApproval:
+      community.membershipApproval || (community.type === 'private' ? 'admin_approval' : 'auto'),
+    maxMembers: community.maxMembers ?? null,
     memberCount: community.memberCount,
+    stats: {
+      totalMembers: community.memberCount,
+      totalItems: activeCommunityItems.length,
+      successfulBorrowings,
+    },
     status: community.status,
     createdAt: community.createdAt,
+    updatedAt: community.updatedAt,
     membershipStatus: membership ? membership.status : 'none',
     userRole: membership?.role || null,
   };
@@ -285,7 +346,7 @@ export async function getCommunityDetail(communityId, userId) {
     baseDetail.inviteCode = community.inviteCode;
   }
 
-  // Private community outsiders do not see description or map coordinates
+  // Private community outsiders do not see description, rules, or map coordinates
   if (community.type === 'private' && !isMember && !isOwner) {
     return baseDetail;
   }
@@ -293,6 +354,7 @@ export async function getCommunityDetail(communityId, userId) {
   return {
     ...baseDetail,
     description: community.description,
+    rules: community.rules || '',
     location: {
       type: 'Point',
       coordinates: [
@@ -306,7 +368,22 @@ export async function getCommunityDetail(communityId, userId) {
 /**
  * Creates a new community. Enforces email verification, max created limit, and transaction.
  */
-export async function createCommunity({ userId, name, description, type, location, city }) {
+export async function createCommunity({
+  userId,
+  name,
+  description = '',
+  category = 'Neighborhood',
+  coverImageUrl = '',
+  country = '',
+  state = '',
+  city,
+  locality = '',
+  type,
+  membershipApproval,
+  rules = '',
+  maxMembers = null,
+  location,
+}) {
   // Check limit on created communities
   const createdCount = await Community.countDocuments({
     ownerId: userId,
@@ -336,6 +413,7 @@ export async function createCommunity({ userId, name, description, type, locatio
   const roundedCoordinates = [Math.round(lng * 100) / 100, Math.round(lat * 100) / 100];
 
   const inviteCode = type === 'private' ? generateInviteCode() : undefined;
+  const effectiveApproval = membershipApproval || (type === 'private' ? 'admin_approval' : 'auto');
 
   // Run inside MongoDB transaction with retry
   return await runInTransaction(async (session) => {
@@ -346,10 +424,18 @@ export async function createCommunity({ userId, name, description, type, locatio
             name,
             slug,
             description,
+            category,
+            coverImageUrl,
+            country,
+            state,
+            city,
+            locality,
             type,
+            membershipApproval: effectiveApproval,
+            rules,
+            maxMembers: maxMembers ?? null,
             ownerId: userId,
             location: { type: 'Point', coordinates: roundedCoordinates },
-            city,
             memberCount: 1,
             inviteCode,
             status: 'active',
@@ -443,10 +529,17 @@ export async function joinCommunity({ communityId, userId, inviteCode }) {
     let status = 'active';
     let isIncrement = true;
 
-    if (community.type === 'private') {
-      if (inviteCode && inviteCode.trim().toUpperCase() === community.inviteCode) {
+    const requiresApproval =
+      community.type === 'private' || community.membershipApproval === 'admin_approval';
+
+    if (requiresApproval) {
+      if (
+        community.type === 'private' &&
+        inviteCode &&
+        inviteCode.trim().toUpperCase() === community.inviteCode
+      ) {
         status = 'active';
-      } else if (inviteCode) {
+      } else if (community.type === 'private' && inviteCode) {
         throw new AppError(ERROR_CODES.FORBIDDEN, 'Invalid invite code for private community', 403);
       } else {
         // Submit request for owner approval
@@ -454,6 +547,14 @@ export async function joinCommunity({ communityId, userId, inviteCode }) {
         isIncrement = false;
         notifyCommunityOwner(community.ownerId, community._id, userId);
       }
+    }
+
+    if (isIncrement && community.maxMembers && community.memberCount >= community.maxMembers) {
+      throw new AppError(
+        ERROR_CODES.CONFLICT,
+        'This community has reached its maximum member limit',
+        409,
+      );
     }
 
     if (existingMembership) {
@@ -837,4 +938,117 @@ export async function recountCommunityMemberships(communityId) {
   const actualCount = await Membership.countDocuments({ communityId, status: 'active' });
   await Community.updateOne({ _id: communityId }, { memberCount: actualCount });
   return actualCount;
+}
+
+/**
+ * Lists active items belonging to a community.
+ * Enforces private community access restrictions.
+ */
+export async function getCommunityItems(communityId, userId) {
+  if (!mongoose.Types.ObjectId.isValid(communityId)) {
+    throw new AppError(ERROR_CODES.NOT_FOUND, 'Community not found', 404);
+  }
+
+  const community = await Community.findOne({
+    _id: communityId,
+    status: { $ne: 'deleted' },
+  }).lean();
+
+  if (!community) {
+    throw new AppError(ERROR_CODES.NOT_FOUND, 'Community not found', 404);
+  }
+
+  if (community.type === 'private') {
+    const isOwner = userId && community.ownerId.toString() === userId.toString();
+    const membership = userId
+      ? await Membership.findOne({ communityId, userId, status: 'active' }).lean()
+      : null;
+    if (!isOwner && !membership) {
+      throw new AppError(
+        ERROR_CODES.FORBIDDEN,
+        'Only active members can view items in a private community',
+        403,
+      );
+    }
+  }
+
+  let excludedOwnerIds = [];
+  if (userId) {
+    const blocks = await Block.find({
+      $or: [{ blockerId: userId }, { blockedId: userId }],
+    }).lean();
+    excludedOwnerIds = blocks.map((b) => (b.blockerId.equals(userId) ? b.blockedId : b.blockerId));
+  }
+
+  const items = await Item.find({
+    communityIds: communityId,
+    status: 'active',
+    ...(excludedOwnerIds.length > 0 ? { ownerId: { $nin: excludedOwnerIds } } : {}),
+  })
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(50)
+    .populate('ownerId', 'name photoUrl trustScore ratingAvg ratingCount');
+
+  return items.map((item) => formatItemResponse(item));
+}
+
+/**
+ * Updates community settings (Owner / Administrator only).
+ */
+export async function updateCommunity(communityId, ownerId, updateData) {
+  if (!mongoose.Types.ObjectId.isValid(communityId)) {
+    throw new AppError(ERROR_CODES.NOT_FOUND, 'Community not found', 404);
+  }
+
+  const community = await Community.findOne({
+    _id: communityId,
+    status: { $ne: 'deleted' },
+  });
+
+  if (!community) {
+    throw new AppError(ERROR_CODES.NOT_FOUND, 'Community not found', 404);
+  }
+
+  if (community.ownerId.toString() !== ownerId.toString()) {
+    throw new AppError(
+      ERROR_CODES.FORBIDDEN,
+      'Only the community administrator can edit community settings',
+      403,
+    );
+  }
+
+  const allowedFields = [
+    'name',
+    'description',
+    'category',
+    'coverImageUrl',
+    'country',
+    'state',
+    'city',
+    'locality',
+    'type',
+    'membershipApproval',
+    'rules',
+    'maxMembers',
+  ];
+
+  for (const field of allowedFields) {
+    if (updateData[field] !== undefined) {
+      community[field] = updateData[field];
+    }
+  }
+
+  if (updateData.type === 'private' && !community.inviteCode) {
+    community.inviteCode = generateInviteCode();
+  }
+
+  try {
+    await community.save();
+    return getCommunityDetail(community._id.toString(), ownerId);
+  } catch (err) {
+    if (err.code === 11000) {
+      throw new AppError(ERROR_CODES.CONFLICT, 'A community with this name already exists', 409);
+    }
+    throw err;
+  }
 }

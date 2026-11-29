@@ -10,7 +10,7 @@ export const uploadRouter = Router();
 
 const signUploadSchema = z
   .object({
-    type: z.enum(['profile', 'item', 'handover', 'dispute']),
+    type: z.enum(['profile', 'item', 'handover', 'dispute', 'community']),
     bookingId: z
       .string()
       .regex(/^[0-9a-fA-F]{24}$/, 'Invalid bookingId')

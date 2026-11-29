@@ -231,6 +231,18 @@ export const BUSINESS_CONFIG = Object.freeze({
     'other',
   ]),
   ITEM_CONDITIONS: Object.freeze(['new', 'like_new', 'good', 'fair']),
+  PICKUP_OPTIONS: Object.freeze(['self_pickup', 'delivery']),
+  OWNER_TYPES: Object.freeze(['individual', 'business']),
+  ITEM_SORT_OPTIONS: Object.freeze([
+    'recommended',
+    'recent',
+    'price_asc',
+    'price_desc',
+    'nearest',
+    'highest_rated',
+    'popular',
+  ]),
+  RECENTLY_LISTED_WINDOWS: Object.freeze(['today', '7d', '30d']),
   ITEM_STATUSES: Object.freeze(['active', 'paused', 'pending_review', 'hidden', 'removed']),
   BOOKING_STATUSES: Object.freeze([
     'requested',
@@ -317,7 +329,21 @@ export const BUSINESS_CONFIG = Object.freeze({
     ITEM: 'borrowloop/items',
     HANDOVER: 'borrowloop/handovers',
     DISPUTE: 'borrowloop/disputes',
+    COMMUNITY: 'borrowloop/communities',
   }),
+
+  // Community Categories & Approval Modes
+  COMMUNITY_CATEGORIES: Object.freeze([
+    'College / University',
+    'Residential Society',
+    'Neighborhood',
+    'Sports & Fitness',
+    'Technology',
+    'Books & Education',
+    'Hobbies & Interests',
+    'Other',
+  ]),
+  COMMUNITY_APPROVAL_MODES: Object.freeze(['auto', 'admin_approval']),
 
   // Pagination & Lists
   DEFAULT_PAGE_LIMIT: 20,
