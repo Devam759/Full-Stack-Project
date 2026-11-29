@@ -7,7 +7,13 @@ const clerkEnabled = Boolean(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
 const needsProfileCompletion = (u) =>
   Boolean(u && (!u.photoUrl || !u.termsAcceptedAt || !u.ageConfirmedAt));
 
-function ClerkSessionBridge({ user, onClerkToken, onRegisterSignOut, isLoggingOutRef }) {
+function ClerkSessionBridge({
+  user,
+  onClerkToken,
+  onClerkSyncDone,
+  onRegisterSignOut,
+  isLoggingOutRef,
+}) {
   const { isLoaded, isSignedIn, getToken } = useClerkAuth();
   const { signOut } = useClerk();
   const exchangingRef = useRef(false);
@@ -17,7 +23,14 @@ function ClerkSessionBridge({ user, onClerkToken, onRegisterSignOut, isLoggingOu
   }, [onRegisterSignOut, signOut]);
 
   useEffect(() => {
-    if (!isLoaded || !isSignedIn || user || exchangingRef.current || isLoggingOutRef.current) {
+    if (!isLoaded) return;
+
+    if (!isSignedIn || user || isLoggingOutRef.current) {
+      onClerkSyncDone();
+      return;
+    }
+
+    if (exchangingRef.current) {
       return;
     }
 
@@ -34,18 +47,26 @@ function ClerkSessionBridge({ user, onClerkToken, onRegisterSignOut, isLoggingOu
       })
       .finally(() => {
         exchangingRef.current = false;
+        onClerkSyncDone();
       });
-  }, [isLoaded, isSignedIn, user, getToken, onClerkToken, isLoggingOutRef]);
+  }, [isLoaded, isSignedIn, user, getToken, onClerkToken, onClerkSyncDone, isLoggingOutRef]);
 
   return null;
 }
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [refreshDone, setRefreshDone] = useState(false);
+  const [clerkSyncDone, setClerkSyncDone] = useState(!clerkEnabled);
   const [requiresPhoto, setRequiresPhoto] = useState(false);
   const clerkSignOutRef = useRef(null);
   const isLoggingOutRef = useRef(false);
+
+  const handleClerkSyncDone = useCallback(() => {
+    setClerkSyncDone(true);
+  }, []);
+
+  const loading = !refreshDone || (clerkEnabled && !user && !clerkSyncDone);
 
   const registerClerkSignOut = useCallback((fn) => {
     clerkSignOutRef.current = fn;
@@ -64,7 +85,7 @@ export function AuthProvider({ children }) {
         // Not logged in or expired
         setUser(null);
       } finally {
-        setLoading(false);
+        setRefreshDone(true);
       }
     }
 
@@ -149,6 +170,7 @@ export function AuthProvider({ children }) {
         <ClerkSessionBridge
           user={user}
           onClerkToken={loginWithClerk}
+          onClerkSyncDone={handleClerkSyncDone}
           onRegisterSignOut={registerClerkSignOut}
           isLoggingOutRef={isLoggingOutRef}
         />

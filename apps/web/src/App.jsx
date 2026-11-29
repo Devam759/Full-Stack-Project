@@ -155,7 +155,7 @@ const PUBLIC_SCREENS = new Set([
 ]);
 
 function MainAppShell() {
-  const { user, requiresPhoto, setRequiresPhoto } = useAuth();
+  const { user, loading, requiresPhoto, setRequiresPhoto } = useAuth();
 
   const initialRoute =
     typeof window !== 'undefined'
@@ -226,6 +226,7 @@ function MainAppShell() {
 
   useEffect(() => {
     applyBrandTokens();
+    if (loading) return;
     if (!user) {
       setCurrentScreen((prev) => {
         if (PUBLIC_SCREENS.has(prev)) return prev;
@@ -252,7 +253,7 @@ function MainAppShell() {
         return prev;
       });
     }
-  }, [user, requiresPhoto]);
+  }, [user, loading, requiresPhoto]);
 
   // Dynamic SEO Page Title, Meta Description, Canonical URL & Robots Management
   useEffect(() => {
@@ -402,6 +403,17 @@ function MainAppShell() {
         : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     );
   }, [currentScreen]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background text-text">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-2 border-neutral-300 border-t-black rounded-full animate-spin" />
+          <p className="text-xs font-semibold text-neutral-500">Loading {BRAND.appName}…</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-text">
