@@ -98,16 +98,6 @@ const UserSchema = new mongoose.Schema(
         default: [0, 0],
       },
     },
-    totpSecret: {
-      type: String,
-      default: null,
-      select: false, // Never return in queries
-    },
-    lastTotpStep: {
-      type: Number,
-      default: 0,
-      select: false,
-    },
     termsAcceptedAt: {
       type: Date,
       default: Date.now,
@@ -126,8 +116,6 @@ const UserSchema = new mongoose.Schema(
     toJSON: {
       transform: (_doc, ret) => {
         delete ret.passwordHash;
-        delete ret.totpSecret;
-        delete ret.lastTotpStep;
         delete ret.__v;
         return ret;
       },
@@ -135,8 +123,6 @@ const UserSchema = new mongoose.Schema(
     toObject: {
       transform: (_doc, ret) => {
         delete ret.passwordHash;
-        delete ret.totpSecret;
-        delete ret.lastTotpStep;
         delete ret.__v;
         return ret;
       },

@@ -7,7 +7,6 @@
 import mongoose from 'mongoose';
 import { User, Community, Membership, Item, Wallet, LedgerEntry } from '@borrowloop/server-core';
 import { hashPassword } from '../apps/api/src/common/crypto.js';
-import { generateTotpSecret } from '../apps/api/src/services/totpService.js';
 
 const MONGODB_URI =
   process.env.MONGODB_URI ||
@@ -22,10 +21,7 @@ async function seed() {
 
   const defaultPassword = await hashPassword('Password123!');
 
-  // 1. Create Staff with TOTP
-  const adminTotp = generateTotpSecret('admin@borrowloop.test');
-  const agentTotp = generateTotpSecret('agent@borrowloop.test');
-
+  // 1. Create Staff
   await User.create({
     name: 'Super Admin',
     email: 'admin@borrowloop.test',
@@ -33,7 +29,6 @@ async function seed() {
     role: 'admin',
     status: 'active',
     emailVerified: true,
-    totpSecret: adminTotp.encryptedSecret,
     termsAcceptedAt: new Date(),
     ageConfirmedAt: new Date(),
   });
@@ -45,7 +40,6 @@ async function seed() {
     role: 'care_agent',
     status: 'active',
     emailVerified: true,
-    totpSecret: agentTotp.encryptedSecret,
     termsAcceptedAt: new Date(),
     ageConfirmedAt: new Date(),
   });
@@ -313,12 +307,8 @@ async function seed() {
   console.info('Users Created:');
   console.info('  1. Borrower: borrower@borrowloop.test / Password123! (Balance: ₹5,000)');
   console.info('  2. Lender:   lender@borrowloop.test   / Password123! (Balance: ₹5,000)');
-  console.info(
-    '  3. Agent:    agent@borrowloop.test    / Password123! (TOTP: 123456 or setup in app)',
-  );
-  console.info(
-    '  4. Admin:    admin@borrowloop.test    / Password123! (TOTP: 123456 or setup in app)',
-  );
+  console.info('  3. Agent:    agent@borrowloop.test    / Password123!');
+  console.info('  4. Admin:    admin@borrowloop.test    / Password123!');
   console.info(`Communities: ${campusCommunity.name}, ${cityCommunity.name}`);
   console.info(`Items Catalog: ${createdItems.length} active items available across campus.`);
   console.info('========================================================\n');

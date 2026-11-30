@@ -39,38 +39,3 @@ export async function login(req, res, next) {
     next(err);
   }
 }
-
-export async function totp(req, res, next) {
-  try {
-    const userAgent = req.headers['user-agent'];
-    const result = await portalAuthService.verifyPortalTotp({
-      tempToken: req.body.tempToken,
-      totpCode: req.body.totpCode,
-      userAgent,
-    });
-
-    setPortalCookie(res, result.refreshToken);
-
-    const responsePayload = {
-      user: result.user,
-      accessToken: result.accessToken,
-    };
-
-    if (BUSINESS_CONFIG.ALLOW_REFRESH_TOKEN_BODY_FALLBACK) {
-      responsePayload.refreshToken = result.refreshToken;
-    }
-
-    res.status(200).json(responsePayload);
-  } catch (err) {
-    next(err);
-  }
-}
-
-export async function enroll(req, res, next) {
-  try {
-    const result = await portalAuthService.confirmTotpEnrollment(req.body);
-    res.status(200).json(result);
-  } catch (err) {
-    next(err);
-  }
-}

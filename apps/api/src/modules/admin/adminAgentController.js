@@ -12,7 +12,6 @@ import {
   Notification,
   writeAuditLogTx,
 } from '@borrowloop/server-core';
-import { createTotpEnrollmentLink } from '../portal/portalAuthService.js';
 import { disconnectUser } from '../../sockets/socketServer.js';
 import { maskEmail } from './adminUserController.js';
 
@@ -21,10 +20,7 @@ import { maskEmail } from './adminUserController.js';
  */
 export async function getAgents(req, res, next) {
   try {
-    const agents = await User.find({ role: 'care_agent' })
-      .select('+totpSecret')
-      .sort({ createdAt: -1 })
-      .lean();
+    const agents = await User.find({ role: 'care_agent' }).sort({ createdAt: -1 }).lean();
 
     const formattedAgents = agents.map((a) => ({
       _id: a._id,
@@ -32,7 +28,6 @@ export async function getAgents(req, res, next) {
       maskedEmail: maskEmail(a.email),
       role: a.role,
       status: a.status,
-      totpEnrolled: Boolean(a.totpSecret),
       createdAt: a.createdAt,
     }));
 
@@ -47,7 +42,6 @@ export async function getAgents(req, res, next) {
 
 /**
  * Promotes an active user with verified email to care_agent.
- * Enrolls TOTP and dispatches enrollment link via email (never exposed in API response).
  */
 export async function promoteAgent(req, res, next) {
   const session = await mongoose.startSession();
@@ -106,22 +100,15 @@ export async function promoteAgent(req, res, next) {
       );
     });
 
-    // Generate TOTP enrollment token & URI securely
-    // In production, this link is dispatched by email and never echoed back to the admin
-    await createTotpEnrollmentLink(user._id);
-
     await Notification.create({
       userId: user._id,
       type: 'staff_invited',
       title: 'Care Agent Role Assigned',
-      body:
-        reason ||
-        'You have been promoted to Care Agent. Check your email for TOTP setup instructions.',
+      body: reason || 'You have been promoted to Care Agent.',
     });
 
     return res.status(201).json({
-      message:
-        'User successfully promoted to care agent. TOTP enrollment instructions sent via email.',
+      message: 'User successfully promoted to care agent.',
       agent: {
         _id: user._id,
         name: user.name,
@@ -142,7 +129,6 @@ export async function promoteAgent(req, res, next) {
  * Cannot demote self or the last administrator.
  * In transaction:
  * - resets role to 'user'
- * - clears totpSecret and lastTotpStep
  * - revokes refresh tokens
  * - returns assigned open disputes back to 'opened'
  * - writes audit log row
@@ -160,7 +146,7 @@ export async function demoteAgent(req, res, next) {
       throw new AppError(ERROR_CODES.NOT_FOUND, 'Staff member not found', 404);
     }
 
-    const user = await User.findById(id).select('+totpSecret');
+    const user = await User.findById(id);
     if (!user) {
       throw new AppError(ERROR_CODES.NOT_FOUND, 'Staff member not found', 404);
     }
@@ -189,8 +175,6 @@ export async function demoteAgent(req, res, next) {
         {
           $set: {
             role: 'user',
-            totpSecret: null,
-            lastTotpStep: 0,
           },
         },
       ).session(session);

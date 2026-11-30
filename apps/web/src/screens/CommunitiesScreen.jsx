@@ -13,13 +13,11 @@ import {
 import { apiRequest, toFriendlyErrorMessage } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { CreateCommunityModal } from '../components/CreateCommunityModal.jsx';
-import { CommunityCategoryBar } from '../components/CommunityCategoryBar.jsx';
 import { CommunityFilterDrawer } from '../components/CommunityFilterDrawer.jsx';
 import { CommunityCard } from '../components/CommunityCard.jsx';
 import { CardGridSkeleton } from '../components/Skeleton.jsx';
 
 const DEFAULT_FILTERS = {
-  category: '',
   radiusMeters: 25000,
   privacy: 'all', // 'all' | 'public' | 'private'
   approval: 'all', // 'all' | 'auto' | 'admin_approval'
@@ -175,7 +173,6 @@ export function CommunitiesScreen({ onSelectCommunity, onCreateCommunity }) {
   const displayedCommunities = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const filtered = sourceList.filter((comm) => {
-      if (filters.category && comm.category !== filters.category) return false;
       if (filters.privacy !== 'all' && comm.type !== filters.privacy) return false;
       if (filters.approval !== 'all') {
         const commApproval =
@@ -183,7 +180,7 @@ export function CommunitiesScreen({ onSelectCommunity, onCreateCommunity }) {
         if (commApproval !== filters.approval) return false;
       }
       if (q) {
-        const haystack = [comm.name, comm.city, comm.locality, comm.category, comm.description]
+        const haystack = [comm.name, comm.city, comm.locality, comm.description]
           .filter(Boolean)
           .join(' ')
           .toLowerCase();
@@ -204,7 +201,6 @@ export function CommunitiesScreen({ onSelectCommunity, onCreateCommunity }) {
   }, [sourceList, filters, searchQuery, sortBy]);
 
   const activeFilterCount =
-    (filters.category ? 1 : 0) +
     (filters.radiusMeters !== DEFAULT_FILTERS.radiusMeters ? 1 : 0) +
     (filters.privacy !== 'all' ? 1 : 0) +
     (filters.approval !== 'all' ? 1 : 0);
@@ -367,12 +363,6 @@ export function CommunitiesScreen({ onSelectCommunity, onCreateCommunity }) {
           );
         })}
       </nav>
-
-      {/* 4. Horizontal Category Navigation */}
-      <CommunityCategoryBar
-        selectedCategory={filters.category}
-        onSelectCategory={(cat) => setFilters((f) => ({ ...f, category: cat }))}
-      />
 
       {actionMessage && (
         <div className="px-4 py-3 rounded-2xl bg-white border border-[#E4E4E1] text-xs font-semibold text-[#171717] flex items-center justify-between gap-3">

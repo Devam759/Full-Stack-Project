@@ -99,15 +99,8 @@ export const BUSINESS_CONFIG = Object.freeze({
   TOKEN_AUDIENCES: Object.freeze({
     USER: 'borrowloop:user',
     PORTAL: 'borrowloop:portal',
-    PORTAL_PRE_TOTP: 'borrowloop:portal_pre_totp',
   }),
   ALLOW_REFRESH_TOKEN_BODY_FALLBACK: process.env.NODE_ENV !== 'production',
-  TOTP_SETTINGS: Object.freeze({
-    ISSUER: 'BorrowLoop',
-    STEP_SECONDS: 30,
-    WINDOW: 1, // +/- 1 step tolerance
-    MAX_ATTEMPTS: 5,
-  }),
 
   // Ratings
   MIN_RATING_STARS: 1,

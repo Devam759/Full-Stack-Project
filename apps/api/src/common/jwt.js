@@ -28,28 +28,6 @@ export function signAccessToken(payload, audience = TOKEN_AUDIENCES.USER) {
 }
 
 /**
- * Signs a short-lived (5 min) pre-TOTP token for portal login step 1.
- * Only valid for audience borrowloop:portal_pre_totp.
- * @param {object} payload
- * @param {string} payload.sub
- * @returns {string} JWT string
- */
-export function signPreTotpToken(payload) {
-  return jwt.sign(
-    {
-      sub: payload.sub,
-      purpose: 'portal_pre_totp',
-    },
-    config.JWT_ACCESS_SECRET,
-    {
-      expiresIn: 300, // 5 minutes
-      audience: TOKEN_AUDIENCES.PORTAL_PRE_TOTP,
-      issuer: 'borrowloop-api',
-    },
-  );
-}
-
-/**
  * Verifies an access token and validates its audience.
  * @param {string} token
  * @param {string} expectedAudience

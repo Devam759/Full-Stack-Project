@@ -60,22 +60,6 @@ export const portalLoginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
-export const portalTotpSchema = z.object({
-  tempToken: z.string().trim().min(1, 'Temporary session token is required'),
-  totpCode: z
-    .string()
-    .trim()
-    .regex(/^\d{6}$/, 'TOTP code must be 6 digits'),
-});
-
-export const portalEnrollTotpSchema = z.object({
-  enrollmentToken: z.string().trim().min(1, 'Enrollment token is required'),
-  totpCode: z
-    .string()
-    .trim()
-    .regex(/^\d{6}$/, 'TOTP code must be 6 digits'),
-});
-
 export const clerkExchangeSchema = z.object({
   token: z.string().trim().min(1, 'Clerk session token is required'),
 });

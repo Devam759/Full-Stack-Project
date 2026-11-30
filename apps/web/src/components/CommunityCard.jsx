@@ -191,11 +191,6 @@ export function CommunityCard({ community, onOpen, onJoin, joiningId }) {
                 {community.distanceBand && <span>• {community.distanceBand}</span>}
               </p>
             )}
-            {community.category && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F7F7F5] text-[#171717] border border-[#E4E4E1] shrink-0">
-                {community.category}
-              </span>
-            )}
           </div>
 
           <h3 className="font-heading font-bold text-base text-[#171717] leading-snug line-clamp-1">

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { UserPlus, AlertTriangle, CheckCircle, X, RefreshCw, Lock } from 'lucide-react';
+import { UserPlus, AlertTriangle, CheckCircle, X, RefreshCw } from 'lucide-react';
 import { generateIdempotencyKey, maskEmail } from '../../utils.js';
 
 export function AdminStaff({ token }) {
@@ -204,7 +204,6 @@ export function AdminStaff({ token }) {
                 <th className="p-3">Staff Member</th>
                 <th className="p-3">Role</th>
                 <th className="p-3">Email Verified</th>
-                <th className="p-3">2FA Enrollment</th>
                 <th className="p-3">Joined Staff</th>
                 <th className="p-3 text-right">Actions</th>
               </tr>
@@ -229,16 +228,6 @@ export function AdminStaff({ token }) {
                       </span>
                     ) : (
                       <span className="text-amber-700 font-medium">Pending</span>
-                    )}
-                  </td>
-                  <td className="p-3">
-                    {a.totpConfigured ? (
-                      <span className="text-emerald-700 font-medium flex items-center gap-1">
-                        <Lock className="w-3.5 h-3.5" />
-                        <span>Configured</span>
-                      </span>
-                    ) : (
-                      <span className="text-slate-500 font-medium">Invite Sent</span>
                     )}
                   </td>
                   <td className="p-3 text-slate-500">
@@ -296,10 +285,10 @@ export function AdminStaff({ token }) {
                 </div>
                 {inviteResult && (
                   <div className="p-2.5 bg-white border border-emerald-300 rounded text-[11px] text-slate-700 space-y-1">
-                    <p className="font-medium text-slate-900">Security Guarantee:</p>
+                    <p className="font-medium text-slate-900">Access Granted:</p>
                     <p>
-                      The TOTP 2FA enrollment link has been securely emailed to the agent. For
-                      zero-trust compliance, the secret is never displayed to admins.
+                      The staff member can now sign in to the Operations Portal using their email
+                      and password.
                     </p>
                   </div>
                 )}
@@ -313,7 +302,7 @@ export function AdminStaff({ token }) {
                   <ul className="list-disc list-inside space-y-0.5 text-[11px] text-blue-800">
                     <li>Target user must be active with a verified email</li>
                     <li>User cannot already be an agent or admin</li>
-                    <li>A secure TOTP enrollment link will be emailed to them</li>
+                    <li>An email notification will be sent to them</li>
                   </ul>
                 </div>
 
@@ -411,7 +400,6 @@ export function AdminStaff({ token }) {
                 <p className="font-semibold">Demotion Consequences:</p>
                 <ul className="list-disc list-inside space-y-0.5 text-[11px] text-amber-700">
                   <li>Resets agent role back to regular user</li>
-                  <li>Clears stored TOTP credentials</li>
                   <li>Revokes active refresh tokens</li>
                   <li>
                     Unassigns any open disputes assigned to this agent back to &apos;opened&apos;

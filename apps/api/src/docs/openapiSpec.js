@@ -215,7 +215,7 @@ export const openapiSpec = {
     },
     {
       name: 'Portal Auth',
-      description: 'Staff 2-Factor (TOTP) authentication for Agents and Admins',
+      description: 'Staff authentication for Care Agents and Admins',
     },
     { name: 'Users', description: 'User profile management, trust score, and blocking' },
     { name: 'Communities', description: 'Neighborhood and campus community groups' },
@@ -398,7 +398,7 @@ export const openapiSpec = {
     '/portal/auth/login': {
       post: {
         tags: ['Portal Auth'],
-        summary: 'Staff (Agent/Admin) step 1 login; returns tempToken for TOTP verification',
+        summary: 'Staff (Agent/Admin) login; returns portal access token and user',
         requestBody: {
           required: true,
           content: {
@@ -409,46 +409,6 @@ export const openapiSpec = {
                 properties: {
                   email: { type: 'string', example: 'admin@borrowloop.test' },
                   password: { type: 'string', example: 'Password123!' },
-                },
-              },
-            },
-          },
-        },
-        responses: {
-          200: {
-            description: 'Password verified; TOTP verification required',
-            content: {
-              'application/json': {
-                schema: {
-                  type: 'object',
-                  properties: {
-                    tempToken: { type: 'string', example: 'temp_staff_auth_token_xyz...' },
-                    message: {
-                      type: 'string',
-                      example: 'TOTP required to complete authentication.',
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-    '/portal/auth/totp': {
-      post: {
-        tags: ['Portal Auth'],
-        summary: 'Staff step 2 login; verifies 6-digit TOTP code and returns portal access token',
-        requestBody: {
-          required: true,
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                required: ['tempToken', 'totpCode'],
-                properties: {
-                  tempToken: { type: 'string', example: 'temp_staff_auth_token_xyz...' },
-                  totpCode: { type: 'string', example: '123456' },
                 },
               },
             },

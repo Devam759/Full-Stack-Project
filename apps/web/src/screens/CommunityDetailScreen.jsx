@@ -19,7 +19,7 @@ import {
   Plus,
   Star,
 } from 'lucide-react';
-import { formatPaise, BUSINESS_CONFIG } from '@borrowloop/shared';
+import { formatPaise } from '@borrowloop/shared';
 import { apiRequest, toFriendlyErrorMessage } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { MapArea } from '../components/MapArea.jsx';
@@ -56,7 +56,6 @@ export function CommunityDetailScreen({ communityId, onBack, onSelectItem, onCre
   const [editForm, setEditForm] = useState({
     name: '',
     description: '',
-    category: 'Neighborhood',
     city: '',
     locality: '',
     type: 'public',
@@ -119,7 +118,6 @@ export function CommunityDetailScreen({ communityId, onBack, onSelectItem, onCre
     setEditForm({
       name: community.name || '',
       description: community.description || '',
-      category: community.category || 'Neighborhood',
       city: community.city || '',
       locality: community.locality || '',
       type: community.type || 'public',
@@ -141,7 +139,6 @@ export function CommunityDetailScreen({ communityId, onBack, onSelectItem, onCre
         body: JSON.stringify({
           name: editForm.name.trim(),
           description: editForm.description.trim(),
-          category: editForm.category,
           city: editForm.city.trim(),
           locality: editForm.locality.trim(),
           type: editForm.type,
@@ -379,17 +376,12 @@ export function CommunityDetailScreen({ communityId, onBack, onSelectItem, onCre
               <div className="text-center text-neutral-400">
                 <Users className="w-8 h-8 mx-auto mb-1 opacity-50" />
                 <span className="text-xs font-semibold tracking-wider uppercase">
-                  {community.category || 'BorrowLoop Community'}
+                  BorrowLoop Community
                 </span>
               </div>
             </div>
           )}
           <div className="absolute top-3 right-3 flex items-center gap-2">
-            {community.category && (
-              <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-white/95 text-black shadow-xs">
-                {community.category}
-              </span>
-            )}
             <span
               className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold shadow-xs ${
                 community.type === 'private'
@@ -600,10 +592,6 @@ export function CommunityDetailScreen({ communityId, onBack, onSelectItem, onCre
               </p>
 
               <div className="grid grid-cols-2 gap-4 pt-4 border-t border-neutral-100 text-xs">
-                <div>
-                  <span className="text-neutral-400 font-semibold">Category</span>
-                  <p className="font-bold text-black mt-0.5">{community.category}</p>
-                </div>
                 <div>
                   <span className="text-neutral-400 font-semibold">Location</span>
                   <p className="font-bold text-black mt-0.5">{fullLocation || community.city}</p>
@@ -1009,31 +997,15 @@ export function CommunityDetailScreen({ communityId, onBack, onSelectItem, onCre
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-neutral-800 mb-1">Category</label>
-                  <select
-                    value={editForm.category}
-                    onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
-                    className="w-full px-3 py-2 border border-neutral-200 rounded-xl outline-none focus:border-black"
-                  >
-                    {BUSINESS_CONFIG.COMMUNITY_CATEGORIES.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-bold text-neutral-800 mb-1">City</label>
-                  <input
-                    type="text"
-                    required
-                    value={editForm.city}
-                    onChange={(e) => setEditForm({ ...editForm, city: e.target.value })}
-                    className="w-full px-3 py-2 border border-neutral-200 rounded-xl outline-none focus:border-black"
-                  />
-                </div>
+              <div>
+                <label className="block font-bold text-neutral-800 mb-1">City</label>
+                <input
+                  type="text"
+                  required
+                  value={editForm.city}
+                  onChange={(e) => setEditForm({ ...editForm, city: e.target.value })}
+                  className="w-full px-3 py-2 border border-neutral-200 rounded-xl outline-none focus:border-black"
+                />
               </div>
 
               <div>

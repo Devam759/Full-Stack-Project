@@ -576,7 +576,7 @@ describe('Sub-step 9c: Admin Users, Communities & Care Agents Moderation', () =>
       });
     });
 
-    it('GET /v1/admin/agents lists care agents with masked email and totpEnrolled flag', async () => {
+    it('GET /v1/admin/agents lists care agents with masked email', async () => {
       const res = await request(app)
         .get('/v1/admin/agents')
         .set('Authorization', `Bearer ${adminToken}`);
@@ -588,10 +588,9 @@ describe('Sub-step 9c: Admin Users, Communities & Care Agents Moderation', () =>
       const agent = res.body.agents.find((a) => a._id === careAgentUser._id.toString());
       expect(agent).toBeDefined();
       expect(agent.maskedEmail).toMatch(/^c\*\*\*@b\*\*\*\.test$/);
-      expect(agent.totpEnrolled).toBe(false);
     });
 
-    it('POST /v1/admin/agents promotes candidate, generates TOTP enrollment, and hides secret from response', async () => {
+    it('POST /v1/admin/agents promotes candidate and masks email in response', async () => {
       const res = await request(app)
         .post('/v1/admin/agents')
         .set('Authorization', `Bearer ${adminToken}`)
@@ -623,7 +622,7 @@ describe('Sub-step 9c: Admin Users, Communities & Care Agents Moderation', () =>
       expect(audit).toBeDefined();
     });
 
-    it('DELETE /v1/admin/agents/:id demotes agent, clears TOTP secret, and returns disputes to opened', async () => {
+    it('DELETE /v1/admin/agents/:id demotes agent and returns disputes to opened', async () => {
       // Create a dispute assigned to candidateUser
       const disputeBooking = new mongoose.Types.ObjectId();
       const mockDispute = await Dispute.create({
@@ -646,10 +645,9 @@ describe('Sub-step 9c: Admin Users, Communities & Care Agents Moderation', () =>
       expect(res.status).toBe(200);
       expect(res.body.role).toBe('user');
 
-      // Verify user demoted and totp secret wiped
-      const demoted = await User.findById(candidateUser._id).select('+totpSecret');
+      // Verify user demoted
+      const demoted = await User.findById(candidateUser._id);
       expect(demoted.role).toBe('user');
-      expect(demoted.totpSecret).toBeNull();
 
       // Verify assigned dispute returned to 'opened'
       const updatedDispute = await Dispute.findById(mockDispute._id);
