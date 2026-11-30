@@ -1,6 +1,7 @@
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4000/v1';
 
 let accessToken = null;
+let inFlight401Refresh = null;
 
 export function setAccessToken(token) {
   accessToken = token;
@@ -45,48 +46,77 @@ export function toFriendlyErrorMessage(err, fallback = 'Something went wrong. Pl
  * Universal fetch wrapper with authorization and standard error handling.
  */
 export async function apiRequest(endpoint, options = {}) {
+  const { timeoutMs, ...fetchOptions } = options;
   const url = endpoint.startsWith('http') ? endpoint : `${API_BASE}${endpoint}`;
 
   const headers = {
     'Content-Type': 'application/json',
-    ...(options.headers || {}),
+    ...(fetchOptions.headers || {}),
   };
 
   if (accessToken) {
     headers.Authorization = `Bearer ${accessToken}`;
   }
 
+  let controller = null;
+  let timeoutId = null;
+  if (typeof timeoutMs === 'number' && timeoutMs > 0 && !fetchOptions.signal) {
+    controller = new AbortController();
+    timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  }
+
   let response;
   try {
     response = await fetch(url, {
-      ...options,
+      ...fetchOptions,
       headers,
       credentials: 'include', // for refresh cookies
+      ...(controller ? { signal: controller.signal } : {}),
     });
-  } catch {
-    throw new Error('Unable to reach the server right now. Please try again in a moment.');
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      const timeoutErr = new Error(
+        'Request timed out. The server may be waking up—please try again.',
+      );
+      timeoutErr.code = 'TIMEOUT';
+      throw timeoutErr;
+    }
+    const netErr = new Error('Unable to reach the server right now. Please try again in a moment.');
+    netErr.code = 'NETWORK_ERROR';
+    throw netErr;
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
   }
 
-  // Handle 401 token expiration and attempt refresh
+  // Handle 401 token expiration and attempt deduplicated refresh
   if (
     response.status === 401 &&
     !endpoint.includes('/auth/login') &&
     !endpoint.includes('/auth/refresh')
   ) {
     try {
-      const refreshRes = await fetch(`${API_BASE}/auth/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-      });
+      if (!inFlight401Refresh) {
+        inFlight401Refresh = fetch(`${API_BASE}/auth/refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+        })
+          .then(async (refreshRes) => {
+            if (!refreshRes.ok) return null;
+            return refreshRes.json();
+          })
+          .finally(() => {
+            inFlight401Refresh = null;
+          });
+      }
+      const refreshData = await inFlight401Refresh;
 
-      if (refreshRes.ok) {
-        const refreshData = await refreshRes.json();
+      if (refreshData?.accessToken) {
         setAccessToken(refreshData.accessToken);
         headers.Authorization = `Bearer ${refreshData.accessToken}`;
 
         // Retry original request
-        const retryRes = await fetch(url, { ...options, headers, credentials: 'include' });
+        const retryRes = await fetch(url, { ...fetchOptions, headers, credentials: 'include' });
         const retryData = await retryRes.json().catch(() => null);
         if (!retryRes.ok) {
           if (retryRes.status >= 500 || !retryData) {

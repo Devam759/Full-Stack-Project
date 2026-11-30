@@ -1,30 +1,66 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { Users, Search, Calendar, Wallet, User as UserIcon } from 'lucide-react';
 import { applyBrandTokens, BRAND } from './brand.js';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { SocketProvider } from './context/SocketContext.jsx';
 import { NotificationBell } from './components/NotificationBell.jsx';
-import { NotificationsScreen } from './screens/NotificationsScreen.jsx';
+import { DetailPageSkeleton } from './components/Skeleton.jsx';
 import { OnboardingScreen } from './screens/OnboardingScreen.jsx';
 import { SignUpScreen } from './screens/SignUpScreen.jsx';
-import { PhotoUploadStep } from './screens/PhotoUploadStep.jsx';
 import { LoginScreen } from './screens/LoginScreen.jsx';
-import { VerifyEmailScreen } from './screens/VerifyEmailScreen.jsx';
-import { ProfileScreen } from './screens/ProfileScreen.jsx';
 import { CommunitiesScreen } from './screens/CommunitiesScreen.jsx';
-import { CommunityDetailScreen } from './screens/CommunityDetailScreen.jsx';
-import { CreateCommunityScreen } from './screens/CreateCommunityScreen.jsx';
 import { ItemsBrowseScreen } from './screens/ItemsBrowseScreen.jsx';
-import { ItemDetailScreen } from './screens/ItemDetailScreen.jsx';
-import { CreateItemScreen } from './screens/CreateItemScreen.jsx';
-import { WalletScreen } from './screens/WalletScreen.jsx';
-import { BookingRequestScreen } from './screens/BookingRequestScreen.jsx';
-import { MyBookingsScreen } from './screens/MyBookingsScreen.jsx';
-import { BookingDetailScreen } from './screens/BookingDetailScreen.jsx';
-import { DisputeDetailScreen } from './screens/DisputeDetailScreen.jsx';
-import { ForgotPasswordScreen } from './screens/ForgotPasswordScreen.jsx';
-import { ResetPasswordScreen } from './screens/ResetPasswordScreen.jsx';
 import { NotFoundScreen } from './screens/NotFoundScreen.jsx';
+
+const NotificationsScreen = lazy(() =>
+  import('./screens/NotificationsScreen.jsx').then((m) => ({ default: m.NotificationsScreen })),
+);
+const PhotoUploadStep = lazy(() =>
+  import('./screens/PhotoUploadStep.jsx').then((m) => ({ default: m.PhotoUploadStep })),
+);
+const VerifyEmailScreen = lazy(() =>
+  import('./screens/VerifyEmailScreen.jsx').then((m) => ({ default: m.VerifyEmailScreen })),
+);
+const ProfileScreen = lazy(() =>
+  import('./screens/ProfileScreen.jsx').then((m) => ({ default: m.ProfileScreen })),
+);
+const CommunityDetailScreen = lazy(() =>
+  import('./screens/CommunityDetailScreen.jsx').then((m) => ({
+    default: m.CommunityDetailScreen,
+  })),
+);
+const CreateCommunityScreen = lazy(() =>
+  import('./screens/CreateCommunityScreen.jsx').then((m) => ({
+    default: m.CreateCommunityScreen,
+  })),
+);
+const ItemDetailScreen = lazy(() =>
+  import('./screens/ItemDetailScreen.jsx').then((m) => ({ default: m.ItemDetailScreen })),
+);
+const CreateItemScreen = lazy(() =>
+  import('./screens/CreateItemScreen.jsx').then((m) => ({ default: m.CreateItemScreen })),
+);
+const WalletScreen = lazy(() =>
+  import('./screens/WalletScreen.jsx').then((m) => ({ default: m.WalletScreen })),
+);
+const BookingRequestScreen = lazy(() =>
+  import('./screens/BookingRequestScreen.jsx').then((m) => ({ default: m.BookingRequestScreen })),
+);
+const MyBookingsScreen = lazy(() =>
+  import('./screens/MyBookingsScreen.jsx').then((m) => ({ default: m.MyBookingsScreen })),
+);
+const BookingDetailScreen = lazy(() =>
+  import('./screens/BookingDetailScreen.jsx').then((m) => ({ default: m.BookingDetailScreen })),
+);
+const DisputeDetailScreen = lazy(() =>
+  import('./screens/DisputeDetailScreen.jsx').then((m) => ({ default: m.DisputeDetailScreen })),
+);
+const ForgotPasswordScreen = lazy(() =>
+  import('./screens/ForgotPasswordScreen.jsx').then((m) => ({ default: m.ForgotPasswordScreen })),
+);
+const ResetPasswordScreen = lazy(() =>
+  import('./screens/ResetPasswordScreen.jsx').then((m) => ({ default: m.ResetPasswordScreen })),
+);
 
 class AppErrorBoundary extends React.Component {
   constructor(props) {
@@ -164,7 +200,15 @@ const PUBLIC_SCREENS = new Set([
 ]);
 
 function MainAppShell() {
-  const { user, loading, requiresPhoto, setRequiresPhoto } = useAuth();
+  const {
+    user,
+    loading,
+    requiresPhoto,
+    setRequiresPhoto,
+    refreshError,
+    clerkError,
+    retrySessionCheck,
+  } = useAuth();
 
   const initialRoute =
     typeof window !== 'undefined'
@@ -238,6 +282,7 @@ function MainAppShell() {
     applyBrandTokens();
     if (loading) return;
     if (!user) {
+      if (refreshError) return;
       setCurrentScreen((prev) => {
         if (PUBLIC_SCREENS.has(prev)) return prev;
         if (typeof window !== 'undefined') {
@@ -263,7 +308,7 @@ function MainAppShell() {
         return prev;
       });
     }
-  }, [user, loading, requiresPhoto]);
+  }, [user, loading, requiresPhoto, refreshError]);
 
   // Dynamic SEO Page Title, Meta Description, Canonical URL & Robots Management
   useEffect(() => {
@@ -418,16 +463,7 @@ function MainAppShell() {
     );
   }, [currentScreen]);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background text-text">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-2 border-neutral-300 border-t-black rounded-full animate-spin" />
-          <p className="text-xs font-semibold text-neutral-500">Loading {BRAND.appName}…</p>
-        </div>
-      </div>
-    );
-  }
+  const isProtectedRoute = !PUBLIC_SCREENS.has(currentScreen);
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-text">
@@ -510,7 +546,12 @@ function MainAppShell() {
             Demo money
           </span>
 
-          {user ? (
+          {loading && !user ? (
+            <div
+              aria-label="Checking session"
+              className="w-28 h-8 rounded-full bg-neutral-800 animate-pulse"
+            />
+          ) : user ? (
             <div className="flex items-center gap-2.5">
               <NotificationBell
                 onNavigate={(link) => {
@@ -574,221 +615,264 @@ function MainAppShell() {
 
       {/* Screen Router */}
       <main className="flex-1 w-full">
-        {currentScreen === 'onboarding' && (
-          <div key="onboarding" className="w-full animate-page-enter">
-            <OnboardingScreen onNavigate={navigateTo} />
+        {isProtectedRoute && !user ? (
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 w-full">
+            {loading ? (
+              <DetailPageSkeleton />
+            ) : (
+              <div className="max-w-md mx-auto bg-white border border-neutral-200 rounded-3xl p-8 text-center space-y-4 shadow-xs">
+                <h2 className="text-lg font-heading font-bold text-black">
+                  Unable to verify your session
+                </h2>
+                <p className="text-xs text-neutral-500 leading-relaxed">
+                  {refreshError || clerkError || 'Please sign in to access this page.'}
+                </p>
+                <div className="flex items-center justify-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => retrySessionCheck()}
+                    className="px-5 py-2.5 rounded-full bg-black hover:bg-neutral-800 text-white text-xs font-bold transition"
+                  >
+                    Retry
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('login')}
+                    className="px-5 py-2.5 rounded-full border border-neutral-300 hover:border-black text-black text-xs font-bold transition"
+                  >
+                    Log in
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
-        )}
-
-        {currentScreen === 'not-found' && (
-          <div key="not-found" className="w-full animate-page-enter">
-            <NotFoundScreen onNavigate={navigateTo} isAuthenticated={Boolean(user)} />
-          </div>
-        )}
-
-        {/* Auth Screens with Side Motion Graphics */}
-        {['signup', 'login'].includes(currentScreen) && (
-          <div key={currentScreen} className="w-full animate-page-enter">
-            {currentScreen === 'signup' && <SignUpScreen onNavigate={navigateTo} />}
-            {currentScreen === 'login' && <LoginScreen onNavigate={navigateTo} />}
-          </div>
-        )}
-
-        {/* Focused Auth and Form Screens */}
-        {['forgot-password', 'reset-password', 'verify-email', 'photo-step'].includes(
-          currentScreen,
-        ) && (
-          <div
-            key={currentScreen}
-            className="max-w-md mx-auto px-4 py-10 w-full animate-page-enter"
+        ) : (
+          <Suspense
+            fallback={
+              <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 w-full">
+                <DetailPageSkeleton />
+              </div>
+            }
           >
-            {currentScreen === 'forgot-password' && (
-              <ForgotPasswordScreen onNavigate={navigateTo} />
-            )}
-            {currentScreen === 'reset-password' && (
-              <ResetPasswordScreen initialToken={resetToken} onNavigate={navigateTo} />
-            )}
-            {currentScreen === 'verify-email' && <VerifyEmailScreen onNavigate={navigateTo} />}
-            {currentScreen === 'photo-step' && (
-              <PhotoUploadStep
-                onComplete={() => {
-                  setRequiresPhoto(false);
-                  navigateTo('communities');
-                }}
-              />
-            )}
-          </div>
-        )}
-
-        {/* Catalog, Detail, and Community Screens */}
-        {[
-          'communities',
-          'create-community',
-          'community-detail',
-          'items',
-          'item-detail',
-          'booking-request',
-          'booking-detail',
-          'dispute-detail',
-          'create-item',
-          'edit-item',
-        ].includes(currentScreen) && (
-          <div
-            key={currentScreen}
-            className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full animate-page-enter"
-          >
-            {currentScreen === 'communities' && (
-              <CommunitiesScreen
-                onSelectCommunity={(id) => {
-                  navigateTo('community-detail', { communityId: id });
-                }}
-                onCreateCommunity={() => navigateTo('create-community')}
-              />
+            {currentScreen === 'onboarding' && (
+              <div key="onboarding" className="w-full animate-page-enter">
+                <OnboardingScreen onNavigate={navigateTo} />
+              </div>
             )}
 
-            {currentScreen === 'create-community' && (
-              <CreateCommunityScreen
-                onBack={() => navigateTo('communities')}
-                onCreated={(communityId) => navigateTo('community-detail', { communityId })}
-              />
+            {currentScreen === 'not-found' && (
+              <div key="not-found" className="w-full animate-page-enter">
+                <NotFoundScreen onNavigate={navigateTo} isAuthenticated={Boolean(user)} />
+              </div>
             )}
 
-            {currentScreen === 'community-detail' && selectedCommunityId && (
-              <CommunityDetailScreen
-                communityId={selectedCommunityId}
-                onBack={() => {
-                  navigateTo('communities');
-                }}
-                onSelectItem={(id) => {
-                  navigateTo('item-detail', { itemId: id });
-                }}
-                onCreateItem={() => navigateTo('create-item')}
-              />
+            {/* Auth Screens with Side Motion Graphics */}
+            {['signup', 'login'].includes(currentScreen) && (
+              <div key={currentScreen} className="w-full animate-page-enter">
+                {currentScreen === 'signup' && <SignUpScreen onNavigate={navigateTo} />}
+                {currentScreen === 'login' && <LoginScreen onNavigate={navigateTo} />}
+              </div>
             )}
 
-            {currentScreen === 'items' && (
-              <ItemsBrowseScreen
-                onSelectItem={(id) => {
-                  navigateTo('item-detail', { itemId: id });
-                }}
-                onCreateItem={() => navigateTo('create-item')}
-              />
+            {/* Focused Auth and Form Screens */}
+            {['forgot-password', 'reset-password', 'verify-email', 'photo-step'].includes(
+              currentScreen,
+            ) && (
+              <div
+                key={currentScreen}
+                className="max-w-md mx-auto px-4 py-10 w-full animate-page-enter"
+              >
+                {currentScreen === 'forgot-password' && (
+                  <ForgotPasswordScreen onNavigate={navigateTo} />
+                )}
+                {currentScreen === 'reset-password' && (
+                  <ResetPasswordScreen initialToken={resetToken} onNavigate={navigateTo} />
+                )}
+                {currentScreen === 'verify-email' && <VerifyEmailScreen onNavigate={navigateTo} />}
+                {currentScreen === 'photo-step' && (
+                  <PhotoUploadStep
+                    onComplete={() => {
+                      setRequiresPhoto(false);
+                      navigateTo('communities');
+                    }}
+                  />
+                )}
+              </div>
             )}
 
-            {currentScreen === 'item-detail' && selectedItemId && (
-              <ItemDetailScreen
-                itemId={selectedItemId}
-                onBack={() => {
-                  navigateTo('items');
-                }}
-                onEditItem={(id) => navigateTo('edit-item', { itemId: id })}
-                onDeleted={() => navigateTo('items')}
-                onRequestBooking={(id, dates) => {
-                  setBookingDates({
-                    startDate: dates?.startDate || '',
-                    endDate: dates?.endDate || '',
-                  });
-                  navigateTo('booking-request', { itemId: id });
-                }}
-              />
+            {/* Catalog, Detail, and Community Screens */}
+            {[
+              'communities',
+              'create-community',
+              'community-detail',
+              'items',
+              'item-detail',
+              'booking-request',
+              'booking-detail',
+              'dispute-detail',
+              'create-item',
+              'edit-item',
+            ].includes(currentScreen) && (
+              <div
+                key={currentScreen}
+                className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full animate-page-enter"
+              >
+                {currentScreen === 'communities' && (
+                  <CommunitiesScreen
+                    onSelectCommunity={(id) => {
+                      navigateTo('community-detail', { communityId: id });
+                    }}
+                    onCreateCommunity={() => navigateTo('create-community')}
+                  />
+                )}
+
+                {currentScreen === 'create-community' && (
+                  <CreateCommunityScreen
+                    onBack={() => navigateTo('communities')}
+                    onCreated={(communityId) => navigateTo('community-detail', { communityId })}
+                  />
+                )}
+
+                {currentScreen === 'community-detail' && selectedCommunityId && (
+                  <CommunityDetailScreen
+                    communityId={selectedCommunityId}
+                    onBack={() => {
+                      navigateTo('communities');
+                    }}
+                    onSelectItem={(id) => {
+                      navigateTo('item-detail', { itemId: id });
+                    }}
+                    onCreateItem={() => navigateTo('create-item')}
+                  />
+                )}
+
+                {currentScreen === 'items' && (
+                  <ItemsBrowseScreen
+                    onSelectItem={(id) => {
+                      navigateTo('item-detail', { itemId: id });
+                    }}
+                    onCreateItem={() => navigateTo('create-item')}
+                  />
+                )}
+
+                {currentScreen === 'item-detail' && selectedItemId && (
+                  <ItemDetailScreen
+                    itemId={selectedItemId}
+                    onBack={() => {
+                      navigateTo('items');
+                    }}
+                    onEditItem={(id) => navigateTo('edit-item', { itemId: id })}
+                    onDeleted={() => navigateTo('items')}
+                    onRequestBooking={(id, dates) => {
+                      setBookingDates({
+                        startDate: dates?.startDate || '',
+                        endDate: dates?.endDate || '',
+                      });
+                      navigateTo('booking-request', { itemId: id });
+                    }}
+                  />
+                )}
+
+                {currentScreen === 'booking-request' && selectedItemId && (
+                  <BookingRequestScreen
+                    itemId={selectedItemId}
+                    initialStartDate={bookingDates.startDate}
+                    initialEndDate={bookingDates.endDate}
+                    onBack={() => navigateTo('item-detail')}
+                    onSuccess={(newBooking) => {
+                      navigateTo('booking-detail', { bookingId: newBooking._id });
+                    }}
+                  />
+                )}
+
+                {currentScreen === 'booking-detail' && selectedBookingId && (
+                  <BookingDetailScreen
+                    bookingId={selectedBookingId}
+                    onBack={() => navigateTo('my-bookings')}
+                    onNavigate={navigateTo}
+                  />
+                )}
+
+                {currentScreen === 'dispute-detail' && (
+                  <DisputeDetailScreen
+                    bookingId={selectedBookingId}
+                    disputeId={selectedDisputeId}
+                    onBack={() => {
+                      if (selectedBookingId) {
+                        navigateTo('booking-detail', { bookingId: selectedBookingId });
+                      } else {
+                        navigateTo('my-bookings');
+                      }
+                    }}
+                  />
+                )}
+
+                {currentScreen === 'create-item' && (
+                  <CreateItemScreen
+                    onBack={() => navigateTo('items')}
+                    onSuccess={(newItem) => {
+                      navigateTo('item-detail', { itemId: newItem._id });
+                    }}
+                  />
+                )}
+
+                {currentScreen === 'edit-item' && selectedItemId && (
+                  <CreateItemScreen
+                    itemId={selectedItemId}
+                    onBack={() => navigateTo('item-detail', { itemId: selectedItemId })}
+                    onSuccess={(updatedItem) => {
+                      navigateTo('item-detail', { itemId: updatedItem._id });
+                    }}
+                  />
+                )}
+              </div>
             )}
 
-            {currentScreen === 'booking-request' && selectedItemId && (
-              <BookingRequestScreen
-                itemId={selectedItemId}
-                initialStartDate={bookingDates.startDate}
-                initialEndDate={bookingDates.endDate}
-                onBack={() => navigateTo('item-detail')}
-                onSuccess={(newBooking) => {
-                  navigateTo('booking-detail', { bookingId: newBooking._id });
-                }}
-              />
-            )}
+            {/* User Account and Dashboard Screens */}
+            {['my-bookings', 'wallet', 'profile', 'notifications'].includes(currentScreen) && (
+              <div
+                key={currentScreen}
+                className="max-w-4xl mx-auto px-4 sm:px-6 py-8 w-full animate-page-enter"
+              >
+                {currentScreen === 'notifications' && (
+                  <NotificationsScreen
+                    onNavigate={(link) => {
+                      const disputeMatch = link.match(/\/disputes\/([a-zA-Z0-9_-]+)/);
+                      if (disputeMatch) {
+                        navigateTo('dispute-detail', { disputeId: disputeMatch[1] });
+                        return;
+                      }
+                      const bookingDisputeMatch = link.match(
+                        /\/bookings\/([a-zA-Z0-9_-]+)\/dispute/,
+                      );
+                      if (bookingDisputeMatch) {
+                        navigateTo('dispute-detail', { bookingId: bookingDisputeMatch[1] });
+                        return;
+                      }
+                      const match = link.match(/\/bookings\/([a-zA-Z0-9_-]+)/);
+                      if (match) {
+                        navigateTo('booking-detail', { bookingId: match[1] });
+                      }
+                    }}
+                  />
+                )}
 
-            {currentScreen === 'booking-detail' && selectedBookingId && (
-              <BookingDetailScreen
-                bookingId={selectedBookingId}
-                onBack={() => navigateTo('my-bookings')}
-                onNavigate={navigateTo}
-              />
-            )}
+                {currentScreen === 'my-bookings' && (
+                  <MyBookingsScreen
+                    onSelectBooking={(id) => {
+                      navigateTo('booking-detail', { bookingId: id });
+                    }}
+                  />
+                )}
 
-            {currentScreen === 'dispute-detail' && (
-              <DisputeDetailScreen
-                bookingId={selectedBookingId}
-                disputeId={selectedDisputeId}
-                onBack={() => {
-                  if (selectedBookingId) {
-                    navigateTo('booking-detail', { bookingId: selectedBookingId });
-                  } else {
-                    navigateTo('my-bookings');
-                  }
-                }}
-              />
-            )}
+                {currentScreen === 'profile' && (
+                  <ProfileScreen onNavigate={(screen, params) => navigateTo(screen, params)} />
+                )}
 
-            {currentScreen === 'create-item' && (
-              <CreateItemScreen
-                onBack={() => navigateTo('items')}
-                onSuccess={(newItem) => {
-                  navigateTo('item-detail', { itemId: newItem._id });
-                }}
-              />
+                {currentScreen === 'wallet' && <WalletScreen />}
+              </div>
             )}
-
-            {currentScreen === 'edit-item' && selectedItemId && (
-              <CreateItemScreen
-                itemId={selectedItemId}
-                onBack={() => navigateTo('item-detail', { itemId: selectedItemId })}
-                onSuccess={(updatedItem) => {
-                  navigateTo('item-detail', { itemId: updatedItem._id });
-                }}
-              />
-            )}
-          </div>
-        )}
-
-        {/* User Account and Dashboard Screens */}
-        {['my-bookings', 'wallet', 'profile', 'notifications'].includes(currentScreen) && (
-          <div
-            key={currentScreen}
-            className="max-w-4xl mx-auto px-4 sm:px-6 py-8 w-full animate-page-enter"
-          >
-            {currentScreen === 'notifications' && (
-              <NotificationsScreen
-                onNavigate={(link) => {
-                  const disputeMatch = link.match(/\/disputes\/([a-zA-Z0-9_-]+)/);
-                  if (disputeMatch) {
-                    navigateTo('dispute-detail', { disputeId: disputeMatch[1] });
-                    return;
-                  }
-                  const bookingDisputeMatch = link.match(/\/bookings\/([a-zA-Z0-9_-]+)\/dispute/);
-                  if (bookingDisputeMatch) {
-                    navigateTo('dispute-detail', { bookingId: bookingDisputeMatch[1] });
-                    return;
-                  }
-                  const match = link.match(/\/bookings\/([a-zA-Z0-9_-]+)/);
-                  if (match) {
-                    navigateTo('booking-detail', { bookingId: match[1] });
-                  }
-                }}
-              />
-            )}
-
-            {currentScreen === 'my-bookings' && (
-              <MyBookingsScreen
-                onSelectBooking={(id) => {
-                  navigateTo('booking-detail', { bookingId: id });
-                }}
-              />
-            )}
-
-            {currentScreen === 'profile' && (
-              <ProfileScreen onNavigate={(screen) => setCurrentScreen(screen)} />
-            )}
-
-            {currentScreen === 'wallet' && <WalletScreen />}
-          </div>
+          </Suspense>
         )}
 
         {/* Footer (only on main browse and account pages) */}

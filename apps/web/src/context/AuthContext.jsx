@@ -4,6 +4,8 @@ import { apiRequest, setAccessToken } from '../api/client.js';
 
 const AuthContext = createContext(null);
 const clerkEnabled = Boolean(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
+const INITIAL_AUTH_TIMEOUT_MS = 8000;
+
 const needsProfileCompletion = (u) =>
   Boolean(u && (!u.photoUrl || !u.termsAcceptedAt || !u.ageConfirmedAt));
 
@@ -12,29 +14,49 @@ const needsProfileCompletion = (u) =>
 let inFlightInitialRefresh = null;
 function fetchInitialRefresh() {
   if (!inFlightInitialRefresh) {
-    inFlightInitialRefresh = apiRequest('/auth/refresh', { method: 'POST' }).finally(() => {
+    inFlightInitialRefresh = apiRequest('/auth/refresh', {
+      method: 'POST',
+      timeoutMs: INITIAL_AUTH_TIMEOUT_MS,
+    }).finally(() => {
       setTimeout(() => {
         inFlightInitialRefresh = null;
-      }, 1000);
+      }, 100);
     });
   }
   return inFlightInitialRefresh;
+}
+
+function isRetryableAuthError(err) {
+  return err?.code === 'TIMEOUT' || err?.code === 'NETWORK_ERROR';
 }
 
 function ClerkSessionBridge({
   user,
   onClerkToken,
   onClerkSyncDone,
+  onClerkError,
   onRegisterSignOut,
   isLoggingOutRef,
 }) {
   const { isLoaded, isSignedIn, getToken } = useClerkAuth();
   const { signOut } = useClerk();
   const exchangingRef = useRef(false);
+  const timedOutRef = useRef(false);
 
   useEffect(() => {
     onRegisterSignOut(() => signOut());
   }, [onRegisterSignOut, signOut]);
+
+  // Guard against Clerk script/proxy stalling indefinitely
+  useEffect(() => {
+    if (isLoaded) return undefined;
+    const timer = setTimeout(() => {
+      timedOutRef.current = true;
+      onClerkError('Authentication service timed out. Please refresh or use email login.');
+      onClerkSyncDone();
+    }, INITIAL_AUTH_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [isLoaded, onClerkError, onClerkSyncDone]);
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -57,13 +79,22 @@ function ClerkSessionBridge({
         return null;
       })
       .catch(() => {
-        // Ignore silent sync errors; user can retry from login screen
+        onClerkError('Could not verify your session with Clerk. Please sign in again.');
       })
       .finally(() => {
         exchangingRef.current = false;
         onClerkSyncDone();
       });
-  }, [isLoaded, isSignedIn, user, getToken, onClerkToken, onClerkSyncDone, isLoggingOutRef]);
+  }, [
+    isLoaded,
+    isSignedIn,
+    user,
+    getToken,
+    onClerkToken,
+    onClerkSyncDone,
+    onClerkError,
+    isLoggingOutRef,
+  ]);
 
   return null;
 }
@@ -71,13 +102,21 @@ function ClerkSessionBridge({
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [refreshDone, setRefreshDone] = useState(false);
+  const [refreshError, setRefreshError] = useState(null);
   const [clerkSyncDone, setClerkSyncDone] = useState(!clerkEnabled);
+  const [clerkError, setClerkError] = useState(null);
   const [requiresPhoto, setRequiresPhoto] = useState(false);
+
   const clerkSignOutRef = useRef(null);
   const isLoggingOutRef = useRef(false);
+  const authEpochRef = useRef(0);
 
   const handleClerkSyncDone = useCallback(() => {
     setClerkSyncDone(true);
+  }, []);
+
+  const handleClerkError = useCallback((msg) => {
+    setClerkError(msg);
   }, []);
 
   const loading = !refreshDone || (clerkEnabled && !user && !clerkSyncDone);
@@ -86,32 +125,51 @@ export function AuthProvider({ children }) {
     clerkSignOutRef.current = fn;
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    async function loadUser() {
-      try {
-        const refreshData = await fetchInitialRefresh();
-        if (!active) return;
-        setAccessToken(refreshData.accessToken);
-        setUser(refreshData.user);
-        if (needsProfileCompletion(refreshData.user)) {
-          setRequiresPhoto(true);
-        }
-      } catch {
-        // Not logged in or expired
-        if (active) setUser(null);
-      } finally {
-        if (active) setRefreshDone(true);
-      }
+  const runSessionCheck = useCallback(async ({ forceFresh = false } = {}) => {
+    const epoch = ++authEpochRef.current;
+    setRefreshDone(false);
+    setRefreshError(null);
+    if (forceFresh) {
+      inFlightInitialRefresh = null;
     }
 
-    loadUser();
-    return () => {
-      active = false;
-    };
+    try {
+      const refreshData = await fetchInitialRefresh();
+      if (authEpochRef.current !== epoch) return;
+      setAccessToken(refreshData.accessToken);
+      setUser(refreshData.user);
+      if (needsProfileCompletion(refreshData.user)) {
+        setRequiresPhoto(true);
+      }
+    } catch (err) {
+      if (authEpochRef.current !== epoch) return;
+      setAccessToken(null);
+      setUser(null);
+      if (isRetryableAuthError(err)) {
+        setRefreshError(err.message);
+      }
+    } finally {
+      if (authEpochRef.current === epoch) {
+        setRefreshDone(true);
+      }
+    }
   }, []);
 
+  useEffect(() => {
+    runSessionCheck();
+    return () => {
+      authEpochRef.current += 1;
+    };
+  }, [runSessionCheck]);
+
+  const retrySessionCheck = useCallback(() => {
+    return runSessionCheck({ forceFresh: true });
+  }, [runSessionCheck]);
+
   const login = async (email, password) => {
+    authEpochRef.current += 1;
+    setRefreshError(null);
+    setClerkError(null);
     const data = await apiRequest('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
@@ -120,18 +178,24 @@ export function AuthProvider({ children }) {
     setAccessToken(data.accessToken);
     setUser(data.user);
     setRequiresPhoto(data.requiresPhoto || needsProfileCompletion(data.user));
+    setRefreshDone(true);
     return data;
   };
 
   const loginWithClerk = useCallback(async (clerkToken) => {
+    authEpochRef.current += 1;
+    setRefreshError(null);
+    setClerkError(null);
     const data = await apiRequest('/auth/clerk/exchange', {
       method: 'POST',
       body: JSON.stringify({ token: clerkToken }),
+      timeoutMs: INITIAL_AUTH_TIMEOUT_MS,
     });
 
     setAccessToken(data.accessToken);
     setUser(data.user);
     setRequiresPhoto(data.requiresPhoto || needsProfileCompletion(data.user));
+    setRefreshDone(true);
     return data;
   }, []);
 
@@ -143,6 +207,8 @@ export function AuthProvider({ children }) {
   };
 
   const logout = async () => {
+    authEpochRef.current += 1;
+    inFlightInitialRefresh = null;
     isLoggingOutRef.current = true;
     try {
       await apiRequest('/auth/logout', { method: 'POST' }).catch(() => {});
@@ -153,6 +219,8 @@ export function AuthProvider({ children }) {
       setAccessToken(null);
       setUser(null);
       setRequiresPhoto(false);
+      setRefreshError(null);
+      setClerkError(null);
       isLoggingOutRef.current = false;
     }
   };
@@ -174,6 +242,10 @@ export function AuthProvider({ children }) {
       value={{
         user,
         loading,
+        refreshDone,
+        refreshError,
+        clerkSyncDone,
+        clerkError,
         requiresPhoto,
         setRequiresPhoto,
         clerkEnabled,
@@ -183,6 +255,7 @@ export function AuthProvider({ children }) {
         register,
         logout,
         updateProfile,
+        retrySessionCheck,
       }}
     >
       {clerkEnabled && (
@@ -190,6 +263,7 @@ export function AuthProvider({ children }) {
           user={user}
           onClerkToken={loginWithClerk}
           onClerkSyncDone={handleClerkSyncDone}
+          onClerkError={handleClerkError}
           onRegisterSignOut={registerClerkSignOut}
           isLoggingOutRef={isLoggingOutRef}
         />
