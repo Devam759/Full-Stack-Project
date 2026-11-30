@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Wallet as WalletIcon,
   PlusCircle,
@@ -44,6 +44,13 @@ export function WalletScreen() {
   // Stored idempotency keys for retry reuse
   const [addIdempotencyKey, setAddIdempotencyKey] = useState(() => generateUUID());
   const [withdrawIdempotencyKey, setWithdrawIdempotencyKey] = useState(() => generateUUID());
+  const formPanelRef = useRef(null);
+
+  useEffect(() => {
+    if (activeTab === 'add' || activeTab === 'withdraw') {
+      formPanelRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [activeTab]);
 
   const fetchWallet = useCallback(async () => {
     try {
@@ -175,7 +182,7 @@ export function WalletScreen() {
             Manage your escrow balances, top up demo credits, and track payouts.
           </p>
         </div>
-        <span className="text-xs font-bold px-3 py-1 rounded-full bg-amber-400 text-black shadow-xs">
+        <span className="text-xs font-bold px-3 py-1 rounded-lg bg-amber-400 text-black shadow-xs">
           Demo money
         </span>
       </div>
@@ -184,7 +191,7 @@ export function WalletScreen() {
       <div className="bg-neutral-50 border border-neutral-200 rounded-2xl p-4 flex items-start gap-3 text-xs text-neutral-700">
         <Shield className="w-5 h-5 text-black shrink-0 mt-0.5" />
         <div className="leading-relaxed">
-          <span className="font-bold text-black bg-neutral-200 px-2 py-0.5 rounded-full mr-1.5 text-[10px]">
+          <span className="font-bold text-black bg-neutral-200 px-2 py-0.5 rounded-lg mr-1.5 text-[10px]">
             Demo Money Mode
           </span>
           All funds on BorrowLoop are simulated demo credits for testing. No real money or bank
@@ -208,7 +215,7 @@ export function WalletScreen() {
       )}
 
       {/* Uber Sleek Pitch-Black Balance Card */}
-      <div className="bg-black text-white rounded-3xl p-8 shadow-lg space-y-6">
+      <div className="bg-black text-white rounded-xl p-8 shadow-lg space-y-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-neutral-800 flex items-center justify-center text-white">
@@ -258,7 +265,7 @@ export function WalletScreen() {
               setError(null);
             }}
             disabled={!wallet?.canAddFunds}
-            className={`flex-1 flex items-center justify-center gap-2 py-3.5 px-6 rounded-full font-bold text-xs transition ${
+            className={`w-full sm:flex-1 flex items-center justify-center gap-2 py-3.5 px-6 rounded-full font-bold text-xs transition ${
               activeTab === 'add'
                 ? 'bg-neutral-200 text-black'
                 : 'bg-white text-black hover:bg-neutral-200 shadow-xs'
@@ -276,7 +283,7 @@ export function WalletScreen() {
               setError(null);
             }}
             disabled={!wallet || wallet.availablePaise <= 0}
-            className={`flex-1 flex items-center justify-center gap-2 py-3.5 px-6 rounded-full font-bold text-xs transition border border-neutral-700 ${
+            className={`w-full sm:flex-1 flex items-center justify-center gap-2 py-3.5 px-6 rounded-full font-bold text-xs transition border border-neutral-700 ${
               activeTab === 'withdraw'
                 ? 'bg-neutral-800 text-white'
                 : 'bg-neutral-900 text-white hover:bg-neutral-800'
@@ -291,8 +298,9 @@ export function WalletScreen() {
       {/* Add Money Form Panel */}
       {activeTab === 'add' && (
         <form
+          ref={formPanelRef}
           onSubmit={handleAddFunds}
-          className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 shadow-sm space-y-5 animate-fade-in"
+          className="bg-white rounded-xl border border-neutral-200 p-6 sm:p-8 shadow-sm space-y-5 animate-fade-in"
         >
           <div className="flex items-center justify-between">
             <h3 className="text-base font-bold text-black">Top up demo wallet</h3>
@@ -340,7 +348,7 @@ export function WalletScreen() {
             <button
               type="submit"
               disabled={isSubmitting || !inputRupees}
-              className="flex-1 py-3.5 px-6 rounded-full bg-black hover:bg-neutral-800 text-white text-xs font-bold disabled:opacity-50 flex items-center justify-center gap-2 transition shadow-xs"
+              className="flex-1 py-3.5 px-6 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-bold disabled:opacity-50 flex items-center justify-center gap-2 transition shadow-xs"
             >
               {isSubmitting && <RefreshCw className="w-4 h-4 animate-spin" />}
               <span>{isSubmitting ? 'Adding...' : 'Confirm top up'}</span>
@@ -348,7 +356,7 @@ export function WalletScreen() {
             <button
               type="button"
               onClick={() => setActiveTab('overview')}
-              className="py-3.5 px-6 rounded-full bg-neutral-100 hover:bg-neutral-200 text-black text-xs font-bold transition"
+              className="py-3.5 px-6 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-black text-xs font-bold transition"
             >
               Cancel
             </button>
@@ -359,8 +367,9 @@ export function WalletScreen() {
       {/* Withdraw Money Form Panel */}
       {activeTab === 'withdraw' && (
         <form
+          ref={formPanelRef}
           onSubmit={handleWithdrawFunds}
-          className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 shadow-sm space-y-5 animate-fade-in"
+          className="bg-white rounded-xl border border-neutral-200 p-6 sm:p-8 shadow-sm space-y-5 animate-fade-in"
         >
           <div className="flex items-center justify-between">
             <h3 className="text-base font-bold text-black">Withdraw to bank account (demo)</h3>
@@ -400,7 +409,7 @@ export function WalletScreen() {
             <button
               type="submit"
               disabled={isSubmitting || !inputRupees}
-              className="flex-1 py-3.5 px-6 rounded-full bg-black hover:bg-neutral-800 text-white text-xs font-bold disabled:opacity-50 flex items-center justify-center gap-2 transition shadow-xs"
+              className="flex-1 py-3.5 px-6 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-bold disabled:opacity-50 flex items-center justify-center gap-2 transition shadow-xs"
             >
               {isSubmitting && <RefreshCw className="w-4 h-4 animate-spin" />}
               <span>{isSubmitting ? 'Withdrawing...' : 'Confirm withdrawal'}</span>
@@ -408,7 +417,7 @@ export function WalletScreen() {
             <button
               type="button"
               onClick={() => setActiveTab('overview')}
-              className="py-3.5 px-6 rounded-full bg-neutral-100 hover:bg-neutral-200 text-black text-xs font-bold transition"
+              className="py-3.5 px-6 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-black text-xs font-bold transition"
             >
               Cancel
             </button>
@@ -417,7 +426,7 @@ export function WalletScreen() {
       )}
 
       {/* Transaction History Section */}
-      <div className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-4">
+      <div className="bg-white rounded-xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-4">
         <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
           <h3 className="text-base font-bold text-black flex items-center gap-2">
             <Clock className="w-4 h-4 text-neutral-400" />

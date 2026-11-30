@@ -319,7 +319,7 @@ export function AvailabilityCalendar({
       className={
         embedded
           ? 'space-y-4'
-          : 'p-6 bg-white border border-neutral-200 rounded-3xl shadow-xs space-y-5'
+          : 'p-6 bg-white border border-neutral-200 rounded-xl shadow-xs space-y-5'
       }
     >
       {/* Header + Navigation */}
@@ -369,7 +369,7 @@ export function AvailabilityCalendar({
               <button
                 type="button"
                 onClick={handleClearDates}
-                className="px-3 py-1.5 rounded-full text-xs font-bold text-neutral-700 hover:text-black hover:bg-neutral-100 underline transition"
+                className="px-3 py-1.5 rounded-lg text-xs font-bold text-neutral-700 hover:text-black hover:bg-neutral-100 underline transition"
               >
                 Clear dates
               </button>

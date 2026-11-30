@@ -372,7 +372,7 @@ export function CreateCommunityScreen({ onBack, onCreated }) {
       )}
 
       {/* Step Content Card */}
-      <div className="bg-white border border-neutral-200 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6">
+      <div className="bg-white border border-neutral-200 rounded-xl p-6 sm:p-8 shadow-xs space-y-6">
         {step === 1 && (
           <div className="space-y-5">
             <div>

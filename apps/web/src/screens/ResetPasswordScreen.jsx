@@ -69,7 +69,7 @@ export function ResetPasswordScreen({ onNavigate, initialToken = '' }) {
       </div>
 
       {success ? (
-        <div className="p-6 bg-white border border-neutral-200 rounded-3xl text-sm space-y-4 shadow-sm">
+        <div className="p-6 bg-white border border-neutral-200 rounded-xl text-sm space-y-4 shadow-sm">
           <div className="flex items-start gap-3">
             <CheckCircle className="w-5 h-5 mt-0.5 shrink-0 text-emerald-600" />
             <div>
@@ -90,7 +90,7 @@ export function ResetPasswordScreen({ onNavigate, initialToken = '' }) {
       ) : (
         <form
           onSubmit={handleSubmit}
-          className="space-y-4 bg-white p-6 sm:p-8 rounded-3xl border border-neutral-200 shadow-sm"
+          className="space-y-4 bg-white p-6 sm:p-8 rounded-xl border border-neutral-200 shadow-sm"
         >
           {error && (
             <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-2xl text-xs flex items-start gap-2.5">

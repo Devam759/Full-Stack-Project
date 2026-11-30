@@ -87,7 +87,7 @@ export function VerifyEmailScreen({ onNavigate }) {
       </div>
 
       {status === 'success' ? (
-        <div className="bg-white border border-neutral-200 p-6 rounded-3xl space-y-4 shadow-sm text-center">
+        <div className="bg-white border border-neutral-200 p-6 rounded-xl space-y-4 shadow-sm text-center">
           <div className="flex items-center justify-center gap-2 text-emerald-700 font-bold text-sm">
             <CheckCircle2 className="w-5 h-5" />
             <span>{message}</span>
@@ -102,7 +102,7 @@ export function VerifyEmailScreen({ onNavigate }) {
           </button>
         </div>
       ) : (
-        <div className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 space-y-5 shadow-sm text-left">
+        <div className="bg-white rounded-xl border border-neutral-200 p-6 sm:p-8 space-y-5 shadow-sm text-left">
           {status === 'error' && (
             <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-2xl text-xs flex items-start gap-2.5">
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-red-600" />

@@ -224,10 +224,10 @@ export function CaseFileView({ disputeId, token, currentUser, onBack }) {
               <h2 className="text-xl font-bold text-slate-900">
                 Case File #{dispute._id.substring(dispute._id.length - 8)}
               </h2>
-              <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-neutral-200 text-black">
+              <span className="text-xs px-2.5 py-0.5 rounded-lg font-bold bg-neutral-200 text-black">
                 {dispute.disputeReason.replace('_', ' ').toUpperCase()}
               </span>
-              <span className="text-xs px-2 py-0.5 rounded-full font-semibold bg-slate-100 text-slate-700">
+              <span className="text-xs px-2 py-0.5 rounded-lg font-semibold bg-slate-100 text-slate-700">
                 Status: {dispute.status.toUpperCase()}
               </span>
             </div>

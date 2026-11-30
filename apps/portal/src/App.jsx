@@ -183,16 +183,12 @@ export function App() {
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-amber-400 text-black">
-            Demo money
-          </span>
-
           {isAdmin ? (
-            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-neutral-800 text-white border border-neutral-700">
+            <span className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-neutral-800 text-white border border-neutral-700">
               Admin
             </span>
           ) : (
-            <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-neutral-800 text-neutral-200 border border-neutral-700">
+            <span className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-neutral-800 text-neutral-200 border border-neutral-700">
               Care Agent
             </span>
           )}
@@ -204,7 +200,7 @@ export function App() {
           <button
             type="button"
             onClick={handleLogout}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-neutral-300 hover:text-white border border-neutral-700 rounded-full hover:bg-neutral-800 transition"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-neutral-300 hover:text-white border border-neutral-700 rounded-lg hover:bg-neutral-800 transition"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Log out</span>

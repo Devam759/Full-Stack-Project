@@ -338,10 +338,10 @@ export function BookingDetailScreen({ bookingId, onBack, onNavigate }) {
           <span>Back to bookings</span>
         </button>
         <div className="flex items-center gap-2.5">
-          <span className="text-xs font-bold px-3 py-1 rounded-full bg-amber-400 text-black shadow-xs">
+          <span className="text-xs font-bold px-3 py-1 rounded-lg bg-amber-400 text-black shadow-xs">
             Demo money
           </span>
-          <span className="text-xs font-bold px-3 py-1 rounded-full bg-black text-white">
+          <span className="text-xs font-bold px-3 py-1 rounded-lg bg-black text-white">
             {booking.status}
           </span>
         </div>
@@ -785,7 +785,7 @@ export function BookingDetailScreen({ bookingId, onBack, onNavigate }) {
 
         {/* Phase 6: Booking Chat & Handover Map Pin (Collapsible Dropdown) */}
         <div className="pt-2">
-          <div className="bg-white rounded-3xl border border-neutral-200 overflow-hidden shadow-xs">
+          <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden shadow-xs">
             <button
               type="button"
               onClick={() => setShowChat((prev) => !prev)}

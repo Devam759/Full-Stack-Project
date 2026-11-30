@@ -38,7 +38,7 @@ export function CommunityFilterDrawer({
         role="dialog"
         aria-modal="true"
         aria-label="Community filters"
-        className="relative z-10 w-full sm:w-[390px] bg-white h-full sm:h-auto sm:max-h-[calc(100vh-2rem)] sm:my-4 sm:mr-4 sm:rounded-3xl flex flex-col border border-[#E4E4E1] shadow-2xl overflow-hidden"
+        className="relative z-10 w-full sm:w-[390px] bg-white h-full sm:h-auto sm:max-h-[calc(100vh-2rem)] sm:my-4 sm:mr-4 sm:rounded-xl flex flex-col border border-[#E4E4E1] shadow-2xl overflow-hidden"
       >
         {/* Drawer Header */}
         <div className="px-5 py-4 border-b border-[#E4E4E1] flex items-center justify-between">
@@ -153,7 +153,7 @@ export function CommunityFilterDrawer({
               onClearAll();
               onClose();
             }}
-            className="px-4 py-2.5 rounded-full border border-[#E4E4E1] hover:border-[#171717] text-xs font-bold text-[#171717] transition"
+            className="px-4 py-2.5 rounded-lg border border-[#E4E4E1] hover:border-[#171717] text-xs font-bold text-[#171717] transition"
           >
             Reset
           </button>
@@ -163,7 +163,7 @@ export function CommunityFilterDrawer({
               onApply(draft);
               onClose();
             }}
-            className="flex-1 py-2.5 px-5 rounded-full bg-[#171717] hover:bg-neutral-800 text-white text-xs font-bold transition"
+            className="flex-1 py-2.5 px-5 rounded-lg bg-[#171717] hover:bg-neutral-800 text-white text-xs font-bold transition"
           >
             {typeof resultCount === 'number' ? `Show Results (${resultCount})` : 'Show Results'}
           </button>

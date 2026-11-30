@@ -340,7 +340,7 @@ export function MarketplaceSidebar({
             </div>
 
             {activeDatePicker && (
-              <div className="absolute left-0 top-full mt-2 z-50 w-[300px] sm:w-[320px] shadow-2xl rounded-3xl bg-white">
+              <div className="absolute left-0 top-full mt-2 z-50 w-[300px] sm:w-[320px] shadow-2xl rounded-xl bg-white">
                 <AvailabilityCalendar
                   singleMonth
                   showLegend={false}

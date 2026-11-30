@@ -34,7 +34,7 @@ export function LoginScreen({ onNavigate }) {
 
   return (
     <AuthShell>
-      <div className="w-full space-y-6">
+      <div className="w-full space-y-4 sm:space-y-6">
         {(!clerkEnabled || authMode !== 'clerk') && (
           <div>
             <h1 className="text-3xl font-heading font-black tracking-tight text-black">
@@ -83,7 +83,7 @@ export function LoginScreen({ onNavigate }) {
         ) : (
           <form
             onSubmit={handleSubmit}
-            className="space-y-5 bg-white p-6 sm:p-8 rounded-3xl border border-neutral-200 shadow-sm"
+            className="space-y-5 bg-white p-6 sm:p-8 rounded-xl border border-neutral-200 shadow-sm"
           >
             <div>
               <label className="block text-xs font-bold text-neutral-800 mb-1.5">

@@ -61,7 +61,7 @@ export function MyBookingsScreen({ onSelectBooking, onNavigate }) {
             Track active reservations, upcoming handovers, and return deadlines.
           </p>
         </div>
-        <span className="text-xs font-bold px-3 py-1 rounded-full bg-amber-400 text-black shadow-xs">
+        <span className="text-xs font-bold px-3 py-1 rounded-lg bg-amber-400 text-black shadow-xs">
           Demo money
         </span>
       </div>
@@ -100,7 +100,7 @@ export function MyBookingsScreen({ onSelectBooking, onNavigate }) {
           {error}
         </div>
       ) : bookings.length === 0 ? (
-        <div className="text-center py-16 px-6 bg-white rounded-3xl border border-neutral-200 shadow-xs max-w-lg mx-auto">
+        <div className="text-center py-16 px-6 bg-white rounded-xl border border-neutral-200 shadow-xs max-w-lg mx-auto">
           <div className="inline-flex p-4 rounded-full bg-neutral-100 text-neutral-400 mb-3">
             <Package className="w-8 h-8" />
           </div>
@@ -116,7 +116,7 @@ export function MyBookingsScreen({ onSelectBooking, onNavigate }) {
             <button
               type="button"
               onClick={() => onNavigate('items')}
-              className="px-6 py-3 bg-black hover:bg-neutral-800 text-white text-xs font-bold rounded-full shadow-xs transition"
+              className="px-6 py-3 bg-black hover:bg-neutral-800 text-white text-xs font-bold rounded-lg shadow-xs transition"
             >
               Browse items
             </button>
@@ -124,7 +124,7 @@ export function MyBookingsScreen({ onSelectBooking, onNavigate }) {
             <button
               type="button"
               onClick={() => onNavigate('create-item')}
-              className="px-6 py-3 bg-black hover:bg-neutral-800 text-white text-xs font-bold rounded-full shadow-xs transition"
+              className="px-6 py-3 bg-black hover:bg-neutral-800 text-white text-xs font-bold rounded-lg shadow-xs transition"
             >
               List an item
             </button>
@@ -143,7 +143,7 @@ export function MyBookingsScreen({ onSelectBooking, onNavigate }) {
               <div
                 key={booking._id}
                 onClick={() => handleSelect(booking._id)}
-                className="bg-white rounded-3xl border border-neutral-200 p-5 shadow-xs hover:border-black cursor-pointer transition-all flex flex-col justify-between group"
+                className="bg-white rounded-xl border border-neutral-200 p-5 shadow-xs hover:border-black cursor-pointer transition-all flex flex-col justify-between group"
               >
                 <div className="space-y-4">
                   <div className="flex items-start justify-between gap-3">
@@ -178,7 +178,7 @@ export function MyBookingsScreen({ onSelectBooking, onNavigate }) {
                     </div>
 
                     <span
-                      className={`text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0 ${badge.bg} ${badge.text}`}
+                      className={`text-[11px] font-bold px-2.5 py-1 rounded-lg shrink-0 ${badge.bg} ${badge.text}`}
                     >
                       {badge.label}
                     </span>

@@ -22,7 +22,7 @@ export function NotFoundScreen({ onNavigate, isAuthenticated }) {
           <button
             type="button"
             onClick={() => onNavigate(isAuthenticated ? 'communities' : 'onboarding')}
-            className="w-full sm:w-auto px-6 py-3 bg-black hover:bg-neutral-800 active:scale-[0.98] text-white text-xs font-bold rounded-full transition flex items-center justify-center gap-2"
+            className="w-full sm:w-auto px-6 py-3 bg-black hover:bg-neutral-800 active:scale-[0.98] text-white text-xs font-bold rounded-lg transition flex items-center justify-center gap-2"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to home</span>
@@ -31,7 +31,7 @@ export function NotFoundScreen({ onNavigate, isAuthenticated }) {
           <button
             type="button"
             onClick={() => onNavigate(isAuthenticated ? 'items' : 'login')}
-            className="w-full sm:w-auto px-6 py-3 bg-neutral-100 hover:bg-neutral-200 text-black text-xs font-bold rounded-full transition flex items-center justify-center gap-2"
+            className="w-full sm:w-auto px-6 py-3 bg-neutral-100 hover:bg-neutral-200 text-black text-xs font-bold rounded-lg transition flex items-center justify-center gap-2"
           >
             <Search className="w-4 h-4" />
             <span>{isAuthenticated ? 'Browse items' : 'Sign in'}</span>

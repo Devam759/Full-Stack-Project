@@ -41,7 +41,7 @@ export function ListingPreview({
           <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-500">
             Listing Preview
           </h2>
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+          <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
             Demo money
           </span>
         </div>
@@ -61,7 +61,7 @@ export function ListingPreview({
               </div>
             )}
 
-            <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-bold bg-black/75 text-white backdrop-blur-md">
+            <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-black/75 text-white backdrop-blur-md">
               {conditionLabel}
             </span>
           </div>

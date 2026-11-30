@@ -368,7 +368,7 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
         <div className="lg:col-span-7 space-y-6">
           {/* Photo Carousel & Gallery */}
           <div className="space-y-3">
-            <div className="relative aspect-[4/3] w-full bg-neutral-100 rounded-3xl overflow-hidden border border-neutral-200 shadow-xs">
+            <div className="relative aspect-[4/3] w-full bg-neutral-100 rounded-xl overflow-hidden border border-neutral-200 shadow-xs">
               {photos.length > 0 ? (
                 <img
                   src={photos[activePhotoIdx]}
@@ -383,14 +383,14 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
 
               {/* Condition tag */}
               <div className="absolute top-4 left-4">
-                <span className="px-3 py-1 rounded-full text-xs font-bold bg-black text-white shadow-sm">
+                <span className="px-3 py-1 rounded-lg text-xs font-bold bg-black text-white shadow-sm">
                   {item.condition.replace('_', ' ')}
                 </span>
               </div>
 
               {/* Distance Band (Rule 8) */}
               {item.distanceBand && (
-                <div className="absolute bottom-4 left-4 bg-white/95 backdrop-blur-xs px-3.5 py-1.5 rounded-full text-xs font-bold text-black flex items-center gap-1.5 shadow-sm border border-neutral-200">
+                <div className="absolute bottom-4 left-4 bg-white/95 backdrop-blur-xs px-3.5 py-1.5 rounded-lg text-xs font-bold text-black flex items-center gap-1.5 shadow-sm border border-neutral-200">
                   <MapPin className="w-3.5 h-3.5 text-black" />
                   <span>{item.distanceBand}</span>
                 </div>
@@ -425,7 +425,7 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
                 {item.title}
               </h1>
               {item.ratingCount > 0 && (
-                <div className="flex items-center gap-1.5 text-xs font-bold text-black bg-neutral-100 px-3 py-1 rounded-full shrink-0">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-black bg-neutral-100 px-3 py-1 rounded-lg shrink-0">
                   <Star className="w-3.5 h-3.5 fill-black text-black" />
                   <span>{item.ratingAvg?.toFixed(1)}</span>
                   <span className="text-neutral-400 font-normal">({item.ratingCount})</span>
@@ -453,7 +453,7 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
 
           {/* Lender Profile Card */}
           {item.ownerId && (
-            <div className="p-5 bg-white border border-neutral-200 rounded-3xl shadow-xs flex items-center justify-between">
+            <div className="p-5 bg-white border border-neutral-200 rounded-xl shadow-xs flex items-center justify-between">
               <div className="flex items-center gap-3.5">
                 <img
                   src={item.ownerId.photoUrl || 'https://placehold.co/100x100?text=User'}
@@ -473,29 +473,11 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
               />
             </div>
           )}
-
-          {/* Airbnb-Inspired Two-Month Availability Calendar */}
-          <AvailabilityCalendar
-            baseMonth={baseMonth}
-            minMonth={currentMonthStr}
-            maxBaseMonth={maxBaseMonth}
-            availabilityByMonth={availabilityByMonth}
-            loading={calendarLoading}
-            startDate={startDate}
-            endDate={endDate}
-            minDays={item.minDays}
-            maxDays={item.maxDays}
-            onSelectRange={(newStart, newEnd) => {
-              setStartDate(newStart);
-              setEndDate(newEnd);
-            }}
-            onMonthChange={handleMonthChange}
-          />
         </div>
 
         {/* Right Column: Sticky Reservation Card (5 cols) */}
         <div className="lg:col-span-5">
-          <div className="lg:sticky lg:top-24 lg:self-start bg-white border border-neutral-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+          <div className="lg:sticky lg:top-24 lg:self-start bg-white border border-neutral-200 rounded-xl p-6 sm:p-8 shadow-sm space-y-6">
             <div className="flex items-center justify-between pb-4 border-b border-neutral-100">
               <div>
                 <span className="text-xs text-neutral-500 font-bold">Daily rate</span>
@@ -504,7 +486,7 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
                   <span className="text-sm font-normal text-neutral-500"> / day</span>
                 </div>
               </div>
-              <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-400 text-black shadow-xs">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-400 text-black shadow-xs">
                 Demo money
               </span>
             </div>
@@ -587,7 +569,7 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
 
               {/* Desktop Floating Airbnb-Style Two-Month Calendar Popover */}
               {activeDateField && (
-                <div className="hidden md:block absolute right-0 -top-4 z-40 w-[660px] max-w-[calc(100vw-2rem)] bg-white border border-neutral-200 rounded-3xl shadow-2xl p-6 space-y-5">
+                <div className="hidden md:block absolute right-0 -top-4 z-40 w-[660px] max-w-[calc(100vw-2rem)] bg-white border border-neutral-200 rounded-xl shadow-2xl p-6 space-y-5">
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <h3 className="text-xl font-heading font-bold text-black">
@@ -997,7 +979,7 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
               <span className="text-xs text-neutral-500">
                 {totalDays > 0 ? `total (${totalDays}d)` : '/ day'}
               </span>
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded-lg text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
                 Demo money
               </span>
             </div>
@@ -1018,7 +1000,7 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
                 handleRequestBorrowClick();
               }
             }}
-            className="px-5 py-3 rounded-full bg-black hover:bg-neutral-800 text-white text-xs font-bold shrink-0 transition disabled:opacity-50"
+            className="px-5 py-3 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-bold shrink-0 transition disabled:opacity-50"
           >
             {validatingBooking
               ? 'Checking...'
@@ -1053,7 +1035,7 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
                   <span className="text-xs font-normal text-neutral-500"> / day</span>
                 </div>
               </div>
-              <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-400 text-black">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-400 text-black">
                 Demo money
               </span>
             </div>
@@ -1144,7 +1126,7 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
               <span className="text-xs text-neutral-500">
                 {totalDays > 0 ? `total (${totalDays}d)` : '/ day'}
               </span>
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded-lg text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
                 Demo money
               </span>
             </div>
@@ -1165,7 +1147,7 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
                 handleRequestBorrowClick();
               }
             }}
-            className="px-5 py-3 rounded-full bg-black hover:bg-neutral-800 text-white text-xs font-bold shrink-0 transition disabled:opacity-50"
+            className="px-5 py-3 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-bold shrink-0 transition disabled:opacity-50"
           >
             {validatingBooking
               ? 'Checking...'
@@ -1200,7 +1182,7 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
                   <span className="text-xs font-normal text-neutral-500"> / day</span>
                 </div>
               </div>
-              <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-400 text-black">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-400 text-black">
                 Demo money
               </span>
             </div>
@@ -1279,7 +1261,7 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
       {/* Owner Manage Availability Modal */}
       {isOwner && showManageAvailability && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md bg-white rounded-3xl border border-neutral-200 shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="w-full max-w-md bg-white rounded-xl border border-neutral-200 shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
               <div>
                 <h2 className="text-base font-heading font-bold text-black">Manage Availability</h2>

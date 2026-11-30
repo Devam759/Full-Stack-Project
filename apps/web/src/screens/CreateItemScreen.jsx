@@ -513,7 +513,7 @@ export function CreateItemScreen({ itemId = null, onBack, onSuccess }) {
                 <p className="text-xs text-neutral-500 mt-1">
                   Supported formats: JPG, PNG, WEBP • Up to {BUSINESS_CONFIG.MAX_ITEM_PHOTOS} images
                 </p>
-                <label className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-black hover:bg-neutral-800 text-white text-xs font-bold cursor-pointer transition">
+                <label className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-bold cursor-pointer transition">
                   <Upload className="w-3.5 h-3.5" />
                   <span>{uploading ? 'Uploading...' : 'Upload Photos'}</span>
                   <input
@@ -542,7 +542,7 @@ export function CreateItemScreen({ itemId = null, onBack, onSuccess }) {
                     />
 
                     {idx === 0 && (
-                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-black text-white shadow-xs">
+                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-black text-white shadow-xs">
                         Main image
                       </span>
                     )}
@@ -623,7 +623,7 @@ export function CreateItemScreen({ itemId = null, onBack, onSuccess }) {
               title="Pricing & Borrowing Terms"
               subtitle="Set transparent daily rates and borrowing limits."
               badge={
-                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-400 text-black shadow-xs">
+                <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-400 text-black shadow-xs">
                   Demo money
                 </span>
               }
@@ -739,7 +739,7 @@ export function CreateItemScreen({ itemId = null, onBack, onSuccess }) {
               title="Share With Communities"
               subtitle="Choose which of your communities can discover and borrow this item."
               badge={
-                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-neutral-100 text-neutral-700">
+                <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-neutral-100 text-neutral-700">
                   {selectedCommunities.length} selected
                 </span>
               }
@@ -840,7 +840,7 @@ export function CreateItemScreen({ itemId = null, onBack, onSuccess }) {
                 <button
                   type="button"
                   onClick={() => setShowManageAvailability((v) => !v)}
-                  className="px-3.5 py-1.5 rounded-full border border-neutral-200 hover:border-black text-xs font-bold text-black transition shrink-0"
+                  className="px-3.5 py-1.5 rounded-lg border border-neutral-200 hover:border-black text-xs font-bold text-black transition shrink-0"
                 >
                   {showManageAvailability
                     ? 'Hide calendar'
@@ -867,7 +867,7 @@ export function CreateItemScreen({ itemId = null, onBack, onSuccess }) {
             <button
               type="button"
               onClick={onBack}
-              className="w-full sm:w-auto px-6 py-3.5 rounded-full border border-neutral-300 hover:border-black text-xs font-bold text-neutral-700 hover:text-black transition"
+              className="w-full sm:w-auto px-6 py-3.5 rounded-lg border border-neutral-300 hover:border-black text-xs font-bold text-neutral-700 hover:text-black transition"
             >
               Cancel
             </button>
@@ -875,7 +875,7 @@ export function CreateItemScreen({ itemId = null, onBack, onSuccess }) {
             <button
               type="submit"
               disabled={submitting || uploading || availableCommunities.length === 0}
-              className="w-full sm:w-auto px-8 py-3.5 bg-black hover:bg-neutral-800 active:bg-neutral-900 text-white text-sm font-bold rounded-full transition shadow-xs disabled:opacity-50"
+              className="w-full sm:w-auto px-8 py-3.5 bg-black hover:bg-neutral-800 active:bg-neutral-900 text-white text-sm font-bold rounded-lg transition shadow-xs disabled:opacity-50"
             >
               {submitting
                 ? isEditMode

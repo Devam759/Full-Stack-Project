@@ -126,7 +126,7 @@ export default function ConditionPhotosUploader({ bookingId, stage = 'pickup', o
   };
 
   return (
-    <div className="bg-neutral-50 border border-neutral-200 rounded-3xl p-5">
+    <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-5">
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
           <Camera className="w-4 h-4 text-neutral-900" />

@@ -138,7 +138,7 @@ export function PhotoUploadStep({ onComplete }) {
 
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 space-y-5 shadow-sm"
+        className="bg-white rounded-xl border border-neutral-200 p-6 sm:p-8 space-y-5 shadow-sm"
       >
         <div className="flex flex-col items-center space-y-3">
           <div className="w-32 h-32 rounded-full border-2 border-dashed border-neutral-300 hover:border-black overflow-hidden flex items-center justify-center bg-neutral-50 relative group transition cursor-pointer">

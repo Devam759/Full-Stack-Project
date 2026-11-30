@@ -272,7 +272,7 @@ export function CommunityDetailScreen({ communityId, onBack, onSelectItem, onCre
   if (error || !community) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-12 text-center space-y-4">
-        <div className="bg-white border border-neutral-200 rounded-3xl p-8 space-y-3 shadow-xs">
+        <div className="bg-white border border-neutral-200 rounded-xl p-8 space-y-3 shadow-xs">
           <h2 className="text-xl font-heading font-bold text-black">Community unavailable</h2>
           <p className="text-sm text-neutral-500">
             {error || 'This community could not be found.'}
@@ -318,12 +318,12 @@ export function CommunityDetailScreen({ communityId, onBack, onSelectItem, onCre
             loading="lazy"
           />
           <div className="absolute top-2.5 left-2.5 flex gap-1">
-            <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-black/75 text-white backdrop-blur-md">
+            <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-black/75 text-white backdrop-blur-md">
               {(item.condition || 'good').replace('_', ' ')}
             </span>
           </div>
           {item.ownerId?.ratingAvg > 0 && (
-            <div className="absolute top-2.5 right-2.5 bg-white/95 backdrop-blur-md px-2 py-0.5 rounded-full text-[10px] font-bold text-black flex items-center gap-0.5 shadow-xs">
+            <div className="absolute top-2.5 right-2.5 bg-white/95 backdrop-blur-md px-2 py-0.5 rounded-lg text-[10px] font-bold text-black flex items-center gap-0.5 shadow-xs">
               <Star className="w-3 h-3 text-amber-500 fill-amber-500" />
               <span>{Number(item.ownerId.ratingAvg).toFixed(1)}</span>
             </div>
@@ -341,7 +341,7 @@ export function CommunityDetailScreen({ communityId, onBack, onSelectItem, onCre
               </span>
               <span className="text-[11px] text-neutral-500"> / day</span>
             </div>
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+            <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
               Demo money
             </span>
           </div>
@@ -363,7 +363,7 @@ export function CommunityDetailScreen({ communityId, onBack, onSelectItem, onCre
       </button>
 
       {/* A. Community Header with 3:1 Wide Banner */}
-      <div className="bg-white border border-neutral-200 rounded-3xl overflow-hidden shadow-xs">
+      <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-xs">
         <div className="relative aspect-[3/1] w-full bg-neutral-900 overflow-hidden">
           {community.coverImageUrl ? (
             <img
@@ -569,7 +569,7 @@ export function CommunityDetailScreen({ communityId, onBack, onSelectItem, onCre
             >
               <span>{t.label}</span>
               {badge > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-black">
+                <span className="px-1.5 py-0.5 rounded-lg text-[10px] font-bold bg-amber-400 text-black">
                   {badge}
                 </span>
               )}
@@ -836,7 +836,7 @@ export function CommunityDetailScreen({ communityId, onBack, onSelectItem, onCre
                         <div className="flex items-center gap-1.5">
                           <span className="text-sm font-bold text-black truncate">{m.name}</span>
                           {m.role === 'owner' && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-black text-white shrink-0">
+                            <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-black text-white shrink-0">
                               Administrator
                             </span>
                           )}
@@ -966,7 +966,7 @@ export function CommunityDetailScreen({ communityId, onBack, onSelectItem, onCre
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 overflow-y-auto">
           <form
             onSubmit={handleSaveEdit}
-            className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl my-8"
+            className="bg-white rounded-xl max-w-lg w-full p-6 space-y-4 shadow-2xl my-8"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-heading font-bold text-black">Edit Community</h3>

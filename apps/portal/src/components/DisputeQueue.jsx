@@ -199,7 +199,7 @@ export function DisputeQueue({ token, onSelectDispute }) {
                       <span className="font-semibold text-xs text-slate-900">
                         Dispute #{d._id.substring(d._id.length - 8)}
                       </span>
-                      <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-slate-100 text-slate-700">
+                      <span className="text-xs px-2 py-0.5 rounded-lg font-medium bg-slate-100 text-slate-700">
                         {getReasonLabel(d.disputeReason)}
                       </span>
                       <span
@@ -218,7 +218,7 @@ export function DisputeQueue({ token, onSelectDispute }) {
                         {d.status.toUpperCase()}
                       </span>
                       {escalated && (
-                        <span className="text-xs px-2 py-0.5 rounded-full font-bold bg-red-100 text-red-800 flex items-center gap-1">
+                        <span className="text-xs px-2 py-0.5 rounded-lg font-bold bg-red-100 text-red-800 flex items-center gap-1">
                           <AlertTriangle className="w-3 h-3" />
                           Escalated (&gt;24h)
                         </span>

@@ -233,13 +233,13 @@ export function CommunityCard({ community, onOpen, onJoin, joiningId }) {
                   e.stopPropagation();
                   onOpen(commId);
                 }}
-                className="py-1.5 px-3.5 rounded-full bg-[#171717] hover:bg-neutral-800 text-white text-xs font-bold inline-flex items-center gap-1.5 transition"
+                className="py-1.5 px-3.5 rounded-lg bg-[#171717] hover:bg-neutral-800 text-white text-xs font-bold inline-flex items-center gap-1.5 transition"
               >
                 <span>{isCreator ? 'Open & Manage' : 'Joined • Open'}</span>
                 <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform motion-reduce:transition-none" />
               </button>
             ) : isPending ? (
-              <span className="inline-block py-1.5 px-3.5 rounded-full bg-[#F0F0EE] text-[#777777] text-xs font-bold border border-[#E4E4E1]">
+              <span className="inline-block py-1.5 px-3.5 rounded-lg bg-[#F0F0EE] text-[#777777] text-xs font-bold border border-[#E4E4E1]">
                 Request Pending
               </span>
             ) : (
@@ -250,7 +250,7 @@ export function CommunityCard({ community, onOpen, onJoin, joiningId }) {
                   e.stopPropagation();
                   onJoin(community);
                 }}
-                className="py-1.5 px-3.5 rounded-full border border-[#171717] bg-white hover:bg-[#171717] text-[#171717] hover:text-white text-xs font-bold inline-flex items-center gap-1.5 transition disabled:opacity-50"
+                className="py-1.5 px-3.5 rounded-lg border border-[#171717] bg-white hover:bg-[#171717] text-[#171717] hover:text-white text-xs font-bold inline-flex items-center gap-1.5 transition disabled:opacity-50"
               >
                 <span>
                   {joiningId === commId

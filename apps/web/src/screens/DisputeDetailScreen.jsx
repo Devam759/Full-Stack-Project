@@ -178,7 +178,7 @@ export function DisputeDetailScreen({ bookingId, disputeId: propDisputeId, onBac
         <button
           type="button"
           onClick={onBack}
-          className="px-5 py-2.5 bg-neutral-100 rounded-full text-xs font-bold text-neutral-800 hover:bg-neutral-200 transition"
+          className="px-5 py-2.5 bg-neutral-100 rounded-lg text-xs font-bold text-neutral-800 hover:bg-neutral-200 transition"
         >
           Back
         </button>
@@ -212,7 +212,7 @@ export function DisputeDetailScreen({ bookingId, disputeId: propDisputeId, onBac
           <ArrowLeft className="w-4 h-4" />
           <span>Back</span>
         </button>
-        <span className="text-xs font-bold px-3 py-1 rounded-full bg-amber-400 text-black shadow-xs">
+        <span className="text-xs font-bold px-3 py-1 rounded-lg bg-amber-400 text-black shadow-xs">
           Demo money
         </span>
       </div>
@@ -232,7 +232,7 @@ export function DisputeDetailScreen({ bookingId, disputeId: propDisputeId, onBac
       )}
 
       {/* Main Dispute Status Banner */}
-      <div className="bg-white rounded-3xl border border-neutral-200 p-6 shadow-xs space-y-3">
+      <div className="bg-white rounded-xl border border-neutral-200 p-6 shadow-xs space-y-3">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2.5">
             <Scale className="w-5 h-5 text-neutral-900" />
@@ -269,7 +269,7 @@ export function DisputeDetailScreen({ bookingId, disputeId: propDisputeId, onBac
 
       {/* Decision Summary Card (Visible once decided) */}
       {isDecided && dispute.decision && (
-        <div className="bg-neutral-50 rounded-3xl border border-neutral-200 p-6 shadow-xs space-y-4">
+        <div className="bg-neutral-50 rounded-xl border border-neutral-200 p-6 shadow-xs space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="font-bold text-base text-neutral-900 flex items-center gap-2">
               <CheckCircle2 className="w-5 h-5 text-neutral-900" /> Care Resolution Decision
@@ -340,7 +340,7 @@ export function DisputeDetailScreen({ bookingId, disputeId: propDisputeId, onBac
       )}
 
       {/* Evidence Gallery */}
-      <div className="bg-white rounded-3xl border border-neutral-200 p-6 shadow-xs space-y-4">
+      <div className="bg-white rounded-xl border border-neutral-200 p-6 shadow-xs space-y-4">
         <h3 className="font-bold text-base text-neutral-900 flex items-center gap-2">
           <Camera className="w-4 h-4 text-neutral-900" /> Dispute Evidence Timeline
         </h3>
@@ -446,7 +446,7 @@ export function DisputeDetailScreen({ bookingId, disputeId: propDisputeId, onBac
       {/* Appeal Submission Modal */}
       {showAppealModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-white w-full max-w-md rounded-3xl border border-neutral-200 shadow-2xl overflow-hidden p-6 space-y-4">
+          <div className="bg-white w-full max-w-md rounded-xl border border-neutral-200 shadow-2xl overflow-hidden p-6 space-y-4">
             <h3 className="font-black text-base text-neutral-900">Appeal Case Resolution</h3>
             <p className="text-xs text-neutral-500 font-medium">
               Submit your formal justification for appealing this decision. An administrator will
@@ -475,14 +475,14 @@ export function DisputeDetailScreen({ bookingId, disputeId: propDisputeId, onBac
                 <button
                   type="button"
                   onClick={() => setShowAppealModal(false)}
-                  className="px-5 py-2.5 rounded-full text-xs font-bold text-neutral-600 hover:bg-neutral-100 transition"
+                  className="px-5 py-2.5 rounded-lg text-xs font-bold text-neutral-600 hover:bg-neutral-100 transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingAppeal || appealReason.trim().length < 20}
-                  className="px-6 py-2.5 bg-black hover:bg-neutral-800 text-white rounded-full text-xs font-bold transition disabled:opacity-50 flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  className="px-6 py-2.5 bg-black hover:bg-neutral-800 text-white rounded-lg text-xs font-bold transition disabled:opacity-50 flex items-center gap-1.5 cursor-pointer shadow-xs"
                 >
                   {submittingAppeal && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>Submit Appeal</span>

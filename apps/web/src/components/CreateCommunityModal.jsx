@@ -48,7 +48,7 @@ export function CreateCommunityModal({
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
-      <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-5 shadow-2xl border border-neutral-200">
+      <div className="bg-white rounded-xl max-w-md w-full p-6 sm:p-8 space-y-5 shadow-2xl border border-neutral-200">
         <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
           <div className="flex items-center gap-2.5">
             <Users className="w-5 h-5 text-black" />

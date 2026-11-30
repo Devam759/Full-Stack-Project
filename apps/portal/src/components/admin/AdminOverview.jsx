@@ -127,7 +127,7 @@ export function AdminOverview({ token }) {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="px-2.5 py-1 bg-amber-100 text-amber-800 border border-amber-200 rounded-full text-xs font-bold">
+          <span className="px-2.5 py-1 bg-amber-100 text-amber-800 border border-amber-200 rounded-lg text-xs font-bold">
             Demo money
           </span>
           <button

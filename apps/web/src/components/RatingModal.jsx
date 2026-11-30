@@ -53,7 +53,7 @@ export default function RatingModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-      <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl relative border border-neutral-200">
+      <div className="bg-white rounded-xl max-w-sm w-full p-6 shadow-2xl relative border border-neutral-200">
         <button
           onClick={onClose}
           className="absolute top-4 right-4 p-2 text-neutral-400 hover:text-neutral-900 rounded-full hover:bg-neutral-100 transition"
@@ -131,7 +131,7 @@ export default function RatingModal({
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 px-4 bg-black hover:bg-neutral-800 text-white rounded-full font-bold text-sm transition disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-3.5 px-4 bg-black hover:bg-neutral-800 text-white rounded-lg font-bold text-sm transition disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
           >
             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
             <span>Submit Rating</span>

@@ -222,7 +222,7 @@ export function ProfileScreen({ onNavigate }) {
       )}
 
       {/* User Card */}
-      <div className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-5">
+      <div className="bg-white rounded-xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-5">
         <div className="flex items-center gap-5">
           <div className="w-20 h-20 rounded-full border border-neutral-200 overflow-hidden bg-neutral-100 flex items-center justify-center shrink-0">
             {user.photoUrl ? (
@@ -292,7 +292,7 @@ export function ProfileScreen({ onNavigate }) {
       </div>
 
       {/* Edit Profile Form / Trigger */}
-      <div className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-4">
+      <div className="bg-white rounded-xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-black">Personal Information</h3>
           <button
@@ -350,7 +350,7 @@ export function ProfileScreen({ onNavigate }) {
       </div>
 
       {/* My Listings Section */}
-      <div className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-4">
+      <div className="bg-white rounded-xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-black flex items-center gap-2">
             <Package className="w-4 h-4 text-neutral-600" />
@@ -359,7 +359,7 @@ export function ProfileScreen({ onNavigate }) {
           <button
             type="button"
             onClick={() => onNavigate?.('create-item')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black hover:bg-neutral-800 text-white text-xs font-bold transition"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-bold transition"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>List item</span>
@@ -418,7 +418,7 @@ export function ProfileScreen({ onNavigate }) {
                             ? 'Free'
                             : `${formatPaise(it.rentPerDayPaise)} / day`}
                         </span>
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded-lg text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
                           Demo money
                         </span>
                       </div>
@@ -430,7 +430,7 @@ export function ProfileScreen({ onNavigate }) {
                       type="button"
                       disabled={isBusy}
                       onClick={() => onNavigate?.('edit-item', { itemId: it._id })}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-neutral-200 hover:border-black text-xs font-bold text-black transition disabled:opacity-50"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-neutral-200 hover:border-black text-xs font-bold text-black transition disabled:opacity-50"
                     >
                       <Pencil className="w-3 h-3" />
                       <span>Edit</span>
@@ -441,7 +441,7 @@ export function ProfileScreen({ onNavigate }) {
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleToggleItemStatus(it)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-neutral-200 hover:border-black text-xs font-bold text-black transition disabled:opacity-50"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-neutral-200 hover:border-black text-xs font-bold text-black transition disabled:opacity-50"
                       >
                         {it.status === 'paused' ? (
                           <>
@@ -463,7 +463,7 @@ export function ProfileScreen({ onNavigate }) {
                           type="button"
                           disabled={isBusy}
                           onClick={() => handleRemoveItem(it._id)}
-                          className="px-2.5 py-1.5 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition disabled:opacity-50"
+                          className="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition disabled:opacity-50"
                         >
                           Confirm
                         </button>
@@ -471,7 +471,7 @@ export function ProfileScreen({ onNavigate }) {
                           type="button"
                           disabled={isBusy}
                           onClick={() => setConfirmRemoveItemId(null)}
-                          className="px-2.5 py-1.5 rounded-full border border-neutral-200 text-xs font-bold text-neutral-600 hover:text-black"
+                          className="px-2.5 py-1.5 rounded-lg border border-neutral-200 text-xs font-bold text-neutral-600 hover:text-black"
                         >
                           Cancel
                         </button>
@@ -497,7 +497,7 @@ export function ProfileScreen({ onNavigate }) {
 
       {/* Blocked Users Section */}
       {blockedUsers.length > 0 && (
-        <div className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-3">
+        <div className="bg-white rounded-xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-3">
           <h3 className="text-sm font-bold text-black flex items-center gap-2">
             <UserX className="w-4 h-4 text-neutral-500" />
             <span>Blocked Users ({blockedUsers.length})</span>
@@ -520,7 +520,7 @@ export function ProfileScreen({ onNavigate }) {
       )}
 
       {/* Revealed Reviews Section (Phase 7) */}
-      <div className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-4">
+      <div className="bg-white rounded-xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-black flex items-center gap-2">
             <Star className="w-4 h-4 text-black fill-black" />
@@ -604,7 +604,7 @@ export function ProfileScreen({ onNavigate }) {
       {/* Change Password Modal */}
       {showPasswordModal && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-8 space-y-4 shadow-xl border border-neutral-200">
+          <div className="bg-white rounded-xl max-w-sm w-full p-6 sm:p-8 space-y-4 shadow-xl border border-neutral-200">
             <h3 className="text-base font-bold text-black">Change password</h3>
             <form onSubmit={handleChangePassword} className="space-y-4">
               <div>
@@ -656,7 +656,7 @@ export function ProfileScreen({ onNavigate }) {
       {/* Delete Account Modal */}
       {showDeleteModal && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-8 space-y-4 shadow-xl border border-neutral-200">
+          <div className="bg-white rounded-xl max-w-sm w-full p-6 sm:p-8 space-y-4 shadow-xl border border-neutral-200">
             <h3 className="text-base font-bold text-red-600 flex items-center gap-2">
               <AlertCircle className="w-5 h-5" />
               <span>Delete Account</span>

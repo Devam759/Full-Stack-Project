@@ -269,7 +269,7 @@ export function ChatPanel({ bookingId, currentUserId, bookingStatus }) {
               </span>
             </div>
           </div>
-          <span className="bg-emerald-200 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
+          <span className="bg-emerald-200 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-lg">
             Agreed
           </span>
         </div>
@@ -283,7 +283,7 @@ export function ChatPanel({ bookingId, currentUserId, bookingStatus }) {
               type="button"
               onClick={handleLoadOlder}
               disabled={loadingOlder}
-              className="text-xs text-brand-600 hover:text-brand-700 bg-white border border-slate-200 px-3 py-1 rounded-full shadow-xs disabled:opacity-50"
+              className="text-xs text-brand-600 hover:text-brand-700 bg-white border border-slate-200 px-3 py-1 rounded-lg shadow-xs disabled:opacity-50"
             >
               {loadingOlder ? 'Loading older...' : 'Load older messages'}
             </button>
@@ -306,7 +306,7 @@ export function ChatPanel({ bookingId, currentUserId, bookingStatus }) {
             if (m.type === 'system') {
               return (
                 <div key={m.id} className="text-center my-2">
-                  <span className="text-[11px] text-slate-500 bg-slate-200/60 px-3 py-1 rounded-full font-medium">
+                  <span className="text-[11px] text-slate-500 bg-slate-200/60 px-3 py-1 rounded-lg font-medium">
                     {m.text}
                   </span>
                 </div>
@@ -465,7 +465,7 @@ export function ChatPanel({ bookingId, currentUserId, bookingStatus }) {
               onChange={(e) => setText(e.target.value)}
               placeholder="Type a message (max 1,000 chars)..."
               maxLength={1000}
-              className="w-full text-xs px-4 py-2.5 bg-neutral-100 hover:bg-neutral-100/80 focus:bg-white border border-transparent focus:border-black rounded-full outline-none pr-12 transition"
+              className="w-full text-xs px-4 py-2.5 bg-neutral-100 hover:bg-neutral-100/80 focus:bg-white border border-transparent focus:border-black rounded-lg outline-none pr-12 transition"
             />
             {text.length > 800 && (
               <span className="absolute right-3 top-2.5 text-[10px] text-neutral-400 font-mono">

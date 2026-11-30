@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react';
 
 export function AuthShell({ children }) {
   return (
-    <div className="min-h-[calc(100vh-4rem)] w-full grid grid-cols-1 lg:grid-cols-[1fr_500px] bg-white">
+    <div className="h-[calc(100dvh-4rem)] overflow-hidden lg:h-auto lg:min-h-[calc(100dvh-4rem)] lg:overflow-visible w-full grid grid-cols-1 lg:grid-cols-[1fr_500px] bg-white">
       {/* Left Geometric Motion Graphics Panel (Desktop) */}
       <div
         aria-hidden="true"
@@ -141,7 +141,7 @@ export function AuthShell({ children }) {
       </div>
 
       {/* Right Auth Column */}
-      <div className="flex flex-col justify-center items-center px-6 py-10 sm:px-12 bg-white">
+      <div className="flex flex-col justify-center items-center px-4 py-3 sm:px-12 lg:py-10 bg-white">
         <div className="w-full max-w-sm">{children}</div>
       </div>
     </div>

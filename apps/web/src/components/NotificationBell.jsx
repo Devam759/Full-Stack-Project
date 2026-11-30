@@ -99,7 +99,7 @@ export function NotificationBell({ onNavigate }) {
       {isOpen && (
         <div
           data-testid="notification-dropdown"
-          className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-xl shadow-lg border border-slate-200 py-2 z-50 text-sm"
+          className="fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96 bg-white rounded-xl shadow-lg border border-slate-200 py-2 z-50 text-sm"
         >
           <div className="flex items-center justify-between px-4 py-2 border-b border-slate-100">
             <span className="font-semibold text-slate-800">Notifications</span>

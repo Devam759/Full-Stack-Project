@@ -140,7 +140,7 @@ export default function QRModal({ isOpen, onClose, bookingId, type = 'pickup', t
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-      <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl relative border border-neutral-200 text-center">
+      <div className="bg-white rounded-xl max-w-sm w-full p-6 shadow-2xl relative border border-neutral-200 text-center">
         <button
           onClick={onClose}
           className="absolute top-4 right-4 p-2 text-neutral-400 hover:text-neutral-900 rounded-full hover:bg-neutral-100 transition"
@@ -161,10 +161,10 @@ export default function QRModal({ isOpen, onClose, bookingId, type = 'pickup', t
         ) : (
           <>
             {/* QR Code Canvas */}
-            <div className="relative inline-block p-3 bg-neutral-50 rounded-3xl border-2 border-neutral-200 shadow-inner mb-3">
+            <div className="relative inline-block p-3 bg-neutral-50 rounded-xl border-2 border-neutral-200 shadow-inner mb-3">
               <canvas ref={canvasRef} className="rounded-xl shadow-xs" />
               {loading && (
-                <div className="absolute inset-0 bg-white/70 backdrop-blur-xs flex items-center justify-center rounded-3xl">
+                <div className="absolute inset-0 bg-white/70 backdrop-blur-xs flex items-center justify-center rounded-xl">
                   <RefreshCw className="w-6 h-6 text-black animate-spin" />
                 </div>
               )}

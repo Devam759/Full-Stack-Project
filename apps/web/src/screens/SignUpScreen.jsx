@@ -33,7 +33,7 @@ export function SignUpScreen({ onNavigate }) {
               </p>
             </div>
 
-            <div className="bg-white p-6 rounded-3xl border border-neutral-200 text-sm text-neutral-600">
+            <div className="bg-white p-6 rounded-xl border border-neutral-200 text-sm text-neutral-600">
               Sign up is not configured in this environment. Please use demo login to continue.
             </div>
 

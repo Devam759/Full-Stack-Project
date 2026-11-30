@@ -235,7 +235,7 @@ export function CommunitiesScreen({ onSelectCommunity, onCreateCommunity }) {
           <button
             type="button"
             onClick={handleOpenCreate}
-            className="group self-start sm:self-auto inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#171717] hover:bg-neutral-800 text-white text-xs sm:text-sm font-bold hover:-translate-y-0.5 transition-all motion-reduce:transition-none motion-reduce:transform-none shrink-0"
+            className="group self-start sm:self-auto inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-[#171717] hover:bg-neutral-800 text-white text-xs sm:text-sm font-bold hover:-translate-y-0.5 transition-all motion-reduce:transition-none motion-reduce:transform-none shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>Create Community</span>
@@ -313,7 +313,7 @@ export function CommunitiesScreen({ onSelectCommunity, onCreateCommunity }) {
         <div className="flex flex-wrap items-center justify-between gap-3 px-1">
           <div className="flex items-center gap-2 text-xs">
             <span className="text-[#777777]">Current Area:</span>
-            <span className="inline-flex items-center gap-1.5 font-bold text-[#171717] bg-white px-3 py-1 rounded-full border border-[#E4E4E1]">
+            <span className="inline-flex items-center gap-1.5 font-bold text-[#171717] bg-white px-3 py-1 rounded-lg border border-[#E4E4E1]">
               <MapPin className="w-3.5 h-3.5 text-[#171717]" />
               <span>{location.city}</span>
             </span>
@@ -437,7 +437,7 @@ export function CommunitiesScreen({ onSelectCommunity, onCreateCommunity }) {
         {loading ? (
           <CardGridSkeleton count={6} columns={2} />
         ) : displayedCommunities.length === 0 ? (
-          <div className="bg-white rounded-3xl border border-[#E4E4E1] p-12 text-center space-y-4 max-w-xl mx-auto">
+          <div className="bg-white rounded-xl border border-[#E4E4E1] p-12 text-center space-y-4 max-w-xl mx-auto">
             <div className="inline-flex p-4 rounded-full bg-[#F3F3F1] text-[#777777]">
               <Users className="w-7 h-7" />
             </div>
@@ -453,7 +453,7 @@ export function CommunitiesScreen({ onSelectCommunity, onCreateCommunity }) {
                 <button
                   type="button"
                   onClick={() => setActiveTab('discover')}
-                  className="py-2.5 px-6 rounded-full bg-[#171717] hover:bg-neutral-800 text-white text-xs font-bold inline-flex items-center gap-2 transition"
+                  className="py-2.5 px-6 rounded-lg bg-[#171717] hover:bg-neutral-800 text-white text-xs font-bold inline-flex items-center gap-2 transition"
                 >
                   <span>Explore Communities</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -471,7 +471,7 @@ export function CommunitiesScreen({ onSelectCommunity, onCreateCommunity }) {
                   <button
                     type="button"
                     onClick={handleOpenCreate}
-                    className="py-2.5 px-6 rounded-full bg-[#171717] hover:bg-neutral-800 text-white text-xs font-bold inline-flex items-center gap-2 transition"
+                    className="py-2.5 px-6 rounded-lg bg-[#171717] hover:bg-neutral-800 text-white text-xs font-bold inline-flex items-center gap-2 transition"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Create Community</span>
@@ -491,7 +491,7 @@ export function CommunitiesScreen({ onSelectCommunity, onCreateCommunity }) {
                   <button
                     type="button"
                     onClick={clearAllFilters}
-                    className="py-2.5 px-6 rounded-full border border-[#171717] text-[#171717] hover:bg-[#171717] hover:text-white text-xs font-bold transition"
+                    className="py-2.5 px-6 rounded-lg border border-[#171717] text-[#171717] hover:bg-[#171717] hover:text-white text-xs font-bold transition"
                   >
                     Clear All Filters
                   </button>

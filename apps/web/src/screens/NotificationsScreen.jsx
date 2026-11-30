@@ -78,7 +78,7 @@ export function NotificationsScreen({ onNavigate }) {
             <button
               type="button"
               onClick={handleMarkAllRead}
-              className="px-4 py-2 text-xs font-bold text-black bg-neutral-100 hover:bg-neutral-200 rounded-full flex items-center gap-2 transition"
+              className="px-4 py-2 text-xs font-bold text-black bg-neutral-100 hover:bg-neutral-200 rounded-lg flex items-center gap-2 transition"
             >
               <Check className="w-4 h-4" />
               <span>Mark all as read</span>
@@ -109,7 +109,7 @@ export function NotificationsScreen({ onNavigate }) {
         >
           <span>Unread</span>
           {unreadCount > 0 && (
-            <span className="bg-white text-black text-[10px] px-1.5 py-0.2 rounded-full font-bold">
+            <span className="bg-white text-black text-[10px] px-1.5 py-0.2 rounded-lg font-bold">
               {unreadCount}
             </span>
           )}
@@ -117,7 +117,7 @@ export function NotificationsScreen({ onNavigate }) {
       </div>
 
       {/* List */}
-      <div className="bg-white rounded-3xl border border-neutral-200 divide-y divide-neutral-100 overflow-hidden shadow-xs">
+      <div className="bg-white rounded-xl border border-neutral-200 divide-y divide-neutral-100 overflow-hidden shadow-xs">
         {loading ? (
           <div className="p-4">
             <ListSkeleton count={5} />

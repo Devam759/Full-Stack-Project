@@ -48,7 +48,7 @@ export function DetailPageSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading details" className="max-w-4xl mx-auto space-y-6 p-4">
       <SkeletonBar className="h-4 w-24" />
-      <div className="bg-white border border-neutral-200 rounded-3xl p-6 space-y-5 shadow-xs">
+      <div className="bg-white border border-neutral-200 rounded-xl p-6 space-y-5 shadow-xs">
         <SkeletonBar className="w-full h-64 rounded-2xl" />
         <SkeletonBar className="h-7 w-2/3" />
         <SkeletonBar className="h-4 w-1/3" />
@@ -89,7 +89,7 @@ export function WalletSkeleton() {
         <SkeletonBar className="h-9 w-36" />
         <SkeletonBar className="h-4 w-72" />
       </div>
-      <div className="bg-black rounded-3xl p-6 sm:p-8 space-y-5">
+      <div className="bg-black rounded-xl p-6 sm:p-8 space-y-5">
         <SkeletonBar dark className="h-4 w-28" />
         <SkeletonBar dark className="h-10 w-44" />
         <div className="grid grid-cols-2 gap-4 pt-2">

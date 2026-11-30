@@ -110,7 +110,7 @@ export function ModerationQueue({ token }) {
 
   const getReasonBadge = (reason) => {
     return (
-      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800">
+      <span className="px-2 py-0.5 rounded-lg text-xs font-semibold bg-red-100 text-red-800">
         {reason.replace('_', ' ').toUpperCase()}
       </span>
     );

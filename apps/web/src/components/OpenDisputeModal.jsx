@@ -125,7 +125,7 @@ export function OpenDisputeModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-white w-full max-w-lg rounded-3xl border border-neutral-200 shadow-2xl overflow-hidden p-6 space-y-5">
+      <div className="bg-white w-full max-w-lg rounded-xl border border-neutral-200 shadow-2xl overflow-hidden p-6 space-y-5">
         <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
           <div className="flex items-center gap-2 text-neutral-900 font-black text-base">
             <AlertTriangle className="w-5 h-5 text-neutral-900" />
@@ -235,14 +235,14 @@ export function OpenDisputeModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-5 py-2.5 rounded-full text-xs font-bold text-neutral-600 hover:bg-neutral-100 transition"
+                className="px-5 py-2.5 rounded-lg text-xs font-bold text-neutral-600 hover:bg-neutral-100 transition"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting || uploading || details.trim().length < 10}
-                className="px-6 py-2.5 bg-black hover:bg-neutral-800 text-white rounded-full text-xs font-bold transition disabled:opacity-50 flex items-center gap-1.5 cursor-pointer shadow-xs"
+                className="px-6 py-2.5 bg-black hover:bg-neutral-800 text-white rounded-lg text-xs font-bold transition disabled:opacity-50 flex items-center gap-1.5 cursor-pointer shadow-xs"
               >
                 {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 <span>File Formal Dispute</span>

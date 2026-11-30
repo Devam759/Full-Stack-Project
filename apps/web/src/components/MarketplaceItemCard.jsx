@@ -25,7 +25,7 @@ export function MarketplaceItemCard({ item, viewMode = 'grid', onSelect }) {
             className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
             loading="lazy"
           />
-          <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-black/75 text-white backdrop-blur-md capitalize">
+          <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-black/75 text-white backdrop-blur-md capitalize">
             {(item.condition || 'good').replace('_', ' ')}
           </span>
         </div>
@@ -70,7 +70,7 @@ export function MarketplaceItemCard({ item, viewMode = 'grid', onSelect }) {
                     : 'No deposit'}
                 </div>
               </div>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
                 Demo money
               </span>
             </div>
@@ -94,55 +94,49 @@ export function MarketplaceItemCard({ item, viewMode = 'grid', onSelect }) {
           loading="lazy"
         />
 
-        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-black/75 text-white backdrop-blur-md capitalize">
-            {(item.condition || 'good').replace('_', ' ')}
-          </span>
-          {hasDelivery && (
-            <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-600/90 text-white backdrop-blur-md">
+        {hasDelivery && (
+          <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+            <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-600/90 text-white backdrop-blur-md">
               Delivery
             </span>
-          )}
-        </div>
-
-        {ownerRating && (
-          <div className="absolute top-3 right-3 bg-white/95 backdrop-blur-md px-2 py-0.5 rounded-full text-[11px] font-bold text-black flex items-center gap-1 shadow-xs">
-            <Star className="w-3 h-3 text-amber-500 fill-amber-500" />
-            <span>{ownerRating}</span>
           </div>
         )}
 
-        {item.distanceBand && (
-          <div className="absolute bottom-3 left-3 bg-white/95 backdrop-blur-md px-2.5 py-1 rounded-full text-[11px] font-bold text-black flex items-center gap-1 shadow-xs">
-            <MapPin className="w-3 h-3 text-neutral-700" />
-            <span>{item.distanceBand}</span>
+        {ownerRating && (
+          <div className="absolute top-3 right-3 bg-white/95 backdrop-blur-md px-2 py-0.5 rounded-lg text-[11px] font-bold text-black flex items-center gap-1 shadow-xs">
+            <Star className="w-3 h-3 text-amber-500 fill-amber-500" />
+            <span>{ownerRating}</span>
           </div>
         )}
       </div>
 
       {/* Card Body */}
-      <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
-        <h2 className="font-heading font-bold text-neutral-900 text-[15px] leading-snug line-clamp-2 group-hover:text-black transition">
+      <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between space-y-2 sm:space-y-3">
+        <h2 className="font-heading font-bold text-neutral-900 text-xs sm:text-[15px] leading-snug line-clamp-2 group-hover:text-black transition">
           {item.title}
         </h2>
 
         {/* Price Hierarchy + Demo Money */}
-        <div className="pt-3 border-t border-neutral-100 flex items-end justify-between gap-2">
+        <div className="pt-2 sm:pt-3 border-t border-neutral-100 flex flex-col sm:flex-row sm:items-end justify-between gap-1.5 sm:gap-2">
           <div>
             <div className="flex items-baseline gap-1">
-              <span className="text-lg font-heading font-extrabold text-black">
+              <span className="text-sm sm:text-lg font-heading font-extrabold text-black">
                 {isFree ? 'Free' : formatPaise(item.rentPerDayPaise)}
               </span>
-              {!isFree && <span className="text-[11px] text-neutral-500 font-medium">/ day</span>}
+              {!isFree && (
+                <span className="text-[10px] sm:text-[11px] text-neutral-500 font-medium">
+                  / day
+                </span>
+              )}
             </div>
-            <div className="text-[11px] text-neutral-400 font-medium">
+            <div className="text-[10px] sm:text-[11px] text-neutral-400 font-medium line-clamp-1">
               {item.depositPaise > 0
-                ? `Refundable deposit: ${formatPaise(item.depositPaise)}`
+                ? `Deposit: ${formatPaise(item.depositPaise)}`
                 : 'No security deposit'}
             </div>
           </div>
 
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 shrink-0">
+          <span className="inline-flex self-start sm:self-auto items-center px-1.5 sm:px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 shrink-0">
             Demo money
           </span>
         </div>

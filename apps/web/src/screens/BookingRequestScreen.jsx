@@ -183,7 +183,7 @@ export function BookingRequestScreen({
       </div>
 
       {/* Item Summary Card */}
-      <div className="bg-white rounded-3xl border border-neutral-200 p-5 shadow-xs flex items-center gap-4">
+      <div className="bg-white rounded-xl border border-neutral-200 p-5 shadow-xs flex items-center gap-4">
         {item.photos?.[0] && (
           <img
             src={item.photos[0]}
@@ -217,7 +217,7 @@ export function BookingRequestScreen({
 
       {/* Booking Form */}
       <form onSubmit={handleSubmit} className="space-y-5">
-        <div className="bg-white rounded-3xl border border-neutral-200 p-6 shadow-xs space-y-4">
+        <div className="bg-white rounded-xl border border-neutral-200 p-6 shadow-xs space-y-4">
           <h3 className="font-bold text-sm text-black flex items-center gap-2">
             <Calendar className="w-4 h-4 text-black" /> Select Reservation Dates
           </h3>
@@ -263,7 +263,7 @@ export function BookingRequestScreen({
 
         {/* Price & Hold Breakdown */}
         {numDays > 0 && (
-          <div className="bg-white rounded-3xl border border-neutral-200 p-6 shadow-xs space-y-3">
+          <div className="bg-white rounded-xl border border-neutral-200 p-6 shadow-xs space-y-3">
             <h3 className="font-bold text-sm text-black">Payment &amp; Escrow Breakdown</h3>
 
             <div className="flex justify-between text-sm text-neutral-600">
@@ -295,7 +295,7 @@ export function BookingRequestScreen({
         )}
 
         {/* Wallet Status */}
-        <div className="bg-neutral-50 rounded-3xl border border-neutral-200 p-5 flex items-center justify-between">
+        <div className="bg-neutral-50 rounded-xl border border-neutral-200 p-5 flex items-center justify-between">
           <div>
             <p className="text-xs text-neutral-500">Available demo wallet balance</p>
             <p className="text-base font-black text-black">{formatPaise(availablePaise)}</p>
@@ -304,7 +304,7 @@ export function BookingRequestScreen({
             <button
               type="button"
               onClick={() => onNavigate('wallet')}
-              className="px-4 py-2 bg-black hover:bg-neutral-800 text-white text-xs font-bold rounded-full transition shadow-xs"
+              className="px-4 py-2 bg-black hover:bg-neutral-800 text-white text-xs font-bold rounded-lg transition shadow-xs"
             >
               Add demo funds
             </button>

@@ -207,7 +207,7 @@ export function ManageAvailabilityPanel({
       )}
 
       {/* Compact Airbnb-Style 1-Month Calendar */}
-      <div className="max-w-[340px] mx-auto border border-neutral-200 rounded-3xl p-5 bg-white shadow-xs space-y-3">
+      <div className="max-w-[340px] mx-auto border border-neutral-200 rounded-xl p-5 bg-white shadow-xs space-y-3">
         {/* Centered Month Header with Flanking Arrows */}
         <div className="flex items-center justify-between">
           <button
@@ -369,7 +369,7 @@ export function ManageAvailabilityPanel({
                   onClick={() =>
                     onChangeDraftBlockedDates?.(draftBlockedDates.filter((x) => x !== d))
                   }
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-neutral-100 hover:bg-neutral-200 text-[11px] font-semibold text-black"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-[11px] font-semibold text-black"
                 >
                   <span>{formatDisplayDate(d)}</span>
                   <X className="w-3 h-3 text-neutral-500" />
@@ -408,7 +408,7 @@ export function ManageAvailabilityPanel({
                   const ok = await onBlockDates?.(pendingSelection);
                   if (ok) setPendingSelection([]);
                 }}
-                className="flex-1 py-2 px-3 rounded-full bg-black hover:bg-neutral-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                className="flex-1 py-2 px-3 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
                 <Lock className="w-3.5 h-3.5" />
                 <span>{saving ? 'Saving...' : 'Block Selected'}</span>
@@ -422,7 +422,7 @@ export function ManageAvailabilityPanel({
                   const ok = await onUnblockDates?.(pendingSelection);
                   if (ok) setPendingSelection([]);
                 }}
-                className="flex-1 py-2 px-3 rounded-full bg-white border border-black hover:bg-neutral-100 text-black text-xs font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                className="flex-1 py-2 px-3 rounded-lg bg-white border border-black hover:bg-neutral-100 text-black text-xs font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
                 <Check className="w-3.5 h-3.5" />
                 <span>{saving ? 'Saving...' : 'Unblock Selected'}</span>

@@ -262,7 +262,7 @@ export function OnboardingScreen({ onNavigate }) {
 
           {/* Right Column: Hero Visual Artwork */}
           <div className="lg:col-span-6 relative">
-            <div className="relative rounded-3xl overflow-hidden shadow-xl aspect-[4/3] border border-neutral-200 bg-neutral-100">
+            <div className="relative rounded-xl overflow-hidden shadow-xl aspect-[4/3] border border-neutral-200 bg-neutral-100">
               <img
                 src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1200&q=80"
                 alt="Community members collaborating and sharing equipment"
@@ -331,7 +331,7 @@ export function OnboardingScreen({ onNavigate }) {
 
       {/* 4."PLAN FOR LATER" (Uber Reserve Split Feature Card) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 reveal-section">
-        <div className="bg-neutral-50 border border-neutral-200 rounded-3xl p-8 sm:p-12">
+        <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-8 sm:p-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             {/* Left side */}
             <div className="lg:col-span-7 space-y-4">
@@ -348,7 +348,7 @@ export function OnboardingScreen({ onNavigate }) {
                 <button
                   type="button"
                   onClick={() => onNavigate('items')}
-                  className="px-6 py-3 bg-black hover:bg-neutral-800 text-white font-bold text-xs rounded-full transition flex items-center gap-2"
+                  className="px-6 py-3 bg-black hover:bg-neutral-800 text-white font-bold text-xs rounded-lg transition flex items-center gap-2"
                 >
                   <span>Reserve an item</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -414,14 +414,14 @@ export function OnboardingScreen({ onNavigate }) {
               <button
                 type="button"
                 onClick={() => onNavigate('communities')}
-                className="px-6 py-3 bg-white hover:bg-neutral-100 text-black font-bold text-xs rounded-full transition"
+                className="px-6 py-3 bg-white hover:bg-neutral-100 text-black font-bold text-xs rounded-lg transition"
               >
                 Join a community
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('signup')}
-                className="px-6 py-3 bg-neutral-800 hover:bg-neutral-700 text-white font-bold text-xs rounded-full transition border border-neutral-700"
+                className="px-6 py-3 bg-neutral-800 hover:bg-neutral-700 text-white font-bold text-xs rounded-lg transition border border-neutral-700"
               >
                 Sign up free
               </button>
@@ -429,7 +429,7 @@ export function OnboardingScreen({ onNavigate }) {
           </div>
 
           <div className="lg:col-span-4 flex justify-center">
-            <div className="p-8 rounded-3xl bg-neutral-900 border border-neutral-800 text-center space-y-4 w-full max-w-sm">
+            <div className="p-8 rounded-xl bg-neutral-900 border border-neutral-800 text-center space-y-4 w-full max-w-sm">
               <Shield className="w-12 h-12 text-white mx-auto" />
               <div className="text-2xl font-bold text-white">100% Deposit Protected</div>
               <p className="text-xs text-neutral-400">
@@ -444,7 +444,7 @@ export function OnboardingScreen({ onNavigate }) {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 reveal-section">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           {/* Left: Graphic Mockup */}
-          <div className="lg:col-span-6 bg-neutral-50 rounded-3xl p-8 border border-neutral-200">
+          <div className="lg:col-span-6 bg-neutral-50 rounded-xl p-8 border border-neutral-200">
             <div className="bg-white rounded-2xl border border-neutral-200 shadow-sm p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
                 <div className="flex items-center gap-2">
@@ -606,7 +606,7 @@ export function OnboardingScreen({ onNavigate }) {
               <button
                 type="button"
                 onClick={() => onNavigate('communities')}
-                className="px-6 py-3 bg-white hover:bg-neutral-100 text-black font-bold text-xs rounded-full transition"
+                className="px-6 py-3 bg-white hover:bg-neutral-100 text-black font-bold text-xs rounded-lg transition"
               >
                 Create a community
               </button>

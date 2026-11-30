@@ -114,9 +114,8 @@ describe('Portal App Authentication and Safety Guards', () => {
       form1.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     });
 
-    // Verified and dashboard rendered with Demo money indicator and navigation
+    // Verified and dashboard rendered with navigation
     expect(container.textContent).toContain('BorrowLoop Operations Portal');
-    expect(container.textContent).toContain('Demo money');
     expect(container.textContent).toContain('Disputes Queue');
     expect(container.textContent).toContain('Reports & Moderation');
     expect(container.textContent).toContain('User Lookup');

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { Users, Search, Calendar, Wallet, User as UserIcon } from 'lucide-react';
 import { applyBrandTokens, BRAND } from './brand.js';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
@@ -86,7 +86,7 @@ class AppErrorBoundary extends React.Component {
               onClick={() => {
                 window.location.href = '/';
               }}
-              className="px-6 py-3 bg-black hover:bg-neutral-800 text-white text-xs font-bold rounded-full transition"
+              className="px-6 py-3 bg-black hover:bg-neutral-800 text-white text-xs font-bold rounded-lg transition"
             >
               Back to home
             </button>
@@ -464,11 +464,39 @@ function MainAppShell() {
   }, [currentScreen]);
 
   const isProtectedRoute = !PUBLIC_SCREENS.has(currentScreen);
+  const [mobileHeaderHidden, setMobileHeaderHidden] = useState(false);
+  const lastScrollYRef = useRef(0);
+
+  useEffect(() => {
+    setMobileHeaderHidden(false);
+    lastScrollYRef.current = typeof window !== 'undefined' ? window.scrollY || 0 : 0;
+  }, [currentScreen]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onScroll = () => {
+      const currentY = Math.max(0, window.scrollY || 0);
+      if (currentY < 16) {
+        setMobileHeaderHidden(false);
+      } else if (currentY - lastScrollYRef.current > 6) {
+        setMobileHeaderHidden(true);
+      } else if (lastScrollYRef.current - currentY > 4) {
+        setMobileHeaderHidden(false);
+      }
+      lastScrollYRef.current = currentY;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-text">
       {/* Top Header (Uber sleek black aesthetic) */}
-      <header className="sticky top-0 z-40 bg-black text-white px-4 sm:px-8 py-3.5 flex items-center justify-between border-b border-neutral-800">
+      <header
+        className={`sticky top-0 z-40 bg-black text-white px-4 sm:px-8 py-3.5 flex items-center justify-between border-b border-neutral-800 transition-transform duration-200 md:translate-y-0 ${
+          mobileHeaderHidden ? '-translate-y-full' : 'translate-y-0'
+        }`}
+      >
         <div className="flex items-center gap-8">
           <div
             className="flex items-center gap-2.5 cursor-pointer"
@@ -542,10 +570,6 @@ function MainAppShell() {
 
         {/* Header Right */}
         <div className="flex items-center gap-3">
-          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-400 text-black shadow-xs">
-            Demo money
-          </span>
-
           {loading && !user ? (
             <div
               aria-label="Checking session"
@@ -576,7 +600,7 @@ function MainAppShell() {
               <button
                 type="button"
                 onClick={() => navigateTo('wallet')}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-white rounded-full text-xs font-bold transition border border-neutral-700"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-white rounded-lg text-xs font-bold transition border border-neutral-700"
               >
                 <Wallet className="w-3.5 h-3.5 text-white" />
                 <span>Wallet</span>
@@ -584,12 +608,10 @@ function MainAppShell() {
               <button
                 type="button"
                 onClick={() => navigateTo('profile')}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white rounded-full text-xs font-semibold transition border border-neutral-700"
+                aria-label="Profile"
+                className="p-2 text-neutral-300 hover:text-white transition"
               >
-                <UserIcon className="w-3.5 h-3.5 text-white" />
-                <span className="max-w-[90px] truncate">
-                  {user.name?.split(' ')[0] || 'Account'}
-                </span>
+                <UserIcon className="w-5 h-5" />
               </button>
             </div>
           ) : (
@@ -604,7 +626,7 @@ function MainAppShell() {
               <button
                 type="button"
                 onClick={() => navigateTo('signup')}
-                className="bg-white hover:bg-neutral-200 text-black px-4 py-2 rounded-full font-bold text-xs sm:text-sm transition shadow-xs"
+                className="bg-white hover:bg-neutral-200 text-black px-4 py-2 rounded-lg font-bold text-xs sm:text-sm transition shadow-xs"
               >
                 Sign up
               </button>
@@ -620,7 +642,7 @@ function MainAppShell() {
             {loading ? (
               <DetailPageSkeleton />
             ) : (
-              <div className="max-w-md mx-auto bg-white border border-neutral-200 rounded-3xl p-8 text-center space-y-4 shadow-xs">
+              <div className="max-w-md mx-auto bg-white border border-neutral-200 rounded-xl p-8 text-center space-y-4 shadow-xs">
                 <h2 className="text-lg font-heading font-bold text-black">
                   Unable to verify your session
                 </h2>
@@ -631,14 +653,14 @@ function MainAppShell() {
                   <button
                     type="button"
                     onClick={() => retrySessionCheck()}
-                    className="px-5 py-2.5 rounded-full bg-black hover:bg-neutral-800 text-white text-xs font-bold transition"
+                    className="px-5 py-2.5 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-bold transition"
                   >
                     Retry
                   </button>
                   <button
                     type="button"
                     onClick={() => navigateTo('login')}
-                    className="px-5 py-2.5 rounded-full border border-neutral-300 hover:border-black text-black text-xs font-bold transition"
+                    className="px-5 py-2.5 rounded-lg border border-neutral-300 hover:border-black text-black text-xs font-bold transition"
                   >
                     Log in
                   </button>
