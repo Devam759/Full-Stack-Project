@@ -10,6 +10,7 @@ import logger, { REDACTED_PATHS } from './common/logger.js';
 import requestIdMiddleware from './common/requestId.js';
 import errorHandler from './common/errorHandler.js';
 import createRateLimiter from './common/rateLimiter.js';
+import verifyRecaptcha from './middleware/recaptcha.js';
 import { getRedisClient } from './redis.js';
 
 import healthRouter from './routes/health.js';
@@ -61,7 +62,13 @@ export function createApp() {
       },
       credentials: true,
       methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key', 'X-Request-Id'],
+      allowedHeaders: [
+        'Content-Type',
+        'Authorization',
+        'Idempotency-Key',
+        'X-Request-Id',
+        'X-Recaptcha-Token',
+      ],
       exposedHeaders: ['X-Request-Id', 'RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset'],
     }),
   );
@@ -105,6 +112,9 @@ export function createApp() {
   // Interactive Swagger API documentation (Part C)
   app.use('/v1/docs', docsRouter);
   app.get('/docs', (_req, res) => res.redirect('/v1/docs'));
+
+  // Google reCAPTCHA v3 verification for mutating /v1 endpoints (active when RECAPTCHA_SECRET_KEY is set)
+  app.use('/v1', verifyRecaptcha);
 
   // Module routes
   app.use('/v1/auth', authRouter);

@@ -1,8 +1,12 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { ClerkProvider } from '@clerk/react';
+import { Analytics } from '@vercel/analytics/react';
+import { loadRecaptcha } from './utils/recaptcha.js';
 import App from './App.jsx';
 import './index.css';
+
+loadRecaptcha();
 
 // Route relative /v1/* API calls through VITE_API_URL in all environments
 const apiBase = (import.meta.env.VITE_API_URL || 'http://localhost:4000/v1').replace(/\/$/, '');
@@ -38,5 +42,6 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     ) : (
       <App />
     )}
+    <Analytics />
   </React.StrictMode>,
 );

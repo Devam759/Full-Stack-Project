@@ -1,4 +1,9 @@
+import { getRecaptchaToken } from '../utils/recaptcha.js';
+
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4000/v1';
+
+const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const RECAPTCHA_EXEMPT_ENDPOINTS = new Set(['/auth/refresh', '/auth/logout']);
 
 let accessToken = null;
 let inFlight401Refresh = null;
@@ -56,6 +61,19 @@ export async function apiRequest(endpoint, options = {}) {
 
   if (accessToken) {
     headers.Authorization = `Bearer ${accessToken}`;
+  }
+
+  const method = (fetchOptions.method || 'GET').toUpperCase();
+  if (
+    !endpoint.startsWith('http') &&
+    MUTATING_METHODS.has(method) &&
+    !RECAPTCHA_EXEMPT_ENDPOINTS.has(endpoint) &&
+    !headers['X-Recaptcha-Token']
+  ) {
+    const recaptchaToken = await getRecaptchaToken(method.toLowerCase());
+    if (recaptchaToken) {
+      headers['X-Recaptcha-Token'] = recaptchaToken;
+    }
   }
 
   let controller = null;
