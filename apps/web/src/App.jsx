@@ -19,9 +19,6 @@ const NotificationsScreen = lazy(() =>
 const PhotoUploadStep = lazy(() =>
   import('./screens/PhotoUploadStep.jsx').then((m) => ({ default: m.PhotoUploadStep })),
 );
-const VerifyEmailScreen = lazy(() =>
-  import('./screens/VerifyEmailScreen.jsx').then((m) => ({ default: m.VerifyEmailScreen })),
-);
 const ProfileScreen = lazy(() =>
   import('./screens/ProfileScreen.jsx').then((m) => ({ default: m.ProfileScreen })),
 );
@@ -60,12 +57,6 @@ const BookingDetailScreen = lazy(() =>
 );
 const DisputeDetailScreen = lazy(() =>
   import('./screens/DisputeDetailScreen.jsx').then((m) => ({ default: m.DisputeDetailScreen })),
-);
-const ForgotPasswordScreen = lazy(() =>
-  import('./screens/ForgotPasswordScreen.jsx').then((m) => ({ default: m.ForgotPasswordScreen })),
-);
-const ResetPasswordScreen = lazy(() =>
-  import('./screens/ResetPasswordScreen.jsx').then((m) => ({ default: m.ResetPasswordScreen })),
 );
 
 class AppErrorBoundary extends React.Component {
@@ -111,9 +102,6 @@ function parseRouteFromPath(path, isAuthenticated) {
   if (path === '/signup') return { screen: 'signup' };
   if (path === '/login') return { screen: 'login' };
   if (path === '/sso-callback') return { screen: 'sso-callback' };
-  if (path === '/verify-email') return { screen: 'verify-email' };
-  if (path === '/forgot-password') return { screen: 'forgot-password' };
-  if (path === '/reset-password') return { screen: 'reset-password' };
   if (path === '/notifications') return { screen: 'notifications' };
   if (path === '/wallet') return { screen: 'wallet' };
   if (path === '/profile') return { screen: 'profile' };
@@ -162,12 +150,6 @@ function getPathForScreen(screen, params = {}) {
       return '/login';
     case 'sso-callback':
       return '/sso-callback';
-    case 'verify-email':
-      return '/verify-email';
-    case 'forgot-password':
-      return '/forgot-password';
-    case 'reset-password':
-      return `/reset-password${params.token ? `?token=${params.token}` : ''}`;
     case 'notifications':
       return '/notifications';
     case 'wallet':
@@ -205,16 +187,7 @@ function getPathForScreen(screen, params = {}) {
   }
 }
 
-const PUBLIC_SCREENS = new Set([
-  'onboarding',
-  'signup',
-  'login',
-  'sso-callback',
-  'verify-email',
-  'forgot-password',
-  'reset-password',
-  'not-found',
-]);
+const PUBLIC_SCREENS = new Set(['onboarding', 'signup', 'login', 'sso-callback', 'not-found']);
 
 function MainAppShell() {
   const {
@@ -232,16 +205,7 @@ function MainAppShell() {
       ? parseRouteFromPath(window.location.pathname, Boolean(user))
       : { screen: user ? 'communities' : 'onboarding' };
 
-  const getQueryToken = () => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      return params.get('token') || '';
-    }
-    return '';
-  };
-
   const [currentScreen, setCurrentScreen] = useState(initialRoute.screen);
-  const [resetToken] = useState(getQueryToken);
   const [selectedCommunityId, setSelectedCommunityId] = useState(initialRoute.communityId || null);
   const [selectedItemId, setSelectedItemId] = useState(initialRoute.itemId || null);
   const [selectedBookingId, setSelectedBookingId] = useState(initialRoute.bookingId || null);
@@ -407,14 +371,6 @@ function MainAppShell() {
         description:
           'Create your BorrowLoop account and start sharing tools and gear with neighbors.',
       },
-      'forgot-password': {
-        title: 'Reset Your Password | BorrowLoop',
-        description: 'Request a password reset link for your BorrowLoop account.',
-      },
-      'reset-password': {
-        title: 'Create New Password | BorrowLoop',
-        description: 'Set a new password for your BorrowLoop account.',
-      },
       'dispute-detail': {
         title: 'Dispute Resolution Case | BorrowLoop',
         description: 'Review dispute evidence, timeline, and resolution status.',
@@ -468,9 +424,6 @@ function MainAppShell() {
       'booking-detail',
       'profile',
       'notifications',
-      'reset-password',
-      'forgot-password',
-      'verify-email',
       'photo-step',
       'create-item',
       'dispute-detail',
@@ -739,28 +692,17 @@ function MainAppShell() {
             )}
 
             {/* Focused Auth and Form Screens */}
-            {['forgot-password', 'reset-password', 'verify-email', 'photo-step'].includes(
-              currentScreen,
-            ) && (
+            {currentScreen === 'photo-step' && (
               <div
                 key={currentScreen}
                 className="max-w-md mx-auto px-4 py-10 w-full animate-page-enter"
               >
-                {currentScreen === 'forgot-password' && (
-                  <ForgotPasswordScreen onNavigate={navigateTo} />
-                )}
-                {currentScreen === 'reset-password' && (
-                  <ResetPasswordScreen initialToken={resetToken} onNavigate={navigateTo} />
-                )}
-                {currentScreen === 'verify-email' && <VerifyEmailScreen onNavigate={navigateTo} />}
-                {currentScreen === 'photo-step' && (
-                  <PhotoUploadStep
-                    onComplete={() => {
-                      setRequiresPhoto(false);
-                      navigateTo('communities');
-                    }}
-                  />
-                )}
+                <PhotoUploadStep
+                  onComplete={() => {
+                    setRequiresPhoto(false);
+                    navigateTo('communities');
+                  }}
+                />
               </div>
             )}
 
@@ -977,9 +919,6 @@ function MainAppShell() {
           'onboarding',
           'login',
           'signup',
-          'forgot-password',
-          'reset-password',
-          'verify-email',
           'photo-step',
           'not-found',
           'create-item',

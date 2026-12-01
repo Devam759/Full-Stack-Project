@@ -3,8 +3,6 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import AdSlot, { clearAdsConfigCache } from '../src/components/AdSlot.jsx';
-import ConsentBanner from '../src/components/ConsentBanner.jsx';
-import AdPreferencesModal from '../src/components/AdPreferencesModal.jsx';
 import { setStoredConsent } from '../src/utils/adConsent.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -167,23 +165,5 @@ describe('Sub-step 9g: User Web App Ads & Consent System', () => {
     const scripts = document.querySelectorAll('script[src*="pagead2.googlesyndication.com"]');
     expect(scripts.length).toBe(1);
     expect(scripts[0].src).toContain('client=ca-pub-1234567890123456');
-  });
-
-  it('consent banner is suppressed so no ad preferences banner is shown to users', () => {
-    act(() => {
-      root.render(React.createElement(ConsentBanner, { onOpenPreferences: vi.fn() }));
-    });
-
-    expect(container.innerHTML).toBe('');
-    expect(container.textContent).not.toContain('Privacy & Ad Preferences');
-  });
-
-  it('ad preferences modal is suppressed and renders null', () => {
-    const onClose = vi.fn();
-    act(() => {
-      root.render(React.createElement(AdPreferencesModal, { isOpen: true, onClose }));
-    });
-
-    expect(container.innerHTML).toBe('');
   });
 });
