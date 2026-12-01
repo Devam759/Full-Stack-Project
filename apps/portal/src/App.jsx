@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ShieldAlert,
   Users,
@@ -31,6 +31,66 @@ import AdminAuditLog from './components/admin/AdminAuditLog.jsx';
 import AdminAds from './components/admin/AdminAds.jsx';
 
 import { maskEmail } from './utils.js';
+
+const PORTAL_PAGE_META = {
+  'admin-overview': {
+    title: 'Platform Overview | BorrowLoop Operations Portal',
+    description: 'Monitor BorrowLoop liquidity, active bookings, and platform metrics.',
+  },
+  'admin-users': {
+    title: 'User Management | BorrowLoop Operations Portal',
+    description: 'Review user accounts, trust scores, and safety actions.',
+  },
+  'admin-communities': {
+    title: 'Communities | BorrowLoop Operations Portal',
+    description: 'Manage neighborhood circles and community moderation.',
+  },
+  'admin-staff': {
+    title: 'Staff & Agents | BorrowLoop Operations Portal',
+    description: 'Promote, manage, and audit BorrowLoop Care Agents and Admins.',
+  },
+  'admin-appeals': {
+    title: 'Appeals | BorrowLoop Operations Portal',
+    description: 'Review escalated user and dispute resolution appeals.',
+  },
+  'admin-reconciliation': {
+    title: 'Ledger Reconciliation | BorrowLoop Operations Portal',
+    description: 'Audit zero-sum double-entry wallet ledger reconciliation runs.',
+  },
+  'admin-audit': {
+    title: 'Audit Log | BorrowLoop Operations Portal',
+    description: 'Inspect immutable administrative and staff audit logs.',
+  },
+  'admin-ads': {
+    title: 'Ads & Sponsorships | BorrowLoop Operations Portal',
+    description: 'Manage BorrowLoop marketplace ad placements and campaigns.',
+  },
+  disputes: {
+    title: 'Disputes Queue | BorrowLoop Operations Portal',
+    description: 'Review evidence and execute binding double-entry dispute settlements.',
+  },
+  moderation: {
+    title: 'Reports & Moderation | BorrowLoop Operations Portal',
+    description: 'Triage user, item, and community safety reports.',
+  },
+  users: {
+    title: 'User Lookup | BorrowLoop Operations Portal',
+    description: 'Look up member profiles, trust history, and booking records.',
+  },
+  settings: {
+    title: 'System Status | BorrowLoop Operations Portal',
+    description: 'View BorrowLoop Operations Portal system configuration and status.',
+  },
+};
+
+function BrandLogo({ className = 'w-8 h-8 text-white' }) {
+  return (
+    <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+      <circle cx="16" cy="16" r="14" stroke="currentColor" strokeWidth="3" />
+      <path d="M11 16a5 5 0 0 1 10 0 5 5 0 0 1-10 0Z" stroke="currentColor" strokeWidth="2.5" />
+    </svg>
+  );
+}
 
 export function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -96,13 +156,36 @@ export function App() {
 
   const isAdmin = currentUser?.role === 'admin';
 
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const meta = !isAuthenticated
+      ? {
+          title: 'Sign In | BorrowLoop Operations Portal',
+          description:
+            'Sign in to the BorrowLoop Operations Portal for Care Agents and Platform Admins.',
+        }
+      : PORTAL_PAGE_META[activeNav] || {
+          title: 'BorrowLoop Operations Portal | Staff & Admin Workspace',
+          description: 'BorrowLoop Operations Portal for Care Agents and Platform Admins.',
+        };
+
+    document.title = meta.title;
+    let descEl = document.querySelector('meta[name="description"]');
+    if (!descEl) {
+      descEl = document.createElement('meta');
+      descEl.setAttribute('name', 'description');
+      document.head.appendChild(descEl);
+    }
+    descEl.setAttribute('content', meta.description);
+  }, [isAuthenticated, activeNav]);
+
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-neutral-50 p-4">
         <div className="max-w-md w-full bg-white rounded-2xl border border-neutral-200 shadow-sm p-8 space-y-6 animate-page-enter">
           <div className="flex items-center justify-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-black flex items-center justify-center text-white font-black text-base tracking-tight">
-              BL
+            <div className="w-10 h-10 rounded-xl bg-black flex items-center justify-center text-white shrink-0">
+              <BrandLogo className="w-6 h-6 text-white" />
             </div>
             <div>
               <h1 className="font-heading font-black text-lg text-black tracking-tight">
@@ -169,9 +252,7 @@ export function App() {
     <div className="min-h-screen flex flex-col bg-white text-black">
       <header className="sticky top-0 z-40 bg-black text-white border-b border-neutral-800 px-6 py-3.5 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center text-black font-black text-sm tracking-tight">
-            BL
-          </div>
+          <BrandLogo className="w-7 h-7 text-white shrink-0" />
           <div>
             <h1 className="font-heading font-black text-base text-white tracking-tight">
               BorrowLoop Operations Portal

@@ -1,0 +1,17 @@
+{
+  "name": "BorrowLoop Operations Portal",
+  "short_name": "BorrowLoop Ops",
+  "description": "Internal Care Agent & Admin Operations Portal for BorrowLoop dispute resolution, moderation, and ledger reconciliation.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

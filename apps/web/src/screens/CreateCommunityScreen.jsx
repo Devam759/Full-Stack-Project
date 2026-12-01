@@ -18,20 +18,9 @@ import { BUSINESS_CONFIG } from '@borrowloop/shared';
 import { apiRequest, toFriendlyErrorMessage } from '../api/client.js';
 
 const STEPS = [
-  { id: 1, title: 'Basic Info', subtitle: 'Name, category & location' },
+  { id: 1, title: 'Basic Info', subtitle: 'Name, description & location' },
   { id: 2, title: 'Cover & Settings', subtitle: 'Banner, privacy & rules' },
   { id: 3, title: 'Review & Create', subtitle: 'Confirm and publish' },
-];
-
-const CATEGORIES = BUSINESS_CONFIG.COMMUNITY_CATEGORIES || [
-  'College / University',
-  'Residential Society',
-  'Neighborhood',
-  'Sports & Fitness',
-  'Technology',
-  'Books & Education',
-  'Hobbies & Interests',
-  'Other',
 ];
 
 function fileToResizedDataUrl(file, maxWidth = 1200) {
@@ -63,7 +52,6 @@ export function CreateCommunityScreen({ onBack, onCreated }) {
   // Step 1: Basic Information
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [category, setCategory] = useState('Neighborhood');
   const [country, setCountry] = useState('India');
   const [stateName, setStateName] = useState('');
   const [city, setCity] = useState('');
@@ -126,10 +114,6 @@ export function CreateCommunityScreen({ onBack, onCreated }) {
       errors.description = 'Please provide a description of at least 10 characters.';
     } else if (description.trim().length > 500) {
       errors.description = 'Description cannot exceed 500 characters.';
-    }
-
-    if (!category) {
-      errors.category = 'Please select a community category.';
     }
 
     if (!city.trim() || city.trim().length < 2) {
@@ -256,7 +240,6 @@ export function CreateCommunityScreen({ onBack, onCreated }) {
       const payload = {
         name: name.trim(),
         description: description.trim(),
-        category,
         coverImageUrl: coverImageUrl || '',
         country: country.trim(),
         state: stateName.trim(),
@@ -404,31 +387,6 @@ export function CreateCommunityScreen({ onBack, onCreated }) {
               />
               {fieldErrors.name && (
                 <p className="text-xs text-red-600 mt-1 font-medium">{fieldErrors.name}</p>
-              )}
-            </div>
-
-            {/* Community Category */}
-            <div>
-              <label className="block text-xs font-bold text-neutral-800 mb-1.5">
-                Community Category <span className="text-red-500">*</span>
-              </label>
-              <select
-                aria-label="Community Category"
-                value={category}
-                onChange={(e) => {
-                  setCategory(e.target.value);
-                  setFieldErrors((prev) => ({ ...prev, category: undefined }));
-                }}
-                className="w-full px-3.5 py-2.5 bg-neutral-50 focus:bg-white border border-neutral-200 focus:border-black rounded-xl text-sm outline-none transition"
-              >
-                {CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-              {fieldErrors.category && (
-                <p className="text-xs text-red-600 mt-1 font-medium">{fieldErrors.category}</p>
               )}
             </div>
 
@@ -803,12 +761,6 @@ export function CreateCommunityScreen({ onBack, onCreated }) {
                   Community Name
                 </span>
                 <p className="text-sm font-bold text-black mt-0.5">{name}</p>
-              </div>
-              <div>
-                <span className="text-neutral-400 font-semibold uppercase tracking-wider text-[10px]">
-                  Category
-                </span>
-                <p className="text-sm font-bold text-black mt-0.5">{category}</p>
               </div>
               <div>
                 <span className="text-neutral-400 font-semibold uppercase tracking-wider text-[10px]">

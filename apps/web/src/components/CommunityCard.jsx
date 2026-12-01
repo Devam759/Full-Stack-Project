@@ -146,10 +146,10 @@ export function CommunityCard({ community, onOpen, onJoin, joiningId }) {
   return (
     <article
       onClick={() => onOpen(commId)}
-      className="group bg-white rounded-2xl border border-[#E4E4E1] hover:border-[#171717] p-4 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 motion-reduce:transition-none motion-reduce:transform-none cursor-pointer flex flex-col sm:flex-row gap-4 sm:gap-5 items-stretch h-full"
+      className="group bg-white rounded-2xl border border-[#E4E4E1] hover:border-[#171717] p-2.5 sm:p-4 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 motion-reduce:transition-none motion-reduce:transform-none cursor-pointer flex flex-col lg:flex-row gap-2.5 sm:gap-4 items-stretch h-full"
     >
       {/* LEFT SIDE: Cover Image + Public/Private Badge */}
-      <div className="relative w-full sm:w-44 md:w-48 aspect-[4/3] min-h-[144px] shrink-0 rounded-xl bg-[#F0F0EE] overflow-hidden">
+      <div className="relative w-full lg:w-44 aspect-[4/3] min-h-[96px] sm:min-h-[136px] shrink-0 rounded-xl bg-[#F0F0EE] overflow-hidden">
         {community.coverImageUrl && !imgError ? (
           <img
             src={community.coverImageUrl}
@@ -193,39 +193,26 @@ export function CommunityCard({ community, onOpen, onJoin, joiningId }) {
             )}
           </div>
 
-          <h3 className="font-heading font-bold text-base text-[#171717] leading-snug line-clamp-1">
+          <h3 className="font-heading font-bold text-xs sm:text-base text-[#171717] leading-snug line-clamp-2 sm:line-clamp-1">
             {community.name}
           </h3>
-
-          {community.description ? (
-            <p className="text-xs text-[#777777] line-clamp-2 leading-relaxed max-w-prose">
-              {community.description}
-            </p>
-          ) : (
-            community.type === 'private' &&
-            !isMember && (
-              <p className="text-xs text-[#777777] italic line-clamp-2">
-                Private circle • Join to view community details and listings.
-              </p>
-            )
-          )}
         </div>
 
-        <div className="pt-2.5 border-t border-[#E4E4E1] flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-3 text-xs text-[#777777]">
+        <div className="pt-2 sm:pt-2.5 border-t border-[#E4E4E1] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] sm:text-xs text-[#777777]">
             <span className="inline-flex items-center gap-1 font-semibold text-[#171717]">
-              <Users className="w-3.5 h-3.5 text-[#777777]" />
+              <Users className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#777777]" />
               <span>{community.memberCount ?? 0} members</span>
             </span>
             {typeof community.itemCount === 'number' && (
               <span className="inline-flex items-center gap-1">
-                <Package className="w-3.5 h-3.5 text-[#777777]" />
+                <Package className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#777777]" />
                 <span>{community.itemCount} items</span>
               </span>
             )}
           </div>
 
-          <div className="shrink-0">
+          <div className="w-full sm:w-auto shrink-0">
             {isCreator || isMember ? (
               <button
                 type="button"
@@ -233,13 +220,13 @@ export function CommunityCard({ community, onOpen, onJoin, joiningId }) {
                   e.stopPropagation();
                   onOpen(commId);
                 }}
-                className="py-1.5 px-3.5 rounded-lg bg-[#171717] hover:bg-neutral-800 text-white text-xs font-bold inline-flex items-center gap-1.5 transition"
+                className="w-full sm:w-auto justify-center py-1.5 px-2.5 sm:px-3.5 rounded-lg bg-[#171717] hover:bg-neutral-800 text-white text-[11px] sm:text-xs font-bold inline-flex items-center gap-1.5 transition"
               >
                 <span>{isCreator ? 'Open & Manage' : 'Joined • Open'}</span>
                 <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform motion-reduce:transition-none" />
               </button>
             ) : isPending ? (
-              <span className="inline-block py-1.5 px-3.5 rounded-lg bg-[#F0F0EE] text-[#777777] text-xs font-bold border border-[#E4E4E1]">
+              <span className="block sm:inline-block text-center py-1.5 px-2.5 sm:px-3.5 rounded-lg bg-[#F0F0EE] text-[#777777] text-[11px] sm:text-xs font-bold border border-[#E4E4E1]">
                 Request Pending
               </span>
             ) : (
@@ -250,7 +237,7 @@ export function CommunityCard({ community, onOpen, onJoin, joiningId }) {
                   e.stopPropagation();
                   onJoin(community);
                 }}
-                className="py-1.5 px-3.5 rounded-lg border border-[#171717] bg-white hover:bg-[#171717] text-[#171717] hover:text-white text-xs font-bold inline-flex items-center gap-1.5 transition disabled:opacity-50"
+                className="w-full sm:w-auto justify-center py-1.5 px-2.5 sm:px-3.5 rounded-lg border border-[#171717] bg-white hover:bg-[#171717] text-[#171717] hover:text-white text-[11px] sm:text-xs font-bold inline-flex items-center gap-1.5 transition disabled:opacity-50"
               >
                 <span>
                   {joiningId === commId

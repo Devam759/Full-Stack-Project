@@ -239,7 +239,6 @@ export function CommunitiesScreen({ onSelectCommunity, onCreateCommunity }) {
           >
             <Plus className="w-4 h-4" />
             <span>Create Community</span>
-            <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform motion-reduce:transition-none" />
           </button>
         )}
       </header>
@@ -396,39 +395,43 @@ export function CommunitiesScreen({ onSelectCommunity, onCreateCommunity }) {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="text-xs font-semibold text-[#777777] mr-1">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5 w-full lg:w-auto">
+            <span className="text-xs font-semibold text-[#777777] shrink-0">
               {displayedCommunities.length}{' '}
               {displayedCommunities.length === 1 ? 'community' : 'communities'}
             </span>
 
-            <select
-              value={filters.radiusMeters}
-              onChange={(e) => setFilters((f) => ({ ...f, radiusMeters: Number(e.target.value) }))}
-              aria-label="Distance radius"
-              className="px-3.5 py-2 bg-white border border-[#E4E4E1] hover:border-[#171717] rounded-xl text-xs font-bold text-[#171717] outline-none cursor-pointer transition"
-            >
-              <option value={1000}>Within 1 km</option>
-              <option value={5000}>Within 5 km</option>
-              <option value={10000}>Within 10 km</option>
-              <option value={25000}>Within 25 km</option>
-              <option value={50000}>Within 50 km</option>
-            </select>
-
-            <div className="relative">
-              <ArrowUpDown className="w-3.5 h-3.5 text-[#777777] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
               <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                aria-label="Sort communities"
-                className="pl-8 pr-4 py-2 bg-white border border-[#E4E4E1] hover:border-[#171717] rounded-xl text-xs font-bold text-[#171717] outline-none cursor-pointer transition"
+                value={filters.radiusMeters}
+                onChange={(e) =>
+                  setFilters((f) => ({ ...f, radiusMeters: Number(e.target.value) }))
+                }
+                aria-label="Distance radius"
+                className="w-full sm:w-auto px-2.5 sm:px-3.5 py-2 bg-white border border-[#E4E4E1] hover:border-[#171717] rounded-xl text-xs font-bold text-[#171717] outline-none cursor-pointer transition"
               >
-                {SORT_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    Sort: {opt.label}
-                  </option>
-                ))}
+                <option value={1000}>Within 1 km</option>
+                <option value={5000}>Within 5 km</option>
+                <option value={10000}>Within 10 km</option>
+                <option value={25000}>Within 25 km</option>
+                <option value={50000}>Within 50 km</option>
               </select>
+
+              <div className="relative w-full sm:w-auto">
+                <ArrowUpDown className="w-3.5 h-3.5 text-[#777777] absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  aria-label="Sort communities"
+                  className="w-full sm:w-auto pl-7 sm:pl-8 pr-2.5 sm:pr-4 py-2 bg-white border border-[#E4E4E1] hover:border-[#171717] rounded-xl text-xs font-bold text-[#171717] outline-none cursor-pointer transition truncate"
+                >
+                  {SORT_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      Sort: {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
         </div>
@@ -500,7 +503,7 @@ export function CommunitiesScreen({ onSelectCommunity, onCreateCommunity }) {
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-2 gap-3 sm:gap-6">
             {displayedCommunities.map((comm) => (
               <CommunityCard
                 key={comm.id || comm._id}

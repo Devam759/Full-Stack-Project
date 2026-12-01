@@ -18,21 +18,21 @@
   --font-body: 'Inter', system-ui, sans-serif;
   --radius-brand: 0.75rem;
 
-  /* Item Details Design Tokens */
-  --bg: #f6f4ef;
+  /* Item Details Design Tokens (BorrowLoop Brand Theme) */
+  --bg: #ffffff;
   --surface: #ffffff;
-  --ink: #141414;
-  --muted: #4a473f;
-  --line: #e4e0d5;
-  --line-strong: #d9d5ca;
-  --placeholder: #dad6ca;
-  --accent: #d6f23c;
-  --accent-soft: #f1f8c9;
-  --accent-ink: #3a4400;
-  --accent-ink-strong: #2b3200;
-  --tab-inactive: #b9b5aa;
-  --demo-bg: #f5e3a8;
-  --demo-ink: #4a3600;
+  --ink: #000000;
+  --muted: #5e5e5e;
+  --line: #e5e7eb;
+  --line-strong: #d1d5db;
+  --placeholder: #f3f4f6;
+  --accent: #ffffff;
+  --accent-soft: #ecfdf5;
+  --accent-ink: #05944f;
+  --accent-ink-strong: #065f46;
+  --tab-inactive: #9ca3af;
+  --demo-bg: #fef3c7;
+  --demo-ink: #92400e;
 }
 
 body {

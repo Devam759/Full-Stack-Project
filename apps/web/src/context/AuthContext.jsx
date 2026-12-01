@@ -79,7 +79,7 @@ function ClerkSessionBridge({
         return null;
       })
       .catch(() => {
-        onClerkError('Could not verify your session with Clerk. Please sign in again.');
+        onClerkError('Could not verify your session. Please sign in again.');
       })
       .finally(() => {
         exchangingRef.current = false;

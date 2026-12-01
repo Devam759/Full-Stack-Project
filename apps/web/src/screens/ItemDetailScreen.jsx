@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  ArrowLeft,
   AlertTriangle,
   Shield,
   ShieldCheck,
@@ -195,14 +194,6 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
     return (
       <div className="min-h-screen bg-[var(--bg)] px-4 py-6">
         <div className="max-w-[480px] mx-auto space-y-4">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="Back to items"
-            className="w-11 h-11 rounded-full bg-[var(--surface)] border border-[var(--line-strong)] flex items-center justify-center text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
-          >
-            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
-          </button>
           <div className="p-4 bg-[var(--surface)] border border-[var(--line)] text-[var(--ink)] rounded-[16px] text-sm">
             {error || 'Item not found or you do not have permission to view it.'}
           </div>
@@ -399,39 +390,24 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
         }}
       />
 
-      <div className="max-w-[480px] mx-auto">
+      <div className="max-w-[480px] mx-auto pt-4">
         {/* 1. Top Bar */}
-        <header className="px-4 py-3 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="Back to items"
-            className="w-11 h-11 rounded-full bg-[var(--surface)] border border-[var(--line-strong)] flex items-center justify-center text-[var(--ink)] hover:bg-[var(--bg)] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
-          >
-            <ArrowLeft className="w-5 h-5" strokeWidth={2} aria-hidden="true" />
-          </button>
-
-          <span className="font-heading font-bold text-[18px] tracking-tight text-[var(--ink)]">
-            BorrowLoop
-          </span>
-
-          {!isOwner ? (
+        {!isOwner && (
+          <header className="px-4 pb-2 flex items-center justify-end">
             <button
               type="button"
               onClick={() => setShowReportModal(true)}
               aria-label="Report item"
-              className="w-11 h-11 rounded-full bg-[var(--surface)] border border-[var(--line-strong)] flex items-center justify-center text-[var(--ink)] hover:bg-[var(--bg)] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
+              className="w-10 h-10 rounded-lg bg-[var(--surface)] border border-[var(--line-strong)] flex items-center justify-center text-[var(--ink)] hover:bg-[var(--placeholder)] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
             >
               <Flag className="w-[18px] h-[18px]" strokeWidth={2} aria-hidden="true" />
             </button>
-          ) : (
-            <div className="w-11 h-11" aria-hidden="true" />
-          )}
-        </header>
+          </header>
+        )}
 
         {/* 2. Item Image */}
         <div className="mx-4">
-          <div className="relative h-[270px] w-full rounded-[20px] overflow-hidden bg-[var(--placeholder)]">
+          <div className="relative h-[270px] w-full overflow-hidden bg-[var(--placeholder)]">
             {photos.length > 0 && !imageError ? (
               <img
                 src={photos[activePhotoIdx]}
@@ -446,15 +422,15 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
             )}
 
             {item.condition === 'new' && (
-              <span className="absolute top-3 left-3 px-3 py-1.5 rounded-full bg-[var(--ink)] text-[var(--accent)] text-[12px] font-semibold leading-none">
+              <span className="absolute top-3 left-3 px-3 py-1.5 rounded-lg bg-[var(--ink)] text-[var(--accent)] text-[12px] font-semibold leading-none">
                 New
               </span>
             )}
           </div>
 
           {photos.length > 1 && (
-            <div className="flex gap-2 overflow-x-auto pt-2.5 scrollbar-none">
-              {photos.map((photoUrl, idx) => (
+            <div className="grid grid-cols-4 gap-2 pt-2">
+              {photos.slice(0, 3).map((photoUrl, idx) => (
                 <button
                   key={`${photoUrl.slice(0, 32)}-${idx}`}
                   type="button"
@@ -463,7 +439,7 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
                     setImageError(false);
                   }}
                   aria-label={`View photo ${idx + 1}`}
-                  className={`w-11 h-11 rounded-xl overflow-hidden border-2 shrink-0 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] ${
+                  className={`relative aspect-[4/3] w-full overflow-hidden border-2 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] ${
                     activePhotoIdx === idx
                       ? 'border-[var(--ink)]'
                       : 'border-[var(--line)] opacity-75 hover:opacity-100'
@@ -472,6 +448,31 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
                   <img src={photoUrl} alt="" className="w-full h-full object-cover" />
                 </button>
               ))}
+              {photos.length > 3 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextIdx = activePhotoIdx >= 3 ? (activePhotoIdx + 1) % photos.length : 3;
+                    setActivePhotoIdx(nextIdx);
+                    setImageError(false);
+                  }}
+                  aria-label={
+                    photos.length > 4 ? `View ${photos.length - 3} more photos` : 'View photo 4'
+                  }
+                  className={`relative aspect-[4/3] w-full overflow-hidden border-2 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] ${
+                    activePhotoIdx >= 3
+                      ? 'border-[var(--ink)]'
+                      : 'border-[var(--line)] opacity-90 hover:opacity-100'
+                  }`}
+                >
+                  <img src={photos[3]} alt="" className="w-full h-full object-cover" />
+                  {photos.length > 4 && (
+                    <span className="absolute inset-0 bg-black/55 text-white text-sm font-bold flex items-center justify-center">
+                      +{photos.length - 3}
+                    </span>
+                  )}
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -853,28 +854,6 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
             </div>
           )}
         </section>
-
-        {/* Inline Availability Calendar (synchronized with date fields) */}
-        <div className="mx-4 mt-4">
-          <AvailabilityCalendar
-            baseMonth={baseMonth}
-            minMonth={currentMonthStr}
-            maxBaseMonth={maxBaseMonth}
-            availabilityByMonth={availabilityByMonth}
-            loading={calendarLoading}
-            startDate={startDate}
-            endDate={endDate}
-            minDays={item.minDays}
-            maxDays={item.maxDays}
-            singleMonth
-            onSelectRange={(newStart, newEnd) => {
-              setStartDate(newStart);
-              setEndDate(newEnd);
-              setReservationError(null);
-            }}
-            onMonthChange={handleMonthChange}
-          />
-        </div>
 
         <div className="mx-4 mt-4">
           <AdSlot placement="item_sidebar" currentScreen="item-detail" />

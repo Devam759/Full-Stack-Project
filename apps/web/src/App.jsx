@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
+import { AuthenticateWithRedirectCallback } from '@clerk/react';
 import { Users, Search, Calendar, Wallet, User as UserIcon } from 'lucide-react';
 import { applyBrandTokens, BRAND } from './brand.js';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
@@ -104,6 +105,7 @@ function parseRouteFromPath(path, isAuthenticated) {
   }
   if (path === '/signup') return { screen: 'signup' };
   if (path === '/login') return { screen: 'login' };
+  if (path === '/sso-callback') return { screen: 'sso-callback' };
   if (path === '/verify-email') return { screen: 'verify-email' };
   if (path === '/forgot-password') return { screen: 'forgot-password' };
   if (path === '/reset-password') return { screen: 'reset-password' };
@@ -148,6 +150,8 @@ function getPathForScreen(screen, params = {}) {
       return '/signup';
     case 'login':
       return '/login';
+    case 'sso-callback':
+      return '/sso-callback';
     case 'verify-email':
       return '/verify-email';
     case 'forgot-password':
@@ -193,6 +197,7 @@ const PUBLIC_SCREENS = new Set([
   'onboarding',
   'signup',
   'login',
+  'sso-callback',
   'verify-email',
   'forgot-password',
   'reset-password',
@@ -493,154 +498,148 @@ function MainAppShell() {
     <div className="min-h-screen flex flex-col bg-background text-text">
       {/* Top Header (Uber sleek black aesthetic) */}
       {/* Top Header (Uber sleek black aesthetic) */}
-      {currentScreen !== 'item-detail' && (
-        <header
-          className={`sticky top-0 z-40 bg-black text-white px-4 sm:px-8 py-3.5 flex items-center justify-between border-b border-neutral-800 transition-transform duration-200 md:translate-y-0 ${
-            mobileHeaderHidden ? '-translate-y-full' : 'translate-y-0'
-          }`}
-        >
-          <div className="flex items-center gap-8">
+      <header
+        className={`sticky top-0 z-40 bg-black text-white px-4 sm:px-8 py-3.5 flex items-center justify-between border-b border-neutral-800 transition-transform duration-200 md:translate-y-0 ${
+          mobileHeaderHidden ? '-translate-y-full' : 'translate-y-0'
+        }`}
+      >
+        <div className="flex items-center gap-8">
+          <div
+            className="flex items-center gap-2.5 cursor-pointer"
+            onClick={() => {
+              setSelectedCommunityId(null);
+              navigateTo(user ? 'communities' : 'onboarding');
+            }}
+          >
             <div
-              className="flex items-center gap-2.5 cursor-pointer"
+              className="w-7 h-7 text-white"
+              dangerouslySetInnerHTML={{ __html: BRAND.logo.svg }}
+            />
+            <span className="font-heading font-black text-xl tracking-tight text-white">
+              {BRAND.appName}
+            </span>
+          </div>
+
+          {/* Desktop Nav Links */}
+          <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-neutral-300">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedItemId(null);
+                navigateTo('items');
+              }}
+              className="hover:text-white transition"
+            >
+              Borrow
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (user) {
+                  navigateTo('create-item');
+                } else {
+                  navigateTo('signup');
+                }
+              }}
+              className="hover:text-white transition"
+            >
+              Lend & Earn
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 setSelectedCommunityId(null);
-                navigateTo(user ? 'communities' : 'onboarding');
+                navigateTo('communities');
               }}
+              className="hover:text-white transition"
             >
-              <div
-                className="w-7 h-7 text-white"
-                dangerouslySetInnerHTML={{ __html: BRAND.logo.svg }}
-              />
-              <span className="font-heading font-black text-xl tracking-tight text-white">
-                {BRAND.appName}
-              </span>
-            </div>
-
-            {/* Desktop Nav Links */}
-            <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-neutral-300">
+              Communities
+            </button>
+            {user && (
               <button
                 type="button"
                 onClick={() => {
-                  setSelectedItemId(null);
-                  navigateTo('items');
+                  setSelectedBookingId(null);
+                  navigateTo('my-bookings');
                 }}
-                className="hover:text-white transition"
+                className={`hover:text-white transition ${
+                  currentScreen === 'my-bookings' || currentScreen === 'booking-detail'
+                    ? 'text-white'
+                    : ''
+                }`}
               >
-                Borrow
+                Bookings
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (user) {
-                    navigateTo('create-item');
-                  } else {
-                    navigateTo('signup');
+            )}
+          </nav>
+        </div>
+
+        {/* Header Right */}
+        <div className="flex items-center gap-3">
+          {loading && !user ? (
+            <div
+              aria-label="Checking session"
+              className="w-28 h-8 rounded-full bg-neutral-800 animate-pulse"
+            />
+          ) : user ? (
+            <div className="flex items-center gap-2.5">
+              <NotificationBell
+                onNavigate={(link) => {
+                  const disputeMatch = link.match(/\/disputes\/([a-zA-Z0-9_-]+)/);
+                  if (disputeMatch) {
+                    navigateTo('dispute-detail', { disputeId: disputeMatch[1] });
+                    return;
+                  }
+                  const bookingDisputeMatch = link.match(/\/bookings\/([a-zA-Z0-9_-]+)\/dispute/);
+                  if (bookingDisputeMatch) {
+                    navigateTo('dispute-detail', { bookingId: bookingDisputeMatch[1] });
+                    return;
+                  }
+                  const match = link.match(/\/bookings\/([a-zA-Z0-9_-]+)/);
+                  if (match) {
+                    navigateTo('booking-detail', { bookingId: match[1] });
+                  } else if (link === '/notifications') {
+                    navigateTo('notifications');
                   }
                 }}
-                className="hover:text-white transition"
+              />
+              <button
+                type="button"
+                onClick={() => navigateTo('wallet')}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-white rounded-lg text-xs font-bold transition border border-neutral-700"
               >
-                Lend & Earn
+                <Wallet className="w-3.5 h-3.5 text-white" />
+                <span>Wallet</span>
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setSelectedCommunityId(null);
-                  navigateTo('communities');
-                }}
-                className="hover:text-white transition"
+                onClick={() => navigateTo('profile')}
+                aria-label="Profile"
+                className="p-2 text-neutral-300 hover:text-white transition"
               >
-                Communities
+                <UserIcon className="w-5 h-5" />
               </button>
-              {user && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedBookingId(null);
-                    navigateTo('my-bookings');
-                  }}
-                  className={`hover:text-white transition ${
-                    currentScreen === 'my-bookings' || currentScreen === 'booking-detail'
-                      ? 'text-white'
-                      : ''
-                  }`}
-                >
-                  Bookings
-                </button>
-              )}
-            </nav>
-          </div>
-
-          {/* Header Right */}
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-400 text-black shadow-xs">
-              Demo money
-            </span>
-
-            {loading && !user ? (
-              <div
-                aria-label="Checking session"
-                className="w-28 h-8 rounded-full bg-neutral-800 animate-pulse"
-              />
-            ) : user ? (
-              <div className="flex items-center gap-2.5">
-                <NotificationBell
-                  onNavigate={(link) => {
-                    const disputeMatch = link.match(/\/disputes\/([a-zA-Z0-9_-]+)/);
-                    if (disputeMatch) {
-                      navigateTo('dispute-detail', { disputeId: disputeMatch[1] });
-                      return;
-                    }
-                    const bookingDisputeMatch = link.match(/\/bookings\/([a-zA-Z0-9_-]+)\/dispute/);
-                    if (bookingDisputeMatch) {
-                      navigateTo('dispute-detail', { bookingId: bookingDisputeMatch[1] });
-                      return;
-                    }
-                    const match = link.match(/\/bookings\/([a-zA-Z0-9_-]+)/);
-                    if (match) {
-                      navigateTo('booking-detail', { bookingId: match[1] });
-                    } else if (link === '/notifications') {
-                      navigateTo('notifications');
-                    }
-                  }}
-                />
-                <button
-                  type="button"
-                  onClick={() => navigateTo('wallet')}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-white rounded-lg text-xs font-bold transition border border-neutral-700"
-                >
-                  <Wallet className="w-3.5 h-3.5 text-white" />
-                  <span>Wallet</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigateTo('profile')}
-                  aria-label="Profile"
-                  className="p-2 text-neutral-300 hover:text-white transition"
-                >
-                  <UserIcon className="w-5 h-5" />
-                </button>
-              </div>
-            ) : (
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => navigateTo('login')}
-                  className="text-xs sm:text-sm font-semibold text-white hover:text-neutral-300 transition px-2.5 py-1"
-                >
-                  Log in
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigateTo('signup')}
-                  className="bg-white hover:bg-neutral-200 text-black px-4 py-2 rounded-lg font-bold text-xs sm:text-sm transition shadow-xs"
-                >
-                  Sign up
-                </button>
-              </div>
-            )}
-          </div>
-        </header>
-      )}
+            </div>
+          ) : (
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => navigateTo('login')}
+                className="text-xs sm:text-sm font-semibold text-white hover:text-neutral-300 transition px-2.5 py-1"
+              >
+                Log in
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateTo('signup')}
+                className="bg-white hover:bg-neutral-200 text-black px-4 py-2 rounded-lg font-bold text-xs sm:text-sm transition shadow-xs"
+              >
+                Sign up
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
 
       {/* Screen Router */}
       <main className="flex-1 w-full">
@@ -692,6 +691,24 @@ function MainAppShell() {
             {currentScreen === 'not-found' && (
               <div key="not-found" className="w-full animate-page-enter">
                 <NotFoundScreen onNavigate={navigateTo} isAuthenticated={Boolean(user)} />
+              </div>
+            )}
+
+            {currentScreen === 'sso-callback' && (
+              <div
+                key="sso-callback"
+                className="min-h-[calc(100dvh-4rem)] flex flex-col items-center justify-center bg-white px-4"
+              >
+                <div className="w-8 h-8 border-2 border-neutral-300 border-t-black rounded-full animate-spin mb-3" />
+                <p className="text-sm font-semibold text-neutral-700">Completing sign in...</p>
+                {import.meta.env.VITE_CLERK_PUBLISHABLE_KEY && (
+                  <AuthenticateWithRedirectCallback
+                    signInUrl="/login"
+                    signUpUrl="/signup"
+                    signInFallbackRedirectUrl="/"
+                    signUpFallbackRedirectUrl="/"
+                  />
+                )}
               </div>
             )}
 

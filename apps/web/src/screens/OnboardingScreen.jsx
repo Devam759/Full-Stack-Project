@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   QrCode,
   Smartphone,
+  X,
 } from 'lucide-react';
 
 export function OnboardingScreen({ onNavigate }) {
@@ -23,6 +24,7 @@ export function OnboardingScreen({ onNavigate }) {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [openFaq, setOpenFaq] = useState(null);
+  const [showDemoStrip, setShowDemoStrip] = useState(true);
   const rootRef = useRef(null);
 
   useEffect(() => {
@@ -150,27 +152,36 @@ export function OnboardingScreen({ onNavigate }) {
           }),
         }}
       />
-      {/* DEMO MONEY BANNER (Pinned at top of home page) */}
-      <section className="sticky top-[60px] z-30 bg-amber-500 text-black py-2.5 px-4 font-medium text-xs border-b border-amber-600/20">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 bg-black text-amber-300 rounded font-bold text-[10px]">
-              Demo Mode
-            </span>
-            <span>
-              Your wallet comes pre-loaded with Demo Money so you can try borrowing, lending, and
-              deposits risk-free.
-            </span>
+      {/* DEMO MONEY BANNER */}
+      {showDemoStrip && (
+        <section className="relative sm:sticky sm:top-[60px] z-30 bg-amber-500 text-black py-2 px-3 sm:px-4 font-medium text-xs border-b border-amber-600/20">
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="px-2 py-0.5 bg-black text-amber-300 rounded font-bold text-[10px] whitespace-nowrap shrink-0">
+                Demo Mode
+              </span>
+              <span className="truncate sm:whitespace-normal">
+                Pre-loaded with Demo Money — try borrowing &amp; lending risk-free.
+              </span>
+              <button
+                type="button"
+                onClick={() => onNavigate('items')}
+                className="hidden sm:inline underline font-bold hover:text-white transition whitespace-nowrap shrink-0 ml-1"
+              >
+                Browse all items &rarr;
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowDemoStrip(false)}
+              aria-label="Dismiss demo mode banner"
+              className="w-9 h-9 -mr-1 rounded-lg flex items-center justify-center hover:bg-black/15 active:bg-black/20 transition shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigate('items')}
-            className="underline font-bold hover:text-white transition"
-          >
-            Browse all items &rarr;
-          </button>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* 1. HERO SECTION (Uber 2-column layout) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-14 animate-page-enter">
