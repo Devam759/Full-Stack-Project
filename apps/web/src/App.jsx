@@ -247,6 +247,13 @@ function MainAppShell() {
   const [selectedBookingId, setSelectedBookingId] = useState(initialRoute.bookingId || null);
   const [selectedDisputeId, setSelectedDisputeId] = useState(initialRoute.disputeId || null);
   const [bookingDates, setBookingDates] = useState({ startDate: '', endDate: '' });
+  const [flashSuccess, setFlashSuccess] = useState('');
+
+  useEffect(() => {
+    if (!flashSuccess) return undefined;
+    const timer = setTimeout(() => setFlashSuccess(''), 6000);
+    return () => clearTimeout(timer);
+  }, [flashSuccess]);
 
   // Sync with browser navigation (Back / Forward)
   useEffect(() => {
@@ -793,6 +800,23 @@ function MainAppShell() {
                 key={currentScreen}
                 className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full animate-page-enter"
               >
+                {flashSuccess && (
+                  <div
+                    role="status"
+                    className="mb-6 p-4 rounded-2xl bg-neutral-900 text-white text-xs font-medium flex items-center justify-between gap-3 shadow-sm"
+                  >
+                    <span>{flashSuccess}</span>
+                    <button
+                      type="button"
+                      onClick={() => setFlashSuccess('')}
+                      aria-label="Dismiss notification"
+                      className="text-neutral-400 hover:text-white font-bold px-1.5"
+                    >
+                      ×
+                    </button>
+                  </div>
+                )}
+
                 {currentScreen === 'communities' && (
                   <CommunitiesScreen
                     onSelectCommunity={(id) => {
@@ -830,6 +854,10 @@ function MainAppShell() {
                     communityId={selectedCommunityId}
                     onBack={() => {
                       navigateTo('community-detail', { communityId: selectedCommunityId });
+                    }}
+                    onDeleted={(msg) => {
+                      setFlashSuccess(msg || 'Community deleted successfully.');
+                      navigateTo('communities');
                     }}
                   />
                 )}

@@ -156,7 +156,9 @@ export async function transferOwnership(req, res, next) {
 
 export async function deleteCommunity(req, res, next) {
   try {
-    await communityService.deleteCommunity(req.params.id, req.user._id);
+    await communityService.deleteCommunity(req.params.id, req.user._id, {
+      confirmName: req.body?.confirmName,
+    });
     res.status(200).json({ message: 'Community deleted successfully' });
   } catch (err) {
     next(err);

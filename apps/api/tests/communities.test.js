@@ -7,6 +7,7 @@ import Community from '../src/models/Community.js';
 import Membership from '../src/models/Membership.js';
 import AuditLog from '../src/models/AuditLog.js';
 import Block from '../src/models/Block.js';
+import { Item, Booking } from '@borrowloop/server-core';
 import { hashPassword } from '../src/common/crypto.js';
 import { signAccessToken } from '../src/common/jwt.js';
 import { BUSINESS_CONFIG } from '@borrowloop/shared';
@@ -735,6 +736,150 @@ describe('Communities and Location (Phase 2)', () => {
         .set('Authorization', `Bearer ${memberToken}`)
         .send({ role: 'moderator' });
       expect(unauthPromote.status).toBe(403);
+    });
+  });
+
+  describe('Delete Community – Owner Only, Active Booking Protection & Data Preservation', () => {
+    it('enforces creator-only deletion, blocks on active bookings, preserves history & shared items', async () => {
+      // Create two communities owned by ownerUser
+      const c1Res = await request(app)
+        .post('/v1/communities')
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({
+          name: 'Delete Target Circle',
+          description: 'Community created for testing safe owner-only deletion.',
+          city: 'Jaipur',
+          type: 'public',
+          location: { type: 'Point', coordinates: [75.8, 26.9] },
+        });
+      expect(c1Res.status).toBe(201);
+      const comm1Id = c1Res.body.community._id;
+
+      const c2Res = await request(app)
+        .post('/v1/communities')
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({
+          name: 'Surviving Shared Circle',
+          description: 'Second community that shares an item with the first.',
+          city: 'Jaipur',
+          type: 'public',
+          location: { type: 'Point', coordinates: [75.82, 26.92] },
+        });
+      expect(c2Res.status).toBe(201);
+      const comm2Id = c2Res.body.community._id;
+
+      // Member joins comm1 and is promoted to moderator/admin
+      await request(app)
+        .post(`/v1/communities/${comm1Id}/join`)
+        .set('Authorization', `Bearer ${memberToken}`)
+        .send({});
+
+      // Ordinary member cannot delete (403)
+      const memberDelete = await request(app)
+        .delete(`/v1/communities/${comm1Id}`)
+        .set('Authorization', `Bearer ${memberToken}`)
+        .send({ confirmName: 'Delete Target Circle' });
+      expect(memberDelete.status).toBe(403);
+
+      // Promote member to moderator/admin -> still cannot delete (403)
+      await request(app)
+        .patch(`/v1/communities/${comm1Id}/members/${memberUser._id}/role`)
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({ role: 'moderator' });
+
+      const adminDelete = await request(app)
+        .delete(`/v1/communities/${comm1Id}`)
+        .set('Authorization', `Bearer ${memberToken}`)
+        .send({ confirmName: 'Delete Target Circle' });
+      expect(adminDelete.status).toBe(403);
+
+      // Mismatched confirmName rejected by creator (400)
+      const badConfirm = await request(app)
+        .delete(`/v1/communities/${comm1Id}`)
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({ confirmName: 'Wrong Name' });
+      expect(badConfirm.status).toBe(400);
+
+      // Create an item shared across comm1 and comm2, plus an active booking on it
+      const sharedItem = await Item.create({
+        ownerId: ownerUser._id,
+        title: 'DSLR Camera Kit',
+        description: 'Camera shared across two communities for testing.',
+        category: 'electronics_and_gadgets',
+        condition: 'good',
+        photos: ['https://res.cloudinary.com/demo/image/upload/v1/camera.jpg'],
+        rentPerDayPaise: 50000,
+        depositPaise: 100000,
+        communityIds: [comm1Id, comm2Id],
+        status: 'active',
+        location: { type: 'Point', coordinates: [75.8, 26.9] },
+      });
+
+      const activeBooking = await Booking.create({
+        itemId: sharedItem._id,
+        borrowerId: memberUser._id,
+        lenderId: ownerUser._id,
+        communityId: comm1Id,
+        startDate: '2026-12-10',
+        endDate: '2026-12-12',
+        days: 2,
+        rentPaise: 100000,
+        platformFeePaise: 5000,
+        depositPaise: 100000,
+        totalChargedPaise: 205000,
+        expiresAt: new Date(Date.now() + 86400000),
+        dueAt: new Date(Date.now() + 3 * 86400000),
+        status: 'accepted',
+      });
+
+      // Active booking blocks deletion (409)
+      const blockedDelete = await request(app)
+        .delete(`/v1/communities/${comm1Id}`)
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({ confirmName: 'Delete Target Circle' });
+      expect(blockedDelete.status).toBe(409);
+
+      // Resolve booking to 'completed'
+      activeBooking.status = 'completed';
+      await activeBooking.save();
+
+      // Creator deletes comm1 successfully
+      const okDelete = await request(app)
+        .delete(`/v1/communities/${comm1Id}`)
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({ confirmName: 'Delete Target Circle' });
+      expect(okDelete.status).toBe(200);
+
+      // Community is soft-deleted, hidden from discovery, and rejects new joins
+      const dbComm = await Community.findById(comm1Id).lean();
+      expect(dbComm.status).toBe('deleted');
+      expect(dbComm.memberCount).toBe(0);
+
+      const searchRes = await request(app).get('/v1/communities/search?q=Delete+Target+Circle');
+      expect(searchRes.status).toBe(200);
+      expect(searchRes.body.items.some((c) => String(c._id) === String(comm1Id))).toBe(false);
+
+      const joinDeleted = await request(app)
+        .post(`/v1/communities/${comm1Id}/join`)
+        .set('Authorization', `Bearer ${memberToken}`)
+        .send({});
+      expect(joinDeleted.status).toBe(404);
+
+      // Historical booking is preserved untouched
+      const dbBooking = await Booking.findById(activeBooking._id).lean();
+      expect(dbBooking).toBeTruthy();
+      expect(dbBooking.status).toBe('completed');
+
+      // Shared item is NOT deleted; only comm1Id was detached while comm2Id remains
+      const dbItem = await Item.findById(sharedItem._id).lean();
+      expect(dbItem).toBeTruthy();
+      expect(dbItem.status).toBe('active');
+      expect(dbItem.communityIds.map(String)).toEqual([comm2Id]);
+
+      // Memberships were closed ('removed') without deleting historical membership docs
+      const dbMemberships = await Membership.find({ communityId: comm1Id }).lean();
+      expect(dbMemberships.length).toBeGreaterThanOrEqual(2);
+      expect(dbMemberships.every((m) => m.status === 'removed')).toBe(true);
     });
   });
 });

@@ -16,6 +16,8 @@ import {
   User as UserIcon,
   ShieldAlert,
   Crown,
+  AlertTriangle,
+  Trash2,
 } from 'lucide-react';
 import { apiRequest, toFriendlyErrorMessage } from '../api/client.js';
 import { DetailPageSkeleton } from '../components/Skeleton.jsx';
@@ -39,7 +41,7 @@ function formatDate(dateVal) {
   });
 }
 
-export function CommunityManageScreen({ communityId, onBack }) {
+export function CommunityManageScreen({ communityId, onBack, onDeleted }) {
   const [activeSection, setActiveSection] = useState('overview');
   const [community, setCommunity] = useState(null);
   const [members, setMembers] = useState([]);
@@ -79,6 +81,10 @@ export function CommunityManageScreen({ communityId, onBack }) {
   const [confirmRemoveTarget, setConfirmRemoveTarget] = useState(null);
   const [profileModalUser, setProfileModalUser] = useState(null);
   const [requestActionBusyId, setRequestActionBusyId] = useState(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteConfirmName, setDeleteConfirmName] = useState('');
+  const [deletingCommunity, setDeletingCommunity] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
 
   const hydrateForms = useCallback((comm) => {
     setGeneralForm({
@@ -378,6 +384,36 @@ export function CommunityManageScreen({ communityId, onBack }) {
     }
   };
 
+  const handleDeleteCommunity = async (e) => {
+    e.preventDefault();
+    if (!community || deletingCommunity) return;
+    if (deleteConfirmName.trim() !== community.name.trim()) {
+      setDeleteError('Please type the exact community name to confirm deletion.');
+      return;
+    }
+
+    setDeletingCommunity(true);
+    setDeleteError(null);
+    try {
+      await apiRequest(`/communities/${communityId}`, {
+        method: 'DELETE',
+        body: JSON.stringify({ confirmName: deleteConfirmName.trim() }),
+      });
+      setShowDeleteModal(false);
+      if (onDeleted) {
+        onDeleted(`Community "${community.name}" was permanently deleted.`);
+      } else if (onBack) {
+        onBack();
+      }
+    } catch (err) {
+      setDeleteError(
+        toFriendlyErrorMessage(err, 'Could not delete community. Please resolve active bookings.'),
+      );
+    } finally {
+      setDeletingCommunity(false);
+    }
+  };
+
   const filteredMembers = useMemo(() => {
     const q = memberSearch.trim().toLowerCase();
     if (!q) return members;
@@ -390,6 +426,9 @@ export function CommunityManageScreen({ communityId, onBack }) {
 
   const isCreator = Boolean(community?.isOwner || community?.userRole === 'owner');
   const isAdmin = Boolean(isCreator || community?.isAdmin || community?.userRole === 'moderator');
+  const visibleSections = isCreator
+    ? [...SECTIONS, { id: 'advanced', label: 'Advanced Settings', icon: AlertTriangle }]
+    : SECTIONS;
 
   if (loadError || !community || !isAdmin) {
     return (
@@ -463,7 +502,7 @@ export function CommunityManageScreen({ communityId, onBack }) {
         aria-label="Management sections"
         className="flex lg:hidden items-center gap-2 overflow-x-auto pb-1 scrollbar-none"
       >
-        {SECTIONS.map((sec) => {
+        {visibleSections.map((sec) => {
           const Icon = sec.icon;
           const active = activeSection === sec.id;
           return (
@@ -497,7 +536,7 @@ export function CommunityManageScreen({ communityId, onBack }) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Desktop Sidebar */}
         <aside className="hidden lg:block lg:col-span-3 bg-white border border-neutral-200 rounded-2xl p-3 space-y-1 sticky top-24">
-          {SECTIONS.map((sec) => {
+          {visibleSections.map((sec) => {
             const Icon = sec.icon;
             const active = activeSection === sec.id;
             return (
@@ -1139,6 +1178,61 @@ export function CommunityManageScreen({ communityId, onBack }) {
               )}
             </div>
           )}
+
+          {/* 6. ADVANCED SETTINGS (Original Creator Only) */}
+          {activeSection === 'advanced' && isCreator && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-lg font-heading font-bold text-black">Advanced Settings</h2>
+                <p className="text-xs text-neutral-500 mt-0.5">
+                  Creator-only controls for permanent community lifecycle actions.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-4 text-xs text-neutral-600 space-y-1">
+                <p className="font-bold text-black">Community Ownership</p>
+                <p>
+                  Only the original community creator can access Advanced Settings or permanently
+                  delete this community.
+                </p>
+              </div>
+
+              {/* Danger Zone */}
+              <div className="rounded-2xl border border-red-200 bg-red-50/40 p-5 space-y-4">
+                <div className="flex items-start gap-3">
+                  <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <h3 className="text-sm font-heading font-bold text-red-900">Danger Zone</h3>
+                    <p className="text-xs text-red-800/90 leading-relaxed">
+                      Deleting this community permanently removes it from BorrowLoop discovery,
+                      closes all memberships and pending join requests, and invalidates invite
+                      codes. Historical bookings and payment records are preserved, and items shared
+                      with other communities remain active there.
+                    </p>
+                    <p className="text-[11px] text-red-700 font-medium">
+                      Deletion is blocked if any community item currently has active or pending
+                      borrowing bookings.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-red-200/70 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeleteConfirmName('');
+                      setDeleteError(null);
+                      setShowDeleteModal(true);
+                    }}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition shadow-xs"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete Community</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </main>
       </div>
 
@@ -1217,6 +1311,81 @@ export function CommunityManageScreen({ communityId, onBack }) {
               <span className="text-neutral-500">{profileModalUser.dateLabel}</span>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Delete Community Confirmation Dialog */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <form
+            onSubmit={handleDeleteCommunity}
+            className="w-full max-w-md bg-white rounded-3xl border border-neutral-200 p-6 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-heading font-bold text-black">
+                  Delete Community Permanently
+                </h3>
+                <p className="text-xs text-neutral-600 mt-1 leading-relaxed">
+                  This action is permanent and cannot be undone. The community will be removed from
+                  discovery, all memberships and pending requests will be closed, and invite codes
+                  will stop working.
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="delete-community-confirm"
+                className="block text-xs font-bold text-neutral-800"
+              >
+                Type <span className="font-mono text-red-700">{community.name}</span> to confirm:
+              </label>
+              <input
+                id="delete-community-confirm"
+                type="text"
+                value={deleteConfirmName}
+                onChange={(e) => {
+                  setDeleteConfirmName(e.target.value);
+                  setDeleteError(null);
+                }}
+                placeholder={community.name}
+                autoFocus
+                className="w-full px-3.5 py-2.5 bg-neutral-50 focus:bg-white border border-neutral-300 focus:border-red-600 rounded-xl text-sm outline-none transition"
+              />
+            </div>
+
+            {deleteError && (
+              <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-medium flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{deleteError}</span>
+              </div>
+            )}
+
+            <div className="flex gap-2.5 pt-2">
+              <button
+                type="button"
+                disabled={deletingCommunity}
+                onClick={() => {
+                  setShowDeleteModal(false);
+                  setDeleteError(null);
+                }}
+                className="flex-1 py-2.5 rounded-full border border-neutral-300 hover:border-black text-xs font-bold text-black transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={deletingCommunity || deleteConfirmName.trim() !== community.name.trim()}
+                className="flex-1 py-2.5 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition disabled:opacity-40"
+              >
+                {deletingCommunity ? 'Deleting...' : 'Delete Community'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

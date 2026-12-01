@@ -137,3 +137,11 @@ export const updateMemberRoleSchema = z
     role: z.enum(['member', 'moderator']),
   })
   .strict();
+
+export const deleteCommunitySchema = z
+  .object({
+    confirmName: z.string().trim().min(1).max(60).optional(),
+  })
+  .strict()
+  .optional()
+  .default({});

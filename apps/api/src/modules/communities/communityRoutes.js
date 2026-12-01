@@ -7,6 +7,7 @@ import {
   searchCommunityQuerySchema,
   transferOwnerSchema,
   updateMemberRoleSchema,
+  deleteCommunitySchema,
 } from '@borrowloop/shared';
 import validate from '../../common/validate.js';
 import { authenticate, requireVerifiedEmail } from '../../common/authMiddleware.js';
@@ -141,7 +142,12 @@ communityRouter.post(
   communityController.transferOwnership,
 );
 
-communityRouter.delete('/:id', authenticate(), communityController.deleteCommunity);
+communityRouter.delete(
+  '/:id',
+  authenticate(),
+  validate({ body: deleteCommunitySchema }),
+  communityController.deleteCommunity,
+);
 
 communityRouter.post('/:id/invite-code', authenticate(), communityController.regenerateInviteCode);
 

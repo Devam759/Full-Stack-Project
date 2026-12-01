@@ -947,17 +947,88 @@ export async function transferOwnership(communityId, currentOwnerId, newOwnerId)
 }
 
 /**
- * Soft-deletes a community (owner only).
+ * Soft-deletes a community (original creator / owner only) inside a MongoDB transaction.
+ * Blocks deletion if any item in the community has unresolved/active borrowing bookings.
+ * Preserves historical bookings, ledger records, and items shared with other communities.
  */
-export async function deleteCommunity(communityId, ownerId) {
-  const community = await Community.findById(communityId);
-  if (!community || community.ownerId.toString() !== ownerId.toString()) {
-    throw new AppError(ERROR_CODES.FORBIDDEN, 'Only the community owner can delete it', 403);
+export async function deleteCommunity(communityId, ownerId, { confirmName } = {}) {
+  if (!mongoose.Types.ObjectId.isValid(communityId)) {
+    throw new AppError(ERROR_CODES.NOT_FOUND, 'Community not found', 404);
   }
 
-  community.status = 'deleted';
-  await community.save();
-  return true;
+  return runInTransaction(async (session) => {
+    const community = await Community.findOne({
+      _id: communityId,
+      status: { $ne: 'deleted' },
+    })
+      .select('+inviteCode')
+      .session(session);
+
+    if (!community) {
+      throw new AppError(ERROR_CODES.NOT_FOUND, 'Community not found', 404);
+    }
+
+    if (community.ownerId.toString() !== ownerId.toString()) {
+      throw new AppError(
+        ERROR_CODES.FORBIDDEN,
+        'Only the community creator can delete this community',
+        403,
+      );
+    }
+
+    if (confirmName !== undefined && confirmName.trim() !== community.name.trim()) {
+      throw new AppError(
+        ERROR_CODES.BAD_REQUEST,
+        'Confirmation name does not match the community name',
+        400,
+      );
+    }
+
+    // Check for active or pending borrowing obligations on items associated with this community
+    const communityItems = await Item.find({ communityIds: community._id })
+      .select('_id')
+      .session(session)
+      .lean();
+
+    if (communityItems.length > 0) {
+      const itemIds = communityItems.map((item) => item._id);
+      const unresolvedStatuses = ['requested', ...BUSINESS_CONFIG.ACTIVE_BOOKING_STATUSES];
+      const hasActiveBookings = await Booking.exists({
+        itemId: { $in: itemIds },
+        status: { $in: unresolvedStatuses },
+      }).session(session);
+
+      if (hasActiveBookings) {
+        throw new AppError(
+          ERROR_CODES.CONFLICT,
+          'Cannot delete community while active or pending borrowing bookings exist for its items. Resolve all ongoing borrowings first.',
+          409,
+        );
+      }
+    }
+
+    // Soft-delete community and invalidate invitations
+    community.status = 'deleted';
+    community.inviteCode = undefined;
+    community.memberCount = 0;
+    await community.save({ session });
+
+    // Close active memberships and pending join requests while preserving historical records
+    await Membership.updateMany(
+      { communityId: community._id, status: { $in: ['active', 'pending'] } },
+      { $set: { status: 'removed', removedAt: new Date() } },
+      { session },
+    );
+
+    // Detach community from items without deleting items shared with other communities
+    await Item.updateMany(
+      { communityIds: community._id },
+      { $pull: { communityIds: community._id } },
+      { session },
+    );
+
+    return true;
+  });
 }
 
 /**
