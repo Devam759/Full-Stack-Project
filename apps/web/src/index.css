@@ -14,9 +14,25 @@
   --color-warning: #b45309;
   --color-danger: #e11900;
 
-  --font-heading: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-heading: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
   --radius-brand: 0.75rem;
+
+  /* Item Details Design Tokens */
+  --bg: #f6f4ef;
+  --surface: #ffffff;
+  --ink: #141414;
+  --muted: #4a473f;
+  --line: #e4e0d5;
+  --line-strong: #d9d5ca;
+  --placeholder: #dad6ca;
+  --accent: #d6f23c;
+  --accent-soft: #f1f8c9;
+  --accent-ink: #3a4400;
+  --accent-ink-strong: #2b3200;
+  --tab-inactive: #b9b5aa;
+  --demo-bg: #f5e3a8;
+  --demo-ink: #4a3600;
 }
 
 body {
