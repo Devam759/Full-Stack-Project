@@ -516,7 +516,6 @@ function MainAppShell() {
   return (
     <div className="min-h-screen flex flex-col bg-background text-text">
       {/* Top Header (Uber sleek black aesthetic) */}
-      {/* Top Header (Uber sleek black aesthetic) */}
       <header
         className={`sticky top-0 z-40 bg-black text-white px-4 sm:px-8 py-3.5 flex items-center justify-between border-b border-neutral-800 transition-transform duration-200 md:translate-y-0 ${
           mobileHeaderHidden ? '-translate-y-full' : 'translate-y-0'
