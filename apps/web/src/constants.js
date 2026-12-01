@@ -76,3 +76,16 @@ export const DEFAULT_NEARBY_LOCATION = {
   lng: 77.59,
   radius: 50000,
 };
+
+/**
+ * Extracts valid saved [lat, lng] coordinates from a user's approxLocation,
+ * ignoring the unset [0, 0] schema default.
+ */
+export function getSavedUserCoords(user) {
+  const coords = user?.approxLocation?.coordinates;
+  if (!Array.isArray(coords) || coords.length < 2) return null;
+  const [lng, lat] = coords;
+  if (typeof lat !== 'number' || typeof lng !== 'number') return null;
+  if (lat === 0 && lng === 0) return null;
+  return { lat, lng };
+}

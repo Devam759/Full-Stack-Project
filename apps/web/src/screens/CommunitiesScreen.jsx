@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { apiRequest, toFriendlyErrorMessage } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { getSavedUserCoords } from '../constants.js';
 import { CreateCommunityModal } from '../components/CreateCommunityModal.jsx';
 import { CommunityFilterDrawer } from '../components/CommunityFilterDrawer.jsx';
 import { CommunityCard } from '../components/CommunityCard.jsx';
@@ -31,7 +32,8 @@ const SORT_OPTIONS = [
 
 export function CommunitiesScreen({ onSelectCommunity, onCreateCommunity }) {
   const { user } = useAuth();
-  const [location, setLocation] = useState({ lat: 26.8366, lng: 75.6503, city: 'Jaipur' });
+  const [location, setLocation] = useState(null);
+  const [locationReady, setLocationReady] = useState(false);
   const [activeTab, setActiveTab] = useState('discover'); // 'discover' | 'joined' | 'created'
   const [nearbyCommunities, setNearbyCommunities] = useState([]);
   const [myCommunities, setMyCommunities] = useState([]);
@@ -47,13 +49,61 @@ export function CommunitiesScreen({ onSelectCommunity, onCreateCommunity }) {
   const [joiningId, setJoiningId] = useState(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
 
+  const resolveCityForCoords = useCallback(async (lat, lng, fallbackLabel = 'Nearby Area') => {
+    try {
+      const revData = await apiRequest(`/locations/reverse?lat=${lat}&lng=${lng}`);
+      return { lat, lng, city: revData.city || fallbackLabel };
+    } catch {
+      return { lat, lng, city: fallbackLabel };
+    }
+  }, []);
+
+  // Resolve initial location: 1) browser geolocation, 2) saved user.approxLocation, 3) global (null)
+  useEffect(() => {
+    let active = true;
+    const fallbackToSavedOrGlobal = async () => {
+      const saved = getSavedUserCoords(user);
+      if (saved) {
+        const resolved = await resolveCityForCoords(saved.lat, saved.lng, 'Saved Area');
+        if (active) setLocation(resolved);
+      }
+      if (active) setLocationReady(true);
+    };
+
+    if (typeof navigator !== 'undefined' && 'geolocation' in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          const lat = Math.round(position.coords.latitude * 100) / 100;
+          const lng = Math.round(position.coords.longitude * 100) / 100;
+          const resolved = await resolveCityForCoords(lat, lng, 'Current Location');
+          if (active) {
+            setLocation(resolved);
+            setLocationReady(true);
+          }
+        },
+        () => {
+          fallbackToSavedOrGlobal();
+        },
+      );
+    } else {
+      fallbackToSavedOrGlobal();
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [user, resolveCityForCoords]);
+
   const fetchCommunities = useCallback(
-    async (lat, lng, radiusMeters) => {
+    async (loc, radiusMeters) => {
       setLoading(true);
       setError(null);
       try {
+        const discoverUrl = loc
+          ? `/communities/nearby?lat=${loc.lat}&lng=${loc.lng}&radius=${radiusMeters}`
+          : '/communities/search';
         const [nearbyData, mineData] = await Promise.all([
-          apiRequest(`/communities/nearby?lat=${lat}&lng=${lng}&radius=${radiusMeters}`),
+          apiRequest(discoverUrl),
           user
             ? apiRequest('/communities/mine').catch(() => ({ communities: [] }))
             : Promise.resolve({ communities: [] }),
@@ -71,8 +121,9 @@ export function CommunitiesScreen({ onSelectCommunity, onCreateCommunity }) {
   );
 
   useEffect(() => {
-    fetchCommunities(location.lat, location.lng, filters.radiusMeters);
-  }, [location.lat, location.lng, filters.radiusMeters, fetchCommunities]);
+    if (!locationReady) return;
+    fetchCommunities(location, filters.radiusMeters);
+  }, [locationReady, location, filters.radiusMeters, fetchCommunities]);
 
   // Debounced location suggestions while typing in the search bar
   useEffect(() => {
@@ -98,12 +149,9 @@ export function CommunitiesScreen({ onSelectCommunity, onCreateCommunity }) {
         async (position) => {
           const lat = Math.round(position.coords.latitude * 100) / 100;
           const lng = Math.round(position.coords.longitude * 100) / 100;
-          try {
-            const revData = await apiRequest(`/locations/reverse?lat=${lat}&lng=${lng}`);
-            setLocation({ lat, lng, city: revData.city || 'Nearby Area' });
-          } catch {
-            setLocation({ lat, lng, city: 'Current Location' });
-          }
+          const resolved = await resolveCityForCoords(lat, lng, 'Current Location');
+          setLocation(resolved);
+          setLocationReady(true);
         },
         () => {
           setActionMessage(
@@ -314,7 +362,7 @@ export function CommunitiesScreen({ onSelectCommunity, onCreateCommunity }) {
             <span className="text-[#777777]">Current Area:</span>
             <span className="inline-flex items-center gap-1.5 font-bold text-[#171717] bg-white px-3 py-1 rounded-lg border border-[#E4E4E1]">
               <MapPin className="w-3.5 h-3.5 text-[#171717]" />
-              <span>{location.city}</span>
+              <span>{location?.city || 'All Locations'}</span>
             </span>
           </div>
 
@@ -388,7 +436,7 @@ export function CommunitiesScreen({ onSelectCommunity, onCreateCommunity }) {
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div>
             <h2 className="text-xl sm:text-2xl font-heading font-bold text-[#171717]">
-              Communities near {location.city}
+              {location ? `Communities near ${location.city}` : 'All Communities'}
             </h2>
             <p className="text-xs sm:text-sm text-[#777777] mt-0.5">
               Discover groups in your area.
@@ -532,11 +580,11 @@ export function CommunitiesScreen({ onSelectCommunity, onCreateCommunity }) {
         <CreateCommunityModal
           onClose={() => setShowCreateModal(false)}
           onSuccess={(newComm) => {
-            fetchCommunities(location.lat, location.lng, filters.radiusMeters);
+            fetchCommunities(location, filters.radiusMeters);
             onSelectCommunity(newComm._id);
           }}
-          initialLocation={[location.lng, location.lat]}
-          initialCity={location.city}
+          initialLocation={location ? [location.lng, location.lat] : undefined}
+          initialCity={location?.city || ''}
         />
       )}
     </div>

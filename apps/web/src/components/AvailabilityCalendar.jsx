@@ -133,11 +133,17 @@ export function AvailabilityCalendar({
 
   const effectiveEnd = endDate || (canShowHoverPreview ? hoverDate : '');
 
+  const isSingleDayOnly = maxDays === 1 && minDays <= 1;
+
   const handleDayClick = (dayStr) => {
     if (isDayUnavailable(dayStr)) return;
     setRangeError('');
 
     if (selectionMode === 'start') {
+      if (isSingleDayOnly) {
+        onSelectRange(dayStr, dayStr);
+        return;
+      }
       if (endDate && endDate >= dayStr) {
         const dur = getDaysCountInclusive(dayStr, endDate);
         if (dur >= minDays && dur <= maxDays && isRangeValid(dayStr, endDate)) {
@@ -151,7 +157,7 @@ export function AvailabilityCalendar({
 
     if (selectionMode === 'end') {
       if (!startDate) {
-        onSelectRange(dayStr, '');
+        onSelectRange(dayStr, isSingleDayOnly ? dayStr : '');
         return;
       }
       if (dayStr < startDate) {
@@ -177,7 +183,7 @@ export function AvailabilityCalendar({
 
     // Starting fresh or resetting after a completed range or clicking earlier than startDate
     if (!startDate || (startDate && endDate) || dayStr < startDate) {
-      onSelectRange(dayStr, '');
+      onSelectRange(dayStr, isSingleDayOnly ? dayStr : '');
       return;
     }
 

@@ -639,8 +639,8 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
 
                 {/* Existing Date Picker Modal / Sheet */}
                 {activeDateField && (
-                  <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40">
-                    <div className="w-full sm:max-w-[440px] bg-[var(--surface)] rounded-t-3xl sm:rounded-3xl p-4 max-h-[85vh] overflow-y-auto space-y-3 shadow-2xl border border-[var(--line)]">
+                  <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/40">
+                    <div className="w-full sm:max-w-[440px] bg-[var(--surface)] rounded-t-3xl sm:rounded-3xl p-4 pb-[calc(16px+env(safe-area-inset-bottom))] sm:pb-4 max-h-[85vh] overflow-y-auto space-y-3 shadow-2xl border border-[var(--line)]">
                       <div className="flex items-center justify-between pb-2 border-b border-[var(--line)]">
                         <span className="text-sm font-bold text-[var(--ink)]">
                           {activeDateField === 'start' ? 'Select Start Date' : 'Select Return Date'}

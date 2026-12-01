@@ -17,7 +17,7 @@ const DEMO_USERS = [
     email: 'aarav@borrowloop.demo',
     photoUrl:
       'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
-    coordinates: [77.6412, 12.9784], // Indiranagar, Bengaluru
+    coordinates: [75.6503, 26.8366], // JKLU Campus, Jaipur
     items: [
       {
         title: 'Sony Alpha A7 IV Mirrorless Camera',
@@ -91,7 +91,7 @@ const DEMO_USERS = [
     email: 'priya@borrowloop.demo',
     photoUrl:
       'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80',
-    coordinates: [77.6245, 12.9352], // Koramangala, Bengaluru
+    coordinates: [75.648, 26.8375], // Aasra Apartments, Jaipur
     items: [
       {
         title: '4-Person Waterproof Dome Camping Tent',
@@ -152,7 +152,7 @@ const DEMO_USERS = [
     email: 'rohan@borrowloop.demo',
     photoUrl:
       'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80',
-    coordinates: [77.2066, 28.5494], // Hauz Khas, New Delhi
+    coordinates: [75.654, 26.8243], // Aashiyana Apartments, Jaipur
     items: [
       {
         title: 'Bosch Cordless Hammer Drill & Bit Set',
@@ -226,7 +226,7 @@ const DEMO_USERS = [
     email: 'ananya@borrowloop.demo',
     photoUrl:
       'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
-    coordinates: [72.8295, 19.0596], // Bandra West, Mumbai
+    coordinates: [75.661, 26.842], // New Door Apartments, Jaipur
     items: [
       {
         title: 'Fender Player Stratocaster Electric Guitar',
@@ -287,7 +287,7 @@ const DEMO_USERS = [
     email: 'kabir@borrowloop.demo',
     photoUrl:
       'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=400&q=80',
-    coordinates: [77.6387, 12.9716], // Indiranagar, Bengaluru
+    coordinates: [75.6525, 26.8345], // Mahindra SEZ, Ajmer Road, Jaipur
     items: [
       {
         title: 'Nintendo Switch OLED + Mario Kart & 4 Joy-Cons',

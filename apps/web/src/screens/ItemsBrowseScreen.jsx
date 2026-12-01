@@ -10,12 +10,13 @@ import {
   X,
 } from 'lucide-react';
 import { apiRequest, toFriendlyErrorMessage } from '../api/client.js';
+import { useAuth } from '../context/AuthContext.jsx';
 import AdSlot from '../components/AdSlot.jsx';
 import { CardGridSkeleton } from '../components/Skeleton.jsx';
 import { MarketplaceSidebar } from '../components/MarketplaceSidebar.jsx';
 import { MarketplaceItemCard } from '../components/MarketplaceItemCard.jsx';
 import { formatDisplayDate } from '../components/AvailabilityCalendar.jsx';
-import { BROWSE_CATEGORIES as CATEGORIES } from '../constants.js';
+import { BROWSE_CATEGORIES as CATEGORIES, getSavedUserCoords } from '../constants.js';
 
 const SORT_OPTIONS = [
   { id: 'recommended', label: 'Recommended' },
@@ -40,6 +41,7 @@ const DEFAULT_FILTERS = {
 };
 
 export function ItemsBrowseScreen({ onSelectItem, onCreateItem }) {
+  const { user } = useAuth();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -125,9 +127,10 @@ export function ItemsBrowseScreen({ onSelectItem, onCreateItem }) {
     });
   }
 
-  // Detect user geolocation if allowed
+  // Detect user geolocation if allowed, else fall back to saved user.approxLocation (or global if unset)
   useEffect(() => {
-    if (navigator.geolocation) {
+    const saved = getSavedUserCoords(user);
+    if (typeof navigator !== 'undefined' && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           setUserCoords({
@@ -136,11 +139,13 @@ export function ItemsBrowseScreen({ onSelectItem, onCreateItem }) {
           });
         },
         () => {
-          // Ignored if user declined permission
+          if (saved) setUserCoords(saved);
         },
       );
+    } else if (saved) {
+      setUserCoords(saved);
     }
-  }, []);
+  }, [user]);
 
   const buildQueryParams = useCallback(
     (includeGeo) => {
