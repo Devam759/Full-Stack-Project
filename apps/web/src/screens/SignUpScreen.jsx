@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useSignUp } from '@clerk/react/legacy';
 import { useAuth } from '../context/AuthContext.jsx';
 import { AuthShell } from '../components/AuthShell.jsx';
-import { Mail, AlertCircle, KeyRound } from 'lucide-react';
+import { Mail, AlertCircle, KeyRound, Lock, User } from 'lucide-react';
 
 function GoogleIcon() {
   return (
@@ -32,6 +32,11 @@ function ClerkSignUpContent({ onNavigate }) {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [pendingVerification, setPendingVerification] = useState(false);
+  const [missingFields, setMissingFields] = useState([]);
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [oauthLoading, setOauthLoading] = useState(false);
@@ -81,6 +86,28 @@ function ClerkSignUpContent({ onNavigate }) {
     }
   };
 
+  const handleSignUpResult = async (result) => {
+    if (result.status === 'complete') {
+      await setActive({ session: result.createdSessionId });
+      return true;
+    }
+    if (result.status === 'missing_requirements' && result.missingFields?.length > 0) {
+      setMissingFields(result.missingFields);
+      setPendingVerification(false);
+      return true;
+    }
+    if (result.unverifiedFields?.includes('email_address')) {
+      setError('Email verification is still pending. Please check the code and try again.');
+      return false;
+    }
+    setError(
+      result.missingFields?.length
+        ? `Additional fields required: ${result.missingFields.join(', ')}`
+        : 'Verification could not be completed. Please try again.',
+    );
+    return false;
+  };
+
   const handleVerify = async (e) => {
     e.preventDefault();
     if (!isLoaded || !signUp) return;
@@ -88,22 +115,158 @@ function ClerkSignUpContent({ onNavigate }) {
     setLoading(true);
 
     try {
+      if (signUp.verifications?.emailAddress?.status === 'verified') {
+        await handleSignUpResult(signUp);
+        return;
+      }
+
       const result = await signUp.attemptEmailAddressVerification({
         code: code.trim(),
       });
-      if (result.status === 'complete') {
-        await setActive({ session: result.createdSessionId });
+      await handleSignUpResult(result);
+    } catch (err) {
+      const codeErr = err?.errors?.[0]?.code;
+      if (codeErr === 'verification_already_verified') {
+        await handleSignUpResult(signUp);
       } else {
-        setError('Verification could not be completed. Please try again.');
+        setError(
+          err?.errors?.[0]?.longMessage || err?.errors?.[0]?.message || 'Invalid verification code',
+        );
       }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCompleteRequirements = async (e) => {
+    e.preventDefault();
+    if (!isLoaded || !signUp) return;
+    setError('');
+    setLoading(true);
+
+    try {
+      const payload = {};
+      if (missingFields.includes('first_name')) payload.firstName = firstName.trim();
+      if (missingFields.includes('last_name')) payload.lastName = lastName.trim();
+      if (missingFields.includes('username')) payload.username = username.trim();
+      if (missingFields.includes('password')) payload.password = password;
+
+      const updated = await signUp.update(payload);
+      await handleSignUpResult(updated);
     } catch (err) {
       setError(
-        err?.errors?.[0]?.longMessage || err?.errors?.[0]?.message || 'Invalid verification code',
+        err?.errors?.[0]?.longMessage ||
+          err?.errors?.[0]?.message ||
+          'Could not complete sign up. Please check your details.',
       );
     } finally {
       setLoading(false);
     }
   };
+
+  if (missingFields.length > 0) {
+    return (
+      <div className="w-full space-y-4 sm:space-y-6">
+        <div>
+          <h1 className="text-3xl font-heading font-black tracking-tight text-black">
+            Complete your account
+          </h1>
+          <p className="text-sm text-neutral-500 mt-1">
+            Email verified. Enter the remaining details to finish creating your account.
+          </p>
+        </div>
+
+        {error && (
+          <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-start gap-2.5">
+            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-red-600" />
+            <span className="font-medium">{error}</span>
+          </div>
+        )}
+
+        <form
+          onSubmit={handleCompleteRequirements}
+          className="space-y-4 bg-white p-6 sm:p-8 rounded-xl border border-neutral-200 shadow-sm"
+        >
+          {missingFields.includes('first_name') && (
+            <div>
+              <label className="block text-xs font-bold text-neutral-800 mb-1.5">First name</label>
+              <div className="relative">
+                <User className="w-4 h-4 text-neutral-400 absolute left-3.5 top-3.5" />
+                <input
+                  type="text"
+                  required
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  placeholder="First name"
+                  className="w-full text-sm pl-10 pr-3.5 py-3 bg-neutral-100 hover:bg-neutral-100/80 focus:bg-white border border-transparent focus:border-black rounded-xl outline-none transition"
+                />
+              </div>
+            </div>
+          )}
+
+          {missingFields.includes('last_name') && (
+            <div>
+              <label className="block text-xs font-bold text-neutral-800 mb-1.5">Last name</label>
+              <div className="relative">
+                <User className="w-4 h-4 text-neutral-400 absolute left-3.5 top-3.5" />
+                <input
+                  type="text"
+                  required
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  placeholder="Last name"
+                  className="w-full text-sm pl-10 pr-3.5 py-3 bg-neutral-100 hover:bg-neutral-100/80 focus:bg-white border border-transparent focus:border-black rounded-xl outline-none transition"
+                />
+              </div>
+            </div>
+          )}
+
+          {missingFields.includes('username') && (
+            <div>
+              <label className="block text-xs font-bold text-neutral-800 mb-1.5">Username</label>
+              <div className="relative">
+                <User className="w-4 h-4 text-neutral-400 absolute left-3.5 top-3.5" />
+                <input
+                  type="text"
+                  required
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="Choose a username"
+                  className="w-full text-sm pl-10 pr-3.5 py-3 bg-neutral-100 hover:bg-neutral-100/80 focus:bg-white border border-transparent focus:border-black rounded-xl outline-none transition"
+                />
+              </div>
+            </div>
+          )}
+
+          {missingFields.includes('password') && (
+            <div>
+              <label className="block text-xs font-bold text-neutral-800 mb-1.5">Password</label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-neutral-400 absolute left-3.5 top-3.5" />
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Create a password (8+ chars)"
+                  className="w-full text-sm pl-10 pr-3.5 py-3 bg-neutral-100 hover:bg-neutral-100/80 focus:bg-white border border-transparent focus:border-black rounded-xl outline-none transition"
+                />
+              </div>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full py-3.5 bg-black hover:bg-neutral-800 active:bg-neutral-900 text-white rounded-lg text-sm font-bold transition shadow-xs disabled:opacity-50"
+          >
+            {loading ? 'Creating account...' : 'Create account'}
+          </button>
+        </form>
+      </div>
+    );
+  }
 
   if (pendingVerification) {
     return (

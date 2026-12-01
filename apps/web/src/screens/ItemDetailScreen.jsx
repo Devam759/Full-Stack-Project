@@ -366,7 +366,7 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] pb-[calc(156px+env(safe-area-inset-bottom))]">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] pb-[calc(156px+env(safe-area-inset-bottom))] lg:pb-12">
       {/* Schema.org Product JSON-LD */}
       <script
         type="application/ld+json"
@@ -390,10 +390,10 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
         }}
       />
 
-      <div className="max-w-[480px] mx-auto pt-4">
+      <div className="max-w-[480px] lg:max-w-6xl mx-auto pt-4 lg:pt-8 lg:px-8">
         {/* 1. Top Bar */}
         {!isOwner && (
-          <header className="px-4 pb-2 flex items-center justify-end">
+          <header className="px-4 lg:px-0 pb-2 lg:pb-4 flex items-center justify-end">
             <button
               type="button"
               onClick={() => setShowReportModal(true)}
@@ -405,463 +405,498 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
           </header>
         )}
 
-        {/* 2. Item Image */}
-        <div className="mx-4">
-          <div className="sharp-image-frame relative h-[270px] w-full rounded-none overflow-hidden bg-[var(--placeholder)]">
-            {photos.length > 0 && !imageError ? (
-              <img
-                src={photos[activePhotoIdx]}
-                alt={item.title}
-                onError={() => setImageError(true)}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center text-[var(--muted)]">
-                <ImageIcon className="w-10 h-10 opacity-60" strokeWidth={1.75} aria-hidden="true" />
-              </div>
-            )}
+        <div className="lg:grid lg:grid-cols-[1.25fr_1fr] lg:gap-8 lg:items-start">
+          <div>
+            {/* 2. Item Image */}
+            <div className="mx-4 lg:mx-0">
+              <div className="sharp-image-frame relative h-[270px] lg:h-[420px] w-full rounded-none overflow-hidden bg-[var(--placeholder)]">
+                {photos.length > 0 && !imageError ? (
+                  <img
+                    src={photos[activePhotoIdx]}
+                    alt={item.title}
+                    onError={() => setImageError(true)}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center text-[var(--muted)]">
+                    <ImageIcon
+                      className="w-10 h-10 opacity-60"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  </div>
+                )}
 
-            {item.condition === 'new' && (
-              <span className="absolute top-3 left-3 px-3 py-1.5 rounded-lg bg-[var(--ink)] text-[var(--accent)] text-[12px] font-semibold leading-none">
-                New
-              </span>
-            )}
-          </div>
-
-          {photos.length > 1 && (
-            <div className="grid grid-cols-4 gap-2 pt-2">
-              {photos.slice(0, 3).map((photoUrl, idx) => (
-                <button
-                  key={`${photoUrl.slice(0, 32)}-${idx}`}
-                  type="button"
-                  onClick={() => {
-                    setActivePhotoIdx(idx);
-                    setImageError(false);
-                  }}
-                  aria-label={`View photo ${idx + 1}`}
-                  className={`sharp-image-frame relative aspect-[4/3] w-full rounded-none overflow-hidden border-2 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] ${
-                    activePhotoIdx === idx
-                      ? 'border-[var(--ink)]'
-                      : 'border-[var(--line)] opacity-75 hover:opacity-100'
-                  }`}
-                >
-                  <img src={photoUrl} alt="" className="w-full h-full object-cover" />
-                </button>
-              ))}
-              {photos.length > 3 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const nextIdx = activePhotoIdx >= 3 ? (activePhotoIdx + 1) % photos.length : 3;
-                    setActivePhotoIdx(nextIdx);
-                    setImageError(false);
-                  }}
-                  aria-label={
-                    photos.length > 4 ? `View ${photos.length - 3} more photos` : 'View photo 4'
-                  }
-                  className={`relative aspect-[4/3] w-full overflow-hidden border-2 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] ${
-                    activePhotoIdx >= 3
-                      ? 'border-[var(--ink)]'
-                      : 'border-[var(--line)] opacity-90 hover:opacity-100'
-                  }`}
-                >
-                  <img src={photos[3]} alt="" className="w-full h-full object-cover" />
-                  {photos.length > 4 && (
-                    <span className="absolute inset-0 bg-black/55 text-white text-sm font-bold flex items-center justify-center">
-                      +{photos.length - 3}
-                    </span>
-                  )}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* 3. Title Block */}
-        <section className="px-5 pt-5 space-y-2">
-          <h1 className="font-heading font-bold text-[30px] leading-[1.1] tracking-tight text-[var(--ink)]">
-            {item.title}
-          </h1>
-          <p className="text-[15px] leading-[1.5] text-[var(--muted)] whitespace-pre-line [overflow-wrap:anywhere]">
-            {item.description}
-          </p>
-        </section>
-
-        {/* Data Sensitive Category Warning */}
-        {isDataSensitive && (
-          <div className="mx-4 mt-4 p-4 bg-[var(--surface)] border border-[var(--line)] rounded-[16px] flex items-start gap-3 text-xs">
-            <AlertTriangle
-              className="w-4 h-4 text-[var(--ink)] shrink-0 mt-0.5"
-              aria-hidden="true"
-            />
-            <div>
-              <span className="font-semibold block text-[var(--ink)]">Data Privacy Advisory</span>
-              <span className="text-[var(--muted)] mt-0.5 block">
-                This electronic device may hold personal data. Ensure personal accounts and
-                passwords are reset before borrowing and returning.
-              </span>
-            </div>
-          </div>
-        )}
-
-        {/* 4. Owner Card */}
-        {item.ownerId && (
-          <section className="mx-4 mt-4 bg-[var(--surface)] border border-[var(--line)] rounded-[16px] p-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              {item.ownerId.photoUrl && !ownerAvatarError ? (
-                <img
-                  src={item.ownerId.photoUrl}
-                  alt={item.ownerId.name}
-                  onError={() => setOwnerAvatarError(true)}
-                  className="w-11 h-11 rounded-full object-cover border border-[var(--line)] shrink-0"
-                />
-              ) : (
-                <div
-                  aria-hidden="true"
-                  className="w-11 h-11 rounded-full bg-[var(--ink)] text-[var(--accent)] font-semibold text-sm flex items-center justify-center shrink-0"
-                >
-                  {getInitials(item.ownerId.name)}
-                </div>
-              )}
-
-              <div className="min-w-0">
-                <div className="text-[15px] font-semibold text-[var(--ink)] truncate">
-                  {item.ownerId.name}
-                </div>
-                {isOwnerVerified && (
-                  <div className="text-[13px] text-[var(--muted)]">Verified Lender</div>
+                {item.condition === 'new' && (
+                  <span className="absolute top-3 left-3 px-3 py-1.5 rounded-lg bg-[var(--ink)] text-[var(--accent)] text-[12px] font-semibold leading-none">
+                    New
+                  </span>
                 )}
               </div>
+
+              {photos.length > 1 && (
+                <div className="grid grid-cols-4 gap-2 pt-2">
+                  {photos.slice(0, 3).map((photoUrl, idx) => (
+                    <button
+                      key={`${photoUrl.slice(0, 32)}-${idx}`}
+                      type="button"
+                      onClick={() => {
+                        setActivePhotoIdx(idx);
+                        setImageError(false);
+                      }}
+                      aria-label={`View photo ${idx + 1}`}
+                      className={`sharp-image-frame relative aspect-[4/3] w-full rounded-none overflow-hidden border-2 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] ${
+                        activePhotoIdx === idx
+                          ? 'border-[var(--ink)]'
+                          : 'border-[var(--line)] opacity-75 hover:opacity-100'
+                      }`}
+                    >
+                      <img src={photoUrl} alt="" className="w-full h-full object-cover" />
+                    </button>
+                  ))}
+                  {photos.length > 3 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextIdx =
+                          activePhotoIdx >= 3 ? (activePhotoIdx + 1) % photos.length : 3;
+                        setActivePhotoIdx(nextIdx);
+                        setImageError(false);
+                      }}
+                      aria-label={
+                        photos.length > 4 ? `View ${photos.length - 3} more photos` : 'View photo 4'
+                      }
+                      className={`relative aspect-[4/3] w-full overflow-hidden border-2 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] ${
+                        activePhotoIdx >= 3
+                          ? 'border-[var(--ink)]'
+                          : 'border-[var(--line)] opacity-90 hover:opacity-100'
+                      }`}
+                    >
+                      <img src={photos[3]} alt="" className="w-full h-full object-cover" />
+                      {photos.length > 4 && (
+                        <span className="absolute inset-0 bg-black/55 text-white text-sm font-bold flex items-center justify-center">
+                          +{photos.length - 3}
+                        </span>
+                      )}
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
-            <div className="bg-[var(--accent-soft)] text-[var(--accent-ink)] text-[13px] font-semibold px-3 py-2 rounded-full inline-flex items-center gap-1.5 shrink-0">
-              <Shield className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
-              <span>{item.ownerId.trustScore ?? 50} Trust</span>
-            </div>
-          </section>
-        )}
+            {/* 3. Title Block */}
+            <section className="px-5 lg:px-0 pt-5 space-y-2">
+              <h1 className="font-heading font-bold text-[30px] leading-[1.1] tracking-tight text-[var(--ink)]">
+                {item.title}
+              </h1>
+              <p className="text-[15px] leading-[1.5] text-[var(--muted)] whitespace-pre-line [overflow-wrap:anywhere]">
+                {item.description}
+              </p>
+            </section>
 
-        {/* 5. Booking Card */}
-        <section
-          ref={bookingCardRef}
-          className="mx-4 mt-4 bg-[var(--surface)] border border-[var(--line)] rounded-[20px] p-5 flex flex-col gap-4"
-        >
-          {/* a. Price Row */}
-          <div className="flex items-baseline justify-between gap-3">
-            <div className="flex items-baseline gap-1">
-              <span className="font-heading font-bold text-[32px] leading-none text-[var(--ink)]">
-                {formatCurrencyClean(item.rentPerDayPaise)}
-              </span>
-              <span className="text-[15px] text-[var(--muted)]"> / day</span>
-            </div>
-            {showsDemoMoney && (
-              <span className="bg-[var(--demo-bg)] text-[var(--demo-ink)] text-[12px] font-semibold px-2.5 py-[5px] rounded-full shrink-0">
-                Demo money
-              </span>
-            )}
-          </div>
-
-          {/* b. Date Fields */}
-          <div ref={datePickerRef} className="relative">
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setReservationError(null);
-                  setActiveDateField((prev) => (prev === 'start' ? null : 'start'));
-                }}
-                aria-expanded={activeDateField === 'start'}
-                className={`min-h-[64px] bg-[var(--bg)] border rounded-[14px] p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] ${
-                  activeDateField === 'start'
-                    ? 'border-[var(--ink)] ring-1 ring-[var(--ink)]'
-                    : 'border-[var(--line-strong)]'
-                }`}
-              >
-                <span className="block text-[11px] font-semibold tracking-[0.06em] uppercase text-[var(--muted)]">
-                  START
-                </span>
-                <span className="block text-[15px] font-medium text-[var(--ink)] mt-1 truncate">
-                  {formatDisplayDate(startDate)}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setReservationError(null);
-                  setActiveDateField((prev) => (prev === 'end' ? null : 'end'));
-                }}
-                aria-expanded={activeDateField === 'end'}
-                className={`min-h-[64px] bg-[var(--bg)] border rounded-[14px] p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] ${
-                  activeDateField === 'end'
-                    ? 'border-[var(--ink)] ring-1 ring-[var(--ink)]'
-                    : 'border-[var(--line-strong)]'
-                }`}
-              >
-                <span className="block text-[11px] font-semibold tracking-[0.06em] uppercase text-[var(--muted)]">
-                  RETURN
-                </span>
-                <span className="block text-[15px] font-medium text-[var(--ink)] mt-1 truncate">
-                  {formatDisplayDate(endDate)}
-                </span>
-              </button>
-            </div>
-
-            {startDate && endDate && (
-              <div className="mt-2 flex items-center justify-between text-xs px-1">
-                <span className="text-[var(--muted)] font-medium">
-                  {totalDays} {totalDays === 1 ? 'day' : 'days'} selected
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStartDate('');
-                    setEndDate('');
-                    setReservationError(null);
-                  }}
-                  className="min-h-[44px] px-2 font-semibold text-[var(--ink)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
-                >
-                  Clear dates
-                </button>
+            {/* Data Sensitive Category Warning */}
+            {isDataSensitive && (
+              <div className="mx-4 lg:mx-0 mt-4 p-4 bg-[var(--surface)] border border-[var(--line)] rounded-[16px] flex items-start gap-3 text-xs">
+                <AlertTriangle
+                  className="w-4 h-4 text-[var(--ink)] shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
+                <div>
+                  <span className="font-semibold block text-[var(--ink)]">
+                    Data Privacy Advisory
+                  </span>
+                  <span className="text-[var(--muted)] mt-0.5 block">
+                    This electronic device may hold personal data. Ensure personal accounts and
+                    passwords are reset before borrowing and returning.
+                  </span>
+                </div>
               </div>
             )}
 
-            {/* Existing Date Picker Modal / Sheet */}
-            {activeDateField && (
-              <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40">
-                <div className="w-full sm:max-w-[440px] bg-[var(--surface)] rounded-t-3xl sm:rounded-3xl p-4 max-h-[85vh] overflow-y-auto space-y-3 shadow-2xl border border-[var(--line)]">
-                  <div className="flex items-center justify-between pb-2 border-b border-[var(--line)]">
-                    <span className="text-sm font-bold text-[var(--ink)]">
-                      {activeDateField === 'start' ? 'Select Start Date' : 'Select Return Date'}
+            {/* 4. Owner Card */}
+            {item.ownerId && (
+              <section className="mx-4 lg:mx-0 mt-4 bg-[var(--surface)] border border-[var(--line)] rounded-[16px] p-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  {item.ownerId.photoUrl && !ownerAvatarError ? (
+                    <img
+                      src={item.ownerId.photoUrl}
+                      alt={item.ownerId.name}
+                      onError={() => setOwnerAvatarError(true)}
+                      className="w-11 h-11 rounded-full object-cover border border-[var(--line)] shrink-0"
+                    />
+                  ) : (
+                    <div
+                      aria-hidden="true"
+                      className="w-11 h-11 rounded-full bg-[var(--ink)] text-[var(--accent)] font-semibold text-sm flex items-center justify-center shrink-0"
+                    >
+                      {getInitials(item.ownerId.name)}
+                    </div>
+                  )}
+
+                  <div className="min-w-0">
+                    <div className="text-[15px] font-semibold text-[var(--ink)] truncate">
+                      {item.ownerId.name}
+                    </div>
+                    {isOwnerVerified && (
+                      <div className="text-[13px] text-[var(--muted)]">Verified Lender</div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="bg-[var(--accent-soft)] text-[var(--accent-ink)] text-[13px] font-semibold px-3 py-2 rounded-full inline-flex items-center gap-1.5 shrink-0">
+                  <Shield className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                  <span>{item.ownerId.trustScore ?? 50} Trust</span>
+                </div>
+              </section>
+            )}
+          </div>
+
+          {/* 5. Booking Card */}
+          <div className="lg:sticky lg:top-24 space-y-4">
+            <section
+              ref={bookingCardRef}
+              className="mx-4 lg:mx-0 mt-4 lg:mt-0 bg-[var(--surface)] border border-[var(--line)] rounded-[20px] p-5 flex flex-col gap-4"
+            >
+              {/* a. Price Row */}
+              <div className="flex items-baseline justify-between gap-3">
+                <div className="flex items-baseline gap-1">
+                  <span className="font-heading font-bold text-[32px] leading-none text-[var(--ink)]">
+                    {formatCurrencyClean(item.rentPerDayPaise)}
+                  </span>
+                  <span className="text-[15px] text-[var(--muted)]"> / day</span>
+                </div>
+                {showsDemoMoney && (
+                  <span className="bg-[var(--demo-bg)] text-[var(--demo-ink)] text-[12px] font-semibold px-2.5 py-[5px] rounded-full shrink-0">
+                    Demo money
+                  </span>
+                )}
+              </div>
+
+              {/* b. Date Fields */}
+              <div ref={datePickerRef} className="relative">
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReservationError(null);
+                      setActiveDateField((prev) => (prev === 'start' ? null : 'start'));
+                    }}
+                    aria-expanded={activeDateField === 'start'}
+                    className={`min-h-[64px] bg-[var(--bg)] border rounded-[14px] p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] ${
+                      activeDateField === 'start'
+                        ? 'border-[var(--ink)] ring-1 ring-[var(--ink)]'
+                        : 'border-[var(--line-strong)]'
+                    }`}
+                  >
+                    <span className="block text-[11px] font-semibold tracking-[0.06em] uppercase text-[var(--muted)]">
+                      START
+                    </span>
+                    <span className="block text-[15px] font-medium text-[var(--ink)] mt-1 truncate">
+                      {formatDisplayDate(startDate)}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReservationError(null);
+                      setActiveDateField((prev) => (prev === 'end' ? null : 'end'));
+                    }}
+                    aria-expanded={activeDateField === 'end'}
+                    className={`min-h-[64px] bg-[var(--bg)] border rounded-[14px] p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] ${
+                      activeDateField === 'end'
+                        ? 'border-[var(--ink)] ring-1 ring-[var(--ink)]'
+                        : 'border-[var(--line-strong)]'
+                    }`}
+                  >
+                    <span className="block text-[11px] font-semibold tracking-[0.06em] uppercase text-[var(--muted)]">
+                      RETURN
+                    </span>
+                    <span className="block text-[15px] font-medium text-[var(--ink)] mt-1 truncate">
+                      {formatDisplayDate(endDate)}
+                    </span>
+                  </button>
+                </div>
+
+                {startDate && endDate && (
+                  <div className="mt-2 flex items-center justify-between text-xs px-1">
+                    <span className="text-[var(--muted)] font-medium">
+                      {totalDays} {totalDays === 1 ? 'day' : 'days'} selected
                     </span>
                     <button
                       type="button"
-                      onClick={() => setActiveDateField(null)}
-                      aria-label="Close calendar"
-                      className="w-11 h-11 rounded-full hover:bg-[var(--bg)] flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
+                      onClick={() => {
+                        setStartDate('');
+                        setEndDate('');
+                        setReservationError(null);
+                      }}
+                      className="min-h-[44px] px-2 font-semibold text-[var(--ink)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
                     >
-                      <X className="w-4 h-4" aria-hidden="true" />
+                      Clear dates
                     </button>
                   </div>
-                  <AvailabilityCalendar
-                    baseMonth={baseMonth}
-                    minMonth={currentMonthStr}
-                    maxBaseMonth={maxBaseMonth}
-                    availabilityByMonth={availabilityByMonth}
-                    loading={calendarLoading}
-                    startDate={startDate}
-                    endDate={endDate}
-                    minDays={item.minDays}
-                    maxDays={item.maxDays}
-                    singleMonth
-                    selectionMode={activeDateField}
-                    showLegend={false}
-                    embedded
-                    onSelectRange={(newStart, newEnd) => {
-                      setStartDate(newStart);
-                      setEndDate(newEnd);
-                      setReservationError(null);
-                      if (activeDateField === 'start' && newStart && !newEnd) {
-                        setActiveDateField('end');
-                      }
-                    }}
-                    onMonthChange={handleMonthChange}
-                  />
-                  <div className="flex gap-2 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setActiveDateField(null)}
-                      className="flex-1 min-h-[44px] py-2.5 rounded-full border border-[var(--line-strong)] text-xs font-bold text-[var(--ink)]"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveDateField(null)}
-                      className="flex-1 min-h-[44px] py-2.5 rounded-full bg-[var(--ink)] text-white text-xs font-bold"
-                    >
-                      Confirm
-                    </button>
+                )}
+
+                {/* Existing Date Picker Modal / Sheet */}
+                {activeDateField && (
+                  <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40">
+                    <div className="w-full sm:max-w-[440px] bg-[var(--surface)] rounded-t-3xl sm:rounded-3xl p-4 max-h-[85vh] overflow-y-auto space-y-3 shadow-2xl border border-[var(--line)]">
+                      <div className="flex items-center justify-between pb-2 border-b border-[var(--line)]">
+                        <span className="text-sm font-bold text-[var(--ink)]">
+                          {activeDateField === 'start' ? 'Select Start Date' : 'Select Return Date'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setActiveDateField(null)}
+                          aria-label="Close calendar"
+                          className="w-11 h-11 rounded-full hover:bg-[var(--bg)] flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
+                        >
+                          <X className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                      <AvailabilityCalendar
+                        baseMonth={baseMonth}
+                        minMonth={currentMonthStr}
+                        maxBaseMonth={maxBaseMonth}
+                        availabilityByMonth={availabilityByMonth}
+                        loading={calendarLoading}
+                        startDate={startDate}
+                        endDate={endDate}
+                        minDays={item.minDays}
+                        maxDays={item.maxDays}
+                        singleMonth
+                        selectionMode={activeDateField}
+                        showLegend={false}
+                        embedded
+                        onSelectRange={(newStart, newEnd) => {
+                          setStartDate(newStart);
+                          setEndDate(newEnd);
+                          setReservationError(null);
+                          if (activeDateField === 'start' && newStart && !newEnd) {
+                            setActiveDateField('end');
+                          }
+                        }}
+                        onMonthChange={handleMonthChange}
+                      />
+                      <div className="flex gap-2 pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setActiveDateField(null)}
+                          className="flex-1 min-h-[44px] py-2.5 rounded-full border border-[var(--line-strong)] text-xs font-bold text-[var(--ink)]"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveDateField(null)}
+                          className="flex-1 min-h-[44px] py-2.5 rounded-full bg-[var(--ink)] text-white text-xs font-bold"
+                        >
+                          Confirm
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {reservationError && (
-            <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs font-medium">
-              {reservationError}
-            </div>
-          )}
-
-          {/* c. Cost Rows */}
-          <div className="flex flex-col gap-3 text-[15px]">
-            {totalDays > 0 && (
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-[var(--muted)]">
-                  Estimated rent ({totalDays} {totalDays === 1 ? 'day' : 'days'})
-                </span>
-                <span className="font-bold text-[var(--ink)]">
-                  {formatCurrencyClean(rentTotalPaise)}
-                </span>
-              </div>
-            )}
-
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[var(--muted)]">Refundable deposit</span>
-              <span className="font-bold text-[var(--ink)]">
-                {formatCurrencyClean(item.depositPaise)}
-              </span>
-            </div>
-
-            {item.lateFeePerDayPaise > 0 && (
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-[var(--muted)]">Overdue late fee</span>
-                <span className="font-bold text-[var(--ink)]">
-                  {formatCurrencyClean(item.lateFeePerDayPaise)} / day
-                </span>
-              </div>
-            )}
-
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[var(--muted)]">Allowed duration</span>
-              <span className="font-bold text-[var(--ink)]">{allowedDurationLabel}</span>
-            </div>
-
-            {totalDays > 0 && (
-              <div className="pt-2 border-t border-[var(--line)] flex items-center justify-between gap-3">
-                <span className="font-semibold text-[var(--ink)]">Total payable</span>
-                <span className="font-heading font-bold text-[var(--ink)]">
-                  {formatCurrencyClean(totalPayablePaise)}
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* d. Guarantee Box */}
-          <div className="bg-[var(--accent-soft)] rounded-[14px] p-[14px] flex items-start gap-3">
-            <ShieldCheck
-              className="w-[22px] h-[22px] text-[var(--accent-ink)] shrink-0 mt-0.5"
-              strokeWidth={2}
-              aria-hidden="true"
-            />
-            <div className="space-y-0.5">
-              <div className="text-[14px] font-semibold text-[var(--accent-ink-strong)]">
-                BorrowLoop Guarantee
-              </div>
-              <p className="text-[13px] leading-[1.5] text-[var(--accent-ink)]">
-                Your deposit is held in escrow and refunded automatically after a verified return.
-                Free cancellation up to 6 hours before handover.
-              </p>
-            </div>
-          </div>
-
-          {/* Owner Management Controls (preserved for owners) */}
-          {isOwner && (
-            <div className="space-y-2.5 pt-2 border-t border-[var(--line)]">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-[var(--muted)] font-medium">Listing status</span>
-                <span className="px-2.5 py-1 rounded-full font-semibold capitalize bg-[var(--bg)] border border-[var(--line)] text-[var(--ink)]">
-                  {item.status?.replace('_', ' ') || 'active'}
-                </span>
+                )}
               </div>
 
-              {ownerActionError && (
+              {reservationError && (
                 <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs font-medium">
-                  {ownerActionError}
+                  {reservationError}
                 </div>
               )}
 
-              <button
-                type="button"
-                disabled={ownerActionLoading}
-                onClick={() => onEditItem?.(item._id)}
-                className="w-full min-h-[44px] py-2.5 bg-[var(--ink)] text-white text-sm font-semibold rounded-full flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                <Pencil className="w-4 h-4" aria-hidden="true" />
-                <span>Edit item</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={ownerActionLoading}
-                onClick={() => {
-                  setAvailabilityError(null);
-                  setShowManageAvailability(true);
-                }}
-                className="w-full min-h-[44px] py-2.5 bg-[var(--surface)] border border-[var(--line-strong)] text-[var(--ink)] text-xs font-semibold rounded-full flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                <CalendarOff className="w-4 h-4" aria-hidden="true" />
-                <span>Manage Availability</span>
-              </button>
-
-              {['active', 'paused'].includes(item.status) && (
-                <button
-                  type="button"
-                  disabled={ownerActionLoading}
-                  onClick={handleTogglePause}
-                  className="w-full min-h-[44px] py-2.5 bg-[var(--surface)] border border-[var(--line-strong)] text-[var(--ink)] text-xs font-semibold rounded-full flex items-center justify-center gap-2 disabled:opacity-50"
-                >
-                  {item.status === 'paused' ? (
-                    <>
-                      <PlayCircle className="w-4 h-4" aria-hidden="true" />
-                      <span>Resume listing</span>
-                    </>
-                  ) : (
-                    <>
-                      <PauseCircle className="w-4 h-4" aria-hidden="true" />
-                      <span>Pause listing</span>
-                    </>
-                  )}
-                </button>
-              )}
-
-              {!confirmDelete ? (
-                <button
-                  type="button"
-                  disabled={ownerActionLoading}
-                  onClick={() => setConfirmDelete(true)}
-                  className="w-full min-h-[44px] py-2.5 bg-[var(--surface)] border border-red-200 text-red-700 text-xs font-semibold rounded-full flex items-center justify-center gap-2 disabled:opacity-50"
-                >
-                  <Trash2 className="w-4 h-4" aria-hidden="true" />
-                  <span>Remove item</span>
-                </button>
-              ) : (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-2xl space-y-2.5">
-                  <p className="text-xs text-red-800 font-semibold">
-                    Remove this listing permanently? This cannot be undone.
-                  </p>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      disabled={ownerActionLoading}
-                      onClick={handleDeleteItem}
-                      className="flex-1 min-h-[44px] py-2 bg-red-600 text-white text-xs font-bold rounded-full disabled:opacity-50"
-                    >
-                      {ownerActionLoading ? 'Removing...' : 'Yes, remove'}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={ownerActionLoading}
-                      onClick={() => setConfirmDelete(false)}
-                      className="flex-1 min-h-[44px] py-2 bg-white border border-[var(--line-strong)] text-[var(--ink)] text-xs font-bold rounded-full"
-                    >
-                      Cancel
-                    </button>
+              {/* c. Cost Rows */}
+              <div className="flex flex-col gap-3 text-[15px]">
+                {totalDays > 0 && (
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-[var(--muted)]">
+                      Estimated rent ({totalDays} {totalDays === 1 ? 'day' : 'days'})
+                    </span>
+                    <span className="font-bold text-[var(--ink)]">
+                      {formatCurrencyClean(rentTotalPaise)}
+                    </span>
                   </div>
+                )}
+
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[var(--muted)]">Refundable deposit</span>
+                  <span className="font-bold text-[var(--ink)]">
+                    {formatCurrencyClean(item.depositPaise)}
+                  </span>
+                </div>
+
+                {item.lateFeePerDayPaise > 0 && (
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-[var(--muted)]">Overdue late fee</span>
+                    <span className="font-bold text-[var(--ink)]">
+                      {formatCurrencyClean(item.lateFeePerDayPaise)} / day
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[var(--muted)]">Allowed duration</span>
+                  <span className="font-bold text-[var(--ink)]">{allowedDurationLabel}</span>
+                </div>
+
+                {totalDays > 0 && (
+                  <div className="pt-2 border-t border-[var(--line)] flex items-center justify-between gap-3">
+                    <span className="font-semibold text-[var(--ink)]">Total payable</span>
+                    <span className="font-heading font-bold text-[var(--ink)]">
+                      {formatCurrencyClean(totalPayablePaise)}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* d. Guarantee Box */}
+              <div className="bg-[var(--accent-soft)] rounded-[14px] p-[14px] flex items-start gap-3">
+                <ShieldCheck
+                  className="w-[22px] h-[22px] text-[var(--accent-ink)] shrink-0 mt-0.5"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+                <div className="space-y-0.5">
+                  <div className="text-[14px] font-semibold text-[var(--accent-ink-strong)]">
+                    BorrowLoop Guarantee
+                  </div>
+                  <p className="text-[13px] leading-[1.5] text-[var(--accent-ink)]">
+                    Your deposit is held in escrow and refunded automatically after a verified
+                    return. Free cancellation up to 6 hours before handover.
+                  </p>
+                </div>
+              </div>
+
+              {/* Desktop Primary CTA */}
+              {!isOwner && (
+                <button
+                  type="button"
+                  disabled={isUnavailableItem || validatingBooking}
+                  onClick={handleStickyBarAction}
+                  className={`hidden lg:flex items-center justify-center w-full h-[50px] px-7 rounded-xl text-[15px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] ${
+                    isUnavailableItem
+                      ? 'bg-[var(--line-strong)] text-[var(--muted)] cursor-not-allowed'
+                      : 'bg-[var(--ink)] text-white hover:opacity-90'
+                  }`}
+                >
+                  {isUnavailableItem
+                    ? 'Unavailable'
+                    : validatingBooking
+                      ? 'Checking...'
+                      : startDate && endDate && isSelectionValid
+                        ? 'Request to borrow'
+                        : 'Select dates'}
+                </button>
+              )}
+
+              {/* Owner Management Controls (preserved for owners) */}
+              {isOwner && (
+                <div className="space-y-2.5 pt-2 border-t border-[var(--line)]">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-[var(--muted)] font-medium">Listing status</span>
+                    <span className="px-2.5 py-1 rounded-full font-semibold capitalize bg-[var(--bg)] border border-[var(--line)] text-[var(--ink)]">
+                      {item.status?.replace('_', ' ') || 'active'}
+                    </span>
+                  </div>
+
+                  {ownerActionError && (
+                    <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs font-medium">
+                      {ownerActionError}
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={ownerActionLoading}
+                    onClick={() => onEditItem?.(item._id)}
+                    className="w-full min-h-[44px] py-2.5 bg-[var(--ink)] text-white text-sm font-semibold rounded-full flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    <Pencil className="w-4 h-4" aria-hidden="true" />
+                    <span>Edit item</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={ownerActionLoading}
+                    onClick={() => {
+                      setAvailabilityError(null);
+                      setShowManageAvailability(true);
+                    }}
+                    className="w-full min-h-[44px] py-2.5 bg-[var(--surface)] border border-[var(--line-strong)] text-[var(--ink)] text-xs font-semibold rounded-full flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    <CalendarOff className="w-4 h-4" aria-hidden="true" />
+                    <span>Manage Availability</span>
+                  </button>
+
+                  {['active', 'paused'].includes(item.status) && (
+                    <button
+                      type="button"
+                      disabled={ownerActionLoading}
+                      onClick={handleTogglePause}
+                      className="w-full min-h-[44px] py-2.5 bg-[var(--surface)] border border-[var(--line-strong)] text-[var(--ink)] text-xs font-semibold rounded-full flex items-center justify-center gap-2 disabled:opacity-50"
+                    >
+                      {item.status === 'paused' ? (
+                        <>
+                          <PlayCircle className="w-4 h-4" aria-hidden="true" />
+                          <span>Resume listing</span>
+                        </>
+                      ) : (
+                        <>
+                          <PauseCircle className="w-4 h-4" aria-hidden="true" />
+                          <span>Pause listing</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+
+                  {!confirmDelete ? (
+                    <button
+                      type="button"
+                      disabled={ownerActionLoading}
+                      onClick={() => setConfirmDelete(true)}
+                      className="w-full min-h-[44px] py-2.5 bg-[var(--surface)] border border-red-200 text-red-700 text-xs font-semibold rounded-full flex items-center justify-center gap-2 disabled:opacity-50"
+                    >
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
+                      <span>Remove item</span>
+                    </button>
+                  ) : (
+                    <div className="p-3 bg-red-50 border border-red-200 rounded-2xl space-y-2.5">
+                      <p className="text-xs text-red-800 font-semibold">
+                        Remove this listing permanently? This cannot be undone.
+                      </p>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          disabled={ownerActionLoading}
+                          onClick={handleDeleteItem}
+                          className="flex-1 min-h-[44px] py-2 bg-red-600 text-white text-xs font-bold rounded-full disabled:opacity-50"
+                        >
+                          {ownerActionLoading ? 'Removing...' : 'Yes, remove'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={ownerActionLoading}
+                          onClick={() => setConfirmDelete(false)}
+                          className="flex-1 min-h-[44px] py-2 bg-white border border-[var(--line-strong)] text-[var(--ink)] text-xs font-bold rounded-full"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
-            </div>
-          )}
-        </section>
+            </section>
 
-        <div className="mx-4 mt-4">
-          <AdSlot placement="item_sidebar" currentScreen="item-detail" />
+            <div className="mx-4 lg:mx-0 mt-4">
+              <AdSlot placement="item_sidebar" currentScreen="item-detail" />
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* 6. Sticky Booking Bar */}
-      <div className="fixed left-0 right-0 z-30 bottom-[calc(64px+env(safe-area-inset-bottom))] md:bottom-0 bg-[var(--surface)] border-t border-[var(--line)]">
+      {/* 6. Sticky Booking Bar (mobile/tablet) */}
+      <div className="fixed lg:hidden left-0 right-0 z-30 bottom-[calc(64px+env(safe-area-inset-bottom))] md:bottom-0 bg-[var(--surface)] border-t border-[var(--line)]">
         <div className="max-w-[480px] mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <span className="block text-[12px] text-[var(--muted)] leading-tight">

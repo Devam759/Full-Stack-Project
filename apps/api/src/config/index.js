@@ -26,6 +26,8 @@ const envSchema = z.object({
   SENTRY_DSN: z.string().optional().default(''),
   GEOCODER_URL: z.string().optional().default('https://nominatim.openstreetmap.org'),
   GEOCODER_KEY: z.string().optional().default(''),
+  RECAPTCHA_SECRET_KEY: z.string().optional().default(''),
+  RECAPTCHA_MIN_SCORE: z.coerce.number().min(0).max(1).default(0.5),
 });
 
 const parsed = envSchema.safeParse(process.env);
