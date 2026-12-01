@@ -634,11 +634,7 @@ export function CommunityDetailScreen({
                 </p>
               </div>
               {community.location?.coordinates ? (
-                <MapArea
-                  lat={community.location.coordinates[1]}
-                  lng={community.location.coordinates[0]}
-                  label={community.city}
-                />
+                <MapArea center={community.location.coordinates} />
               ) : (
                 <div className="h-44 rounded-xl bg-neutral-100 flex items-center justify-center text-xs text-neutral-400">
                   Location visible to members
