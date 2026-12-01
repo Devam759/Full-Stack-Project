@@ -92,6 +92,23 @@ flowchart TB
 
 ---
 
+## Advanced Features
+
+| Feature                               | What It Does                                                                                           | Why It Was Needed                                                                           | How It Was Implemented                                                                                                           |
+| :------------------------------------ | :----------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------- |
+| **Redis Caching**                     | Caches frequently read catalog queries and executive analytics with 60s TTL and mutation invalidation. | Prevents repeated MongoDB aggregations from degrading throughput under concurrent browsing. | `ioredis` cache-aside helper in `apps/api/src/redis.js` and `itemRoutes.js`.                                                     |
+| **Rate Limiting**                     | Sliding-window request throttling per IP/user on API and auth endpoints returning HTTP `429`.          | Protects login, OTP, and public endpoints against brute-force and abuse.                    | Redis-backed limiter in `apps/api/src/common/rateLimiter.js` plus Google reCAPTCHA v3 in `apps/api/src/middleware/recaptcha.js`. |
+| **Real-Time Communication**           | Live booking chat, handover QR sync, and instant notifications without page refresh.                   | In-person QR handovers and chat require sub-second updates rather than polling.             | Socket.IO clustered with `@socket.io/redis-adapter` in `apps/api/src/sockets`.                                                   |
+| **Background Jobs & Scheduled Tasks** | Asynchronous email dispatch, booking timeout sweepers, and ledger reconciliation jobs.                 | Keeps HTTP request latency low and guarantees reliable retries for outbox events.           | BullMQ queues and scheduled workers in `apps/worker`.                                                                            |
+| **Cloud Media Uploads**               | Direct-to-CDN image uploads with MIME/size validation and EXIF stripping.                              | Avoids storing user media on ephemeral API server disks.                                    | Signed upload parameters in `apps/api/src/services/uploadService.js` targeting Cloudinary CDN.                                   |
+| **OAuth & Passwordless OTP**          | Email OTP and Google OAuth sign-in on Web; JWT refresh rotation on API/Portal.                         | Eliminates password-reuse friction on the consumer app while keeping strict RBAC.           | Clerk headless Email OTP / Google OAuth in `apps/web` synced with backend JWT/RBAC.                                              |
+| **Geospatial & Text Search**          | Radius-based item/community discovery with privacy-preserving distance bands.                          | Users need nearby gear without exposing lenders' exact street addresses.                    | MongoDB `2dsphere` `$geoWithin` queries, text indexes, Google Maps JS API, and Nominatim geocoding.                              |
+| **Interactive API Docs**              | Browser-based OpenAPI 3.0 explorer with request/response schemas.                                      | Gives developers and integrators a live contract for all `/v1` endpoints.                   | `swagger-ui-express` served at `/v1/docs` from `apps/api/src/docs`.                                                              |
+| **Admin Analytics Dashboard**         | Financial volume, escrow liquidity, and dispute metrics rendered as charts.                            | Operations staff need real-time visibility into platform health and ledger balance.         | MongoDB `$facet` aggregation pipelines visualized with Recharts in `apps/portal`.                                                |
+| **CI/CD & Automated Testing**         | Automated lint, formatting, `npm audit`, Vitest suite, and workspace builds on every push.             | Prevents regressions across ledger invariants, booking locks, and UI components.            | GitHub Actions workflow in `.github/workflows/ci.yml` running Vitest, ESLint, and Prettier.                                      |
+
+---
+
 ## Data Model Overview
 
 ```mermaid
@@ -216,6 +233,28 @@ npm run format:check
 # Build all frontend applications
 npm run build
 ```
+
+---
+
+## Demo & Seeded Accounts
+
+Seed local demo data with `npm run seed:demo` and `npm run create-admin`. All wallet balances use **Demo money** (₹1.00 = 100 integer paise).
+
+| Role              | Email                   | Password            | Access                                                              |
+| :---------------- | :---------------------- | :------------------ | :------------------------------------------------------------------ |
+| **Demo Member 1** | `aarav@borrowloop.demo` | `DemoPassword123!`  | Standard borrower/lender account with ₹10,000 Demo Money            |
+| **Demo Member 2** | `priya@borrowloop.demo` | `DemoPassword123!`  | Standard borrower/lender account with ₹10,000 Demo Money            |
+| **Portal Admin**  | `admin@borrowloop.test` | `AdminPassword123!` | Full Operations Portal access (analytics, moderation, ledger audit) |
+
+---
+
+## Contributors
+
+| Contributor        | Ownership                                                                                                                              |
+| :----------------- | :------------------------------------------------------------------------------------------------------------------------------------- |
+| **Devam Gupta**    | Monorepo architecture, Auth & Security (Clerk, JWT, reCAPTCHA v3), Communities & Geospatial Discovery, Item Catalog, SEO & Deployments |
+| **Prashant Singh** | Double-Entry Ledger & ACID Escrow, Booking State Machine & `BookingDateLock`, Socket.IO Real-Time Chat & BullMQ Worker                 |
+| **Komal Jangid**   | Rotating QR Handovers, Blind Ratings & Trust/Strike Engine, Disputes Care Portal & Admin Recharts Analytics                            |
 
 ---
 
