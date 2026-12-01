@@ -60,7 +60,6 @@ export function CommunityManageScreen({ communityId, onBack }) {
     formattedAddress: '',
     placeId: '',
     coordinates: [77.59, 12.97],
-    locationConfirmed: true,
   });
   const [privacyForm, setPrivacyForm] = useState({
     type: 'public',
@@ -94,7 +93,6 @@ export function CommunityManageScreen({ communityId, onBack }) {
       formattedAddress: comm.formattedAddress || '',
       placeId: comm.placeId || '',
       coordinates: comm.location?.coordinates || [77.59, 12.97],
-      locationConfirmed: true,
     });
     setPrivacyForm({
       type: comm.type || 'public',
@@ -225,8 +223,13 @@ export function CommunityManageScreen({ communityId, onBack }) {
       setFormError('City is required.');
       return;
     }
-    if (!generalForm.locationConfirmed) {
-      setFormError('Please confirm your updated location on the map before saving.');
+    if (
+      !Array.isArray(generalForm.coordinates) ||
+      generalForm.coordinates.length !== 2 ||
+      !Number.isFinite(Number(generalForm.coordinates[0])) ||
+      !Number.isFinite(Number(generalForm.coordinates[1]))
+    ) {
+      setFormError('Please select a valid location on the map before saving.');
       return;
     }
 
@@ -726,7 +729,6 @@ export function CommunityManageScreen({ communityId, onBack }) {
                     formattedAddress: generalForm.formattedAddress,
                     placeId: generalForm.placeId,
                     coordinates: generalForm.coordinates,
-                    confirmed: generalForm.locationConfirmed,
                   }}
                   onChange={(loc) =>
                     setGeneralForm((prev) => ({
@@ -739,7 +741,6 @@ export function CommunityManageScreen({ communityId, onBack }) {
                       formattedAddress: loc.formattedAddress,
                       placeId: loc.placeId,
                       coordinates: loc.coordinates,
-                      locationConfirmed: loc.confirmed,
                     }))
                   }
                   autoDetectOnMount={false}

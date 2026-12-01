@@ -32,7 +32,7 @@ export function loadGoogleMaps() {
       }
 
       const script = document.createElement('script');
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places`;
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places&language=en&region=IN`;
       script.async = true;
       script.defer = true;
       script.dataset.googleMapsLoader = 'true';
@@ -43,4 +43,22 @@ export function loadGoogleMaps() {
   }
 
   return loaderPromise;
+}
+
+/**
+ * Loads the Google Maps Places library (for Places API New Autocomplete & Place Details).
+ *
+ * @returns {Promise<object | null>}
+ */
+export async function loadPlacesLibrary() {
+  const maps = await loadGoogleMaps();
+  if (!maps) return null;
+  if (typeof maps.importLibrary === 'function') {
+    try {
+      return await maps.importLibrary('places');
+    } catch {
+      return maps.places || null;
+    }
+  }
+  return maps.places || null;
 }

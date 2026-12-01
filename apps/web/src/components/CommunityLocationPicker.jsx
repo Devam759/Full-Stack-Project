@@ -1,23 +1,26 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { MapPin, Search, Navigation, Check, AlertCircle, Loader2 } from 'lucide-react';
-import { loadGoogleMaps } from '../utils/googleMapsLoader.js';
+import { MapPin, Search, Navigation, AlertCircle, Loader2, Check } from 'lucide-react';
+import { loadGoogleMaps, loadPlacesLibrary } from '../utils/googleMapsLoader.js';
 import { apiRequest } from '../api/client.js';
 
 const PIN_REGEX = /^\d{6}$/;
+const DEFAULT_VIEW_CENTER = { lat: 20.5937, lng: 78.9629 };
 
 /**
  * Extracts structured address fields (including postal_code) from a Google Maps
- * GeocoderResult or PlaceResult.
+ * GeocoderResult or Places API (New) Place object.
  *
- * @param {object} result - Google Maps GeocoderResult / PlaceResult
+ * @param {object} result - Google Maps GeocoderResult / Places API (New) Place
  * @returns {{ pinCode: string, country: string, state: string, city: string, locality: string, formattedAddress: string, placeId: string }}
  */
 export function parseGoogleAddressResult(result) {
-  const components = result?.address_components || [];
+  const components = result?.addressComponents || result?.address_components || [];
   const findComponent = (...types) => {
     for (const type of types) {
       const found = components.find((c) => Array.isArray(c.types) && c.types.includes(type));
-      if (found) return found.long_name || found.short_name || '';
+      if (found) {
+        return found.longText || found.long_name || found.shortText || found.short_name || '';
+      }
     }
     return '';
   };
@@ -29,9 +32,15 @@ export function parseGoogleAddressResult(result) {
     country: findComponent('country'),
     state: findComponent('administrative_area_level_1'),
     city: findComponent('locality', 'administrative_area_level_2', 'postal_town'),
-    locality: findComponent('sublocality_level_1', 'sublocality', 'neighborhood', 'route'),
-    formattedAddress: result?.formatted_address || '',
-    placeId: result?.place_id || '',
+    locality: findComponent(
+      'sublocality_level_1',
+      'sublocality_level_2',
+      'sublocality',
+      'neighborhood',
+      'route',
+    ),
+    formattedAddress: result?.formattedAddress || result?.formatted_address || '',
+    placeId: result?.id || result?.place_id || '',
   };
 }
 
@@ -50,8 +59,12 @@ export function CommunityLocationPicker({
   const mapInstanceRef = useRef(null);
   const markerInstanceRef = useRef(null);
   const geocoderRef = useRef(null);
-  const searchInputRef = useRef(null);
+  const searchContainerRef = useRef(null);
+  const searchDebounceRef = useRef(null);
+  const searchSeqRef = useRef(0);
+  const sessionTokenRef = useRef(null);
   const hasUserInteractedRef = useRef(false);
+  const autoDetectTriggeredRef = useRef(false);
   const lastLookedUpPinRef = useRef(value?.pinCode || '');
   const valueRef = useRef(value);
   valueRef.current = value;
@@ -64,7 +77,6 @@ export function CommunityLocationPicker({
   const [geoError, setGeoError] = useState('');
   const [pinError, setPinError] = useState('');
   const [lookingUpPin, setLookingUpPin] = useState(false);
-  const [pinLookupSucceeded, setPinLookupSucceeded] = useState(false);
   const [availableLocalities, setAvailableLocalities] = useState([]);
   const [detectingGps, setDetectingGps] = useState(false);
   const [reversing, setReversing] = useState(false);
@@ -72,18 +84,29 @@ export function CommunityLocationPicker({
   const [searchQuery, setSearchQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const [searchResults, setSearchResults] = useState([]);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const [searchEmpty, setSearchEmpty] = useState(false);
+  const [searchError, setSearchError] = useState('');
+  const [selectingPlace, setSelectingPlace] = useState(false);
+  const optionRefs = useRef([]);
 
-  const coords = value?.coordinates || [77.59, 12.97];
-  const currentLng = Number(coords[0]) || 77.59;
-  const currentLat = Number(coords[1]) || 12.97;
+  const hasCoordinates =
+    Array.isArray(value?.coordinates) &&
+    value.coordinates.length === 2 &&
+    Number.isFinite(Number(value.coordinates[0])) &&
+    Number.isFinite(Number(value.coordinates[1]));
+
+  const currentLng = hasCoordinates ? Number(value.coordinates[0]) : DEFAULT_VIEW_CENTER.lng;
+  const currentLat = hasCoordinates ? Number(value.coordinates[1]) : DEFAULT_VIEW_CENTER.lat;
 
   const updateLocationValue = useCallback(
     (patch) => {
-      const latest = valueRef.current;
-      onChange({
-        ...latest,
+      const nextValue = {
+        ...valueRef.current,
         ...patch,
-      });
+      };
+      valueRef.current = nextValue;
+      onChange(nextValue);
     },
     [onChange],
   );
@@ -92,6 +115,9 @@ export function CommunityLocationPicker({
     const pos = { lat, lng };
     if (markerInstanceRef.current) {
       markerInstanceRef.current.setPosition(pos);
+      if (mapInstanceRef.current && !markerInstanceRef.current.getMap()) {
+        markerInstanceRef.current.setMap(mapInstanceRef.current);
+      }
     }
     if (mapInstanceRef.current) {
       mapInstanceRef.current.panTo(pos);
@@ -102,7 +128,7 @@ export function CommunityLocationPicker({
   const geocodeAddressWithGoogle = useCallback(async (addressText) => {
     if (!geocoderRef.current || !addressText) return null;
     return new Promise((resolve) => {
-      geocoderRef.current.geocode({ address: addressText }, (results, status) => {
+      geocoderRef.current.geocode({ address: addressText, language: 'en' }, (results, status) => {
         if (status === 'OK' && results && results.length > 0) {
           const loc = results[0].geometry?.location;
           if (loc) {
@@ -121,11 +147,9 @@ export function CommunityLocationPicker({
   }, []);
 
   const lookupPinCode = useCallback(
-    async (pin, { centerMap = true, isAutoDetect = false } = {}) => {
+    async (pin, { centerMap = true, isAutoDetect = false, preferredLocality = '' } = {}) => {
       if (!PIN_REGEX.test(pin)) return false;
-      if (isAutoDetect && (hasUserInteractedRef.current || valueRef.current?.confirmed)) {
-        return false;
-      }
+      if (isAutoDetect && hasUserInteractedRef.current) return false;
 
       lastLookedUpPinRef.current = pin;
       setLookingUpPin(true);
@@ -134,20 +158,19 @@ export function CommunityLocationPicker({
 
       try {
         const data = await apiRequest(`/locations/pincode/${pin}`);
-        if (isAutoDetect && (hasUserInteractedRef.current || valueRef.current?.confirmed)) {
-          return false;
-        }
+        if (isAutoDetect && hasUserInteractedRef.current) return false;
 
-        const localities = Array.isArray(data.localities) ? data.localities : [];
-        setAvailableLocalities(localities);
-        setPinLookupSucceeded(true);
+        const rawLocalities = Array.isArray(data.localities) ? data.localities : [];
+        const existingLocality = (preferredLocality || valueRef.current?.locality || '').trim();
+        const mergedLocalities =
+          existingLocality && !rawLocalities.includes(existingLocality)
+            ? [existingLocality, ...rawLocalities]
+            : rawLocalities;
+        setAvailableLocalities(mergedLocalities);
 
-        const existingLocality = valueRef.current?.locality;
-        const selectedLocality = localities.includes(existingLocality)
-          ? existingLocality
-          : localities[0] || existingLocality || '';
+        const selectedLocality = existingLocality || mergedLocalities[0] || '';
 
-        let nextCoords = valueRef.current?.coordinates || [77.59, 12.97];
+        let nextCoords = valueRef.current?.coordinates || null;
         let nextPlaceId = valueRef.current?.placeId || '';
         let nextFormatted = [selectedLocality, data.city, data.state, data.country, pin]
           .filter(Boolean)
@@ -180,7 +203,6 @@ export function CommunityLocationPicker({
           formattedAddress: nextFormatted,
           placeId: nextPlaceId,
           coordinates: nextCoords,
-          confirmed: false,
         });
 
         setGeoStatus(`PIN code ${pin} resolved to ${data.city}, ${data.state}.`);
@@ -191,7 +213,6 @@ export function CommunityLocationPicker({
         }
         return true;
       } catch (err) {
-        setPinLookupSucceeded(false);
         setAvailableLocalities([]);
         setPinError(
           err?.message ||
@@ -207,89 +228,125 @@ export function CommunityLocationPicker({
 
   const reverseGeocodeCoords = useCallback(
     async (lat, lng, { isAutoDetect = false } = {}) => {
-      if (isAutoDetect && (hasUserInteractedRef.current || valueRef.current?.confirmed)) return;
+      if (isAutoDetect && hasUserInteractedRef.current) return;
       setReversing(true);
       setGeoError('');
+      const nextCoords = [Number(lng.toFixed(6)), Number(lat.toFixed(6))];
 
       try {
+        let parsed = null;
+
         // 1. Prefer Google Maps Geocoder when JS API is loaded
         if (geocoderRef.current) {
-          const response = await new Promise((resolve) => {
-            geocoderRef.current.geocode({ location: { lat, lng } }, (results, status) => {
-              if (status === 'OK' && results && results.length > 0) {
-                resolve(results[0]);
-              } else {
-                resolve(null);
-              }
-            });
+          const results = await new Promise((resolve) => {
+            geocoderRef.current.geocode(
+              { location: { lat, lng }, language: 'en' },
+              (res, status) => {
+                if (status === 'OK' && Array.isArray(res) && res.length > 0) {
+                  resolve(res);
+                } else {
+                  resolve([]);
+                }
+              },
+            );
           });
 
-          if (isAutoDetect && (hasUserInteractedRef.current || valueRef.current?.confirmed)) return;
+          if (isAutoDetect && hasUserInteractedRef.current) return;
 
-          if (response) {
-            const parsed = parseGoogleAddressResult(response);
-            const nextCoords = [Number(lng.toFixed(6)), Number(lat.toFixed(6))];
-
-            // If marker moved into a different valid 6-digit PIN code, resolve via PIN dataset
-            if (parsed.pinCode && parsed.pinCode !== valueRef.current?.pinCode) {
-              updateLocationValue({
-                pinCode: parsed.pinCode,
-                country: parsed.country || valueRef.current.country,
-                state: parsed.state || valueRef.current.state,
-                city: parsed.city || valueRef.current.city,
-                locality: parsed.locality || valueRef.current.locality,
-                formattedAddress: parsed.formattedAddress,
-                placeId: parsed.placeId,
-                coordinates: nextCoords,
-                confirmed: false,
-              });
-              await lookupPinCode(parsed.pinCode, { centerMap: false, isAutoDetect });
-              updateLocationValue({
-                coordinates: nextCoords,
-                formattedAddress: parsed.formattedAddress || valueRef.current.formattedAddress,
-                placeId: parsed.placeId || valueRef.current.placeId,
-                confirmed: false,
-              });
-              return;
-            }
-
-            updateLocationValue({
-              pinCode: parsed.pinCode || valueRef.current.pinCode,
-              country: parsed.country || valueRef.current.country,
-              state: parsed.state || valueRef.current.state,
-              city: parsed.city || valueRef.current.city,
-              locality: parsed.locality || valueRef.current.locality,
-              formattedAddress: parsed.formattedAddress,
-              placeId: parsed.placeId,
-              coordinates: nextCoords,
-              confirmed: false,
-            });
-            if (parsed.city && onClearFieldError) onClearFieldError('city');
-            if (onClearFieldError) onClearFieldError('location');
-            return;
+          if (results.length > 0) {
+            const parsedList = results.map(parseGoogleAddressResult);
+            const primaryParsed = parsedList[0];
+            const withPostal = parsedList.find((r) => r.pinCode);
+            const withLocality = parsedList.find((r) => r.locality);
+            const withCity = parsedList.find((r) => r.city);
+            const withState = parsedList.find((r) => r.state);
+            const withCountry = parsedList.find((r) => r.country);
+            parsed = {
+              ...primaryParsed,
+              pinCode: primaryParsed.pinCode || withPostal?.pinCode || '',
+              locality: primaryParsed.locality || withLocality?.locality || '',
+              city: primaryParsed.city || withCity?.city || '',
+              state: primaryParsed.state || withState?.state || '',
+              country: primaryParsed.country || withCountry?.country || '',
+            };
           }
         }
 
-        // 2. Fallback to backend /locations/reverse endpoint
-        const rev = await apiRequest(
-          `/locations/reverse?lat=${lat.toFixed(6)}&lng=${lng.toFixed(6)}`,
-        );
-        if (isAutoDetect && (hasUserInteractedRef.current || valueRef.current?.confirmed)) return;
+        // 2. Fallback / supplement via backend /locations/reverse (Nominatim) if Google missed postal code or isn't loaded
+        if (!parsed || !parsed.pinCode) {
+          const rev = await apiRequest(
+            `/locations/reverse?lat=${lat.toFixed(6)}&lng=${lng.toFixed(6)}`,
+          ).catch(() => null);
+
+          if (isAutoDetect && hasUserInteractedRef.current) return;
+
+          if (rev) {
+            parsed = {
+              pinCode: parsed?.pinCode || rev.pinCode || '',
+              country: parsed?.country || rev.country || '',
+              state: parsed?.state || rev.state || '',
+              city: parsed?.city || (rev.city && rev.city !== 'Unknown' ? rev.city : ''),
+              locality: parsed?.locality || rev.locality || '',
+              formattedAddress: parsed?.formattedAddress || rev.label || '',
+              placeId: parsed?.placeId || '',
+            };
+          }
+        }
+
+        if (!parsed) {
+          updateLocationValue({ coordinates: nextCoords });
+          return;
+        }
+
+        // Never invent a PIN code; leave empty if none returned
+        const resolvedPin = PIN_REGEX.test(parsed.pinCode || '') ? parsed.pinCode : '';
+
+        if (resolvedPin) {
+          updateLocationValue({
+            pinCode: resolvedPin,
+            country: parsed.country || valueRef.current.country,
+            state: parsed.state || valueRef.current.state,
+            city: parsed.city || valueRef.current.city,
+            locality: parsed.locality || valueRef.current.locality,
+            formattedAddress: parsed.formattedAddress,
+            placeId: parsed.placeId,
+            coordinates: nextCoords,
+          });
+          await lookupPinCode(resolvedPin, {
+            centerMap: false,
+            isAutoDetect,
+            preferredLocality: parsed.locality,
+          });
+          updateLocationValue({
+            coordinates: nextCoords,
+            formattedAddress: parsed.formattedAddress || valueRef.current.formattedAddress,
+            placeId: parsed.placeId || valueRef.current.placeId,
+          });
+          return;
+        }
+
+        if (parsed.locality) {
+          setAvailableLocalities((prev) =>
+            prev.length > 0 && !prev.includes(parsed.locality) ? [parsed.locality, ...prev] : prev,
+          );
+        }
 
         updateLocationValue({
-          city: rev.city && rev.city !== 'Unknown' ? rev.city : valueRef.current.city,
-          formattedAddress: rev.label || valueRef.current.formattedAddress,
-          placeId: '',
-          coordinates: [Number(lng.toFixed(6)), Number(lat.toFixed(6))],
-          confirmed: false,
+          pinCode: resolvedPin,
+          country: parsed.country || valueRef.current.country,
+          state: parsed.state || valueRef.current.state,
+          city: parsed.city || valueRef.current.city,
+          locality: parsed.locality || valueRef.current.locality,
+          formattedAddress: parsed.formattedAddress || valueRef.current.formattedAddress,
+          placeId: parsed.placeId || '',
+          coordinates: nextCoords,
         });
-        if (rev.city && onClearFieldError) onClearFieldError('city');
+
+        if (parsed.city && onClearFieldError) onClearFieldError('city');
+        if (resolvedPin && onClearFieldError) onClearFieldError('pinCode');
         if (onClearFieldError) onClearFieldError('location');
       } catch {
-        updateLocationValue({
-          coordinates: [Number(lng.toFixed(6)), Number(lat.toFixed(6))],
-          confirmed: false,
-        });
+        updateLocationValue({ coordinates: nextCoords });
       } finally {
         setReversing(false);
       }
@@ -315,7 +372,7 @@ export function CommunityLocationPicker({
       navigator.geolocation.getCurrentPosition(
         async (pos) => {
           setDetectingGps(false);
-          if (isAuto && (hasUserInteractedRef.current || valueRef.current?.confirmed)) return;
+          if (isAuto && hasUserInteractedRef.current) return;
 
           const lat = Number(pos.coords.latitude.toFixed(6));
           const lng = Number(pos.coords.longitude.toFixed(6));
@@ -353,7 +410,7 @@ export function CommunityLocationPicker({
       const startPos = { lat: currentLat, lng: currentLng };
       const map = new maps.Map(mapContainerRef.current, {
         center: startPos,
-        zoom: 14,
+        zoom: hasCoordinates ? 14 : 5,
         mapTypeControl: false,
         streetViewControl: false,
         zoomControl: true,
@@ -362,7 +419,7 @@ export function CommunityLocationPicker({
 
       const marker = new maps.Marker({
         position: startPos,
-        map,
+        map: hasCoordinates ? map : null,
         draggable: true,
         title: 'Drag to adjust community location',
       });
@@ -386,54 +443,13 @@ export function CommunityLocationPicker({
         map.addListener('click', (e) => {
           if (!e.latLng) return;
           hasUserInteractedRef.current = true;
+          if (!marker.getMap()) marker.setMap(map);
           marker.setPosition(e.latLng);
           map.panTo(e.latLng);
           setGeoStatus('Pin moved. Updating PIN code & address...');
           reverseGeocodeCoords(e.latLng.lat(), e.latLng.lng());
         }),
       );
-
-      if (maps.places?.Autocomplete && searchInputRef.current) {
-        const autocomplete = new maps.places.Autocomplete(searchInputRef.current, {
-          fields: ['address_components', 'formatted_address', 'geometry', 'place_id', 'name'],
-        });
-        listeners.push(
-          autocomplete.addListener('place_changed', async () => {
-            const place = autocomplete.getPlace();
-            const loc = place?.geometry?.location;
-            if (!loc) return;
-            hasUserInteractedRef.current = true;
-            const lat = Number(loc.lat().toFixed(6));
-            const lng = Number(loc.lng().toFixed(6));
-            syncMapPosition(lat, lng, 15);
-            const parsed = parseGoogleAddressResult(place);
-            updateLocationValue({
-              pinCode: parsed.pinCode || valueRef.current.pinCode,
-              country: parsed.country || valueRef.current.country,
-              state: parsed.state || valueRef.current.state,
-              city: parsed.city || valueRef.current.city,
-              locality: parsed.locality || valueRef.current.locality,
-              formattedAddress: parsed.formattedAddress || place.name || '',
-              placeId: parsed.placeId || '',
-              coordinates: [lng, lat],
-              confirmed: false,
-            });
-            if (parsed.pinCode && parsed.pinCode !== lastLookedUpPinRef.current) {
-              await lookupPinCode(parsed.pinCode, { centerMap: false });
-              updateLocationValue({
-                coordinates: [lng, lat],
-                formattedAddress: parsed.formattedAddress || place.name || '',
-                placeId: parsed.placeId || '',
-                confirmed: false,
-              });
-            }
-            if (parsed.city && onClearFieldError) onClearFieldError('city');
-            if (onClearFieldError) onClearFieldError('location');
-            setSearchResults([]);
-            setGeoStatus('Address selected from search.');
-          }),
-        );
-      }
     }
 
     initMap();
@@ -450,19 +466,18 @@ export function CommunityLocationPicker({
 
   // Keep map/marker in sync when external coordinates change (e.g., Edit hydration)
   useEffect(() => {
-    if (mapsReady) {
+    if (mapsReady && hasCoordinates) {
       syncMapPosition(currentLat, currentLng);
     }
-  }, [currentLat, currentLng, mapsReady, syncMapPosition]);
+  }, [currentLat, currentLng, hasCoordinates, mapsReady, syncMapPosition]);
 
-  // Automatic GPS detection on Create Community mount (never overwrites confirmed location)
+  // Automatic GPS detection once on Create Community mount
   useEffect(() => {
-    if (autoDetectOnMount && !value?.confirmed && !hasUserInteractedRef.current) {
+    if (autoDetectOnMount && !autoDetectTriggeredRef.current && !hasUserInteractedRef.current) {
+      autoDetectTriggeredRef.current = true;
       detectGpsLocation({ isAuto: true });
     }
-    // Run only once on mount when autoDetectOnMount is true
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [autoDetectOnMount, detectGpsLocation]);
 
   const handlePinInputChange = (e) => {
     const digits = e.target.value.replace(/\D/g, '').slice(0, 6);
@@ -470,14 +485,10 @@ export function CommunityLocationPicker({
     setPinError('');
 
     if (digits.length < 6) {
-      setPinLookupSucceeded(false);
       setAvailableLocalities([]);
     }
 
-    updateLocationValue({
-      pinCode: digits,
-      confirmed: false,
-    });
+    updateLocationValue({ pinCode: digits });
 
     if (onClearFieldError) {
       onClearFieldError('pinCode');
@@ -489,132 +500,224 @@ export function CommunityLocationPicker({
     }
   };
 
-  const handleAddressSearch = async (e) => {
-    e?.preventDefault?.();
-    const q = searchQuery.trim();
-    if (q.length < 2) return;
+  // Keep highlighted option visible when navigating via keyboard
+  useEffect(() => {
+    if (activeIndex >= 0 && optionRefs.current[activeIndex]) {
+      optionRefs.current[activeIndex].scrollIntoView({ block: 'nearest' });
+    }
+  }, [activeIndex]);
 
-    setSearching(true);
-    setGeoError('');
-    setSearchResults([]);
+  // Close search dropdown on outside click & cleanup debounce timer
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target)) {
+        setSearchResults([]);
+        setSearchEmpty(false);
+        setActiveIndex(-1);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+    };
+  }, []);
 
-    try {
-      if (geocoderRef.current) {
-        const results = await new Promise((resolve) => {
-          geocoderRef.current.geocode({ address: q }, (res, status) => {
-            if (status === 'OK' && Array.isArray(res)) {
-              resolve(res.slice(0, 5));
-            } else {
-              resolve([]);
-            }
-          });
-        });
+  const fetchPlacePredictions = useCallback(
+    async (rawQuery) => {
+      const q = rawQuery.trim();
+      if (q.length < 2) {
+        setSearchResults([]);
+        setSearchEmpty(false);
+        setSearchError('');
+        setSearching(false);
+        return;
+      }
 
-        if (results.length > 0) {
-          setSearchResults(
-            results.map((r) => ({
-              label: r.formatted_address,
-              lat: r.geometry.location.lat(),
-              lng: r.geometry.location.lng(),
-              placeId: r.place_id || '',
-              parsed: parseGoogleAddressResult(r),
-            })),
+      const seq = ++searchSeqRef.current;
+      setSearching(true);
+      setSearchError('');
+      setSearchEmpty(false);
+
+      try {
+        const placesLib = await loadPlacesLibrary();
+        if (seq !== searchSeqRef.current) return;
+
+        if (!placesLib?.AutocompleteSuggestion?.fetchAutocompleteSuggestions) {
+          setSearchResults([]);
+          setSearchError(
+            !import.meta.env.VITE_GOOGLE_MAPS_API_KEY
+              ? 'Google Places search is unavailable because VITE_GOOGLE_MAPS_API_KEY is not configured. Please enter a PIN code or click the map.'
+              : 'Google Places API (New) is unavailable. Ensure Places API (New) is enabled, or select your location using PIN code or the map.',
           );
-          setSearching(false);
           return;
         }
-      }
 
-      const data = await apiRequest(`/locations/search?q=${encodeURIComponent(q)}`);
-      setSearchResults(
-        (data.results || []).map((item) => ({
-          label: item.label,
-          lat: item.lat,
-          lng: item.lng,
-          city: item.city,
-          placeId: '',
-          parsed: null,
-        })),
-      );
-    } catch {
-      setGeoError('Could not search for this address. Try another query or click on the map.');
-    } finally {
-      setSearching(false);
+        if (!sessionTokenRef.current && placesLib.AutocompleteSessionToken) {
+          sessionTokenRef.current = new placesLib.AutocompleteSessionToken();
+        }
+
+        const request = {
+          input: q,
+          includedRegionCodes: ['in'],
+          language: 'en',
+        };
+
+        if (sessionTokenRef.current) {
+          request.sessionToken = sessionTokenRef.current;
+        }
+
+        if (hasCoordinates) {
+          request.locationBias = {
+            center: { lat: currentLat, lng: currentLng },
+            radius: 25000,
+          };
+        }
+
+        const { suggestions } =
+          await placesLib.AutocompleteSuggestion.fetchAutocompleteSuggestions(request);
+
+        if (seq !== searchSeqRef.current) return;
+
+        const predictions = (suggestions || [])
+          .filter((s) => s.placePrediction)
+          .map((s) => {
+            const pred = s.placePrediction;
+            const mainText = pred.mainText?.toString?.() || pred.text?.toString?.() || '';
+            const secondaryText = pred.secondaryText?.toString?.() || '';
+            const fullText =
+              pred.text?.toString?.() || [mainText, secondaryText].filter(Boolean).join(', ');
+            return {
+              placeId: pred.placeId || '',
+              mainText,
+              secondaryText,
+              fullText,
+              placePrediction: pred,
+            };
+          });
+
+        setSearchResults(predictions);
+        setActiveIndex(-1);
+        setSearchEmpty(predictions.length === 0);
+      } catch (err) {
+        if (seq !== searchSeqRef.current) return;
+        setSearchResults([]);
+        setActiveIndex(-1);
+        setSearchEmpty(false);
+        setSearchError(
+          err?.message ||
+            'Could not fetch Google Places suggestions. Please try again or select your location on the map.',
+        );
+      } finally {
+        if (seq === searchSeqRef.current) {
+          setSearching(false);
+        }
+      }
+    },
+    [currentLat, currentLng, hasCoordinates],
+  );
+
+  const handleSearchInputChange = (e) => {
+    const nextVal = e.target.value;
+    setSearchQuery(nextVal);
+    setSearchError('');
+
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current);
     }
+
+    if (nextVal.trim().length < 2) {
+      searchSeqRef.current += 1;
+      sessionTokenRef.current = null;
+      setSearchResults([]);
+      setActiveIndex(-1);
+      setSearchEmpty(false);
+      setSearching(false);
+      return;
+    }
+
+    searchDebounceRef.current = setTimeout(() => {
+      fetchPlacePredictions(nextVal);
+    }, 250);
   };
 
-  const handleSelectSearchResult = async (item) => {
+  const handleSelectPlacePrediction = async (item) => {
     hasUserInteractedRef.current = true;
-    const lat = Number(Number(item.lat).toFixed(6));
-    const lng = Number(Number(item.lng).toFixed(6));
-    syncMapPosition(lat, lng, 15);
+    setSelectingPlace(true);
+    setSearchError('');
     setSearchResults([]);
-    setSearchQuery(item.label || '');
+    setActiveIndex(-1);
+    setSearchEmpty(false);
+    setSearchQuery(item.fullText || item.mainText || '');
 
-    if (item.parsed) {
-      updateLocationValue({
-        pinCode: item.parsed.pinCode || value.pinCode,
-        country: item.parsed.country || value.country,
-        state: item.parsed.state || value.state,
-        city: item.parsed.city || value.city,
-        locality: item.parsed.locality || value.locality,
-        formattedAddress: item.parsed.formattedAddress || item.label || '',
-        placeId: item.placeId || '',
-        coordinates: [lng, lat],
-        confirmed: false,
+    try {
+      const place = item.placePrediction.toPlace();
+      await place.fetchFields({
+        fields: ['id', 'formattedAddress', 'location', 'addressComponents', 'displayName'],
       });
-      if (item.parsed.pinCode && item.parsed.pinCode !== lastLookedUpPinRef.current) {
-        await lookupPinCode(item.parsed.pinCode, { centerMap: false });
+      sessionTokenRef.current = null;
+
+      const loc = place.location;
+      if (!loc) {
+        throw new Error('Selected place did not include coordinates.');
+      }
+
+      const lat = Number(loc.lat().toFixed(6));
+      const lng = Number(loc.lng().toFixed(6));
+      syncMapPosition(lat, lng, 15);
+
+      const parsed = parseGoogleAddressResult(place);
+      const formatted = parsed.formattedAddress || item.fullText || place.displayName || '';
+      const placeId = parsed.placeId || item.placeId || '';
+
+      updateLocationValue({
+        pinCode: parsed.pinCode || '',
+        country: parsed.country || valueRef.current.country,
+        state: parsed.state || valueRef.current.state,
+        city: parsed.city || valueRef.current.city,
+        locality: parsed.locality || valueRef.current.locality,
+        formattedAddress: formatted,
+        placeId,
+        coordinates: [lng, lat],
+      });
+
+      if (parsed.pinCode) {
+        await lookupPinCode(parsed.pinCode, {
+          centerMap: false,
+          preferredLocality: parsed.locality,
+        });
         updateLocationValue({
           coordinates: [lng, lat],
-          formattedAddress: item.parsed.formattedAddress || item.label || '',
-          placeId: item.placeId || '',
-          confirmed: false,
+          formattedAddress: formatted,
+          placeId,
         });
+      } else if (parsed.locality) {
+        setAvailableLocalities((prev) =>
+          prev.length > 0 && !prev.includes(parsed.locality) ? [parsed.locality, ...prev] : prev,
+        );
       }
-    } else {
-      updateLocationValue({
-        city: item.city && item.city !== 'Unknown' ? item.city : value.city,
-        formattedAddress: item.label || '',
-        placeId: '',
-        coordinates: [lng, lat],
-        confirmed: false,
-      });
-      await reverseGeocodeCoords(lat, lng);
-    }
 
-    if (onClearFieldError) {
-      onClearFieldError('city');
-      onClearFieldError('location');
+      if (parsed.city && onClearFieldError) onClearFieldError('city');
+      if (parsed.pinCode && onClearFieldError) onClearFieldError('pinCode');
+      if (onClearFieldError) onClearFieldError('location');
+      setGeoStatus('Location updated from Google Places.');
+    } catch (err) {
+      setSearchError(
+        err?.message ||
+          'Could not load details for the selected place. Please try another or click the map.',
+      );
+    } finally {
+      setSelectingPlace(false);
     }
   };
 
   const handleFieldChange = (field, nextVal) => {
     hasUserInteractedRef.current = true;
-    updateLocationValue({
-      [field]: nextVal,
-      confirmed: false,
-    });
+    updateLocationValue({ [field]: nextVal });
     if (onClearFieldError) {
       onClearFieldError(field);
       onClearFieldError('location');
     }
-  };
-
-  const handleConfirmLocation = () => {
-    if (!PIN_REGEX.test(value.pinCode || '')) {
-      setPinError('Please enter a valid 6-digit PIN code before confirming.');
-      return;
-    }
-    hasUserInteractedRef.current = true;
-    const fallbackAddress = [value.locality, value.city, value.state, value.country, value.pinCode]
-      .filter(Boolean)
-      .join(', ');
-    updateLocationValue({
-      formattedAddress: value.formattedAddress || fallbackAddress,
-      confirmed: true,
-    });
-    if (onClearFieldError) onClearFieldError('location');
   };
 
   const displayAddress =
@@ -622,13 +725,12 @@ export function CommunityLocationPicker({
     [value.locality, value.city, value.state, value.country, value.pinCode]
       .filter(Boolean)
       .join(', ') ||
-    'No address selected yet';
+    'No location selected yet';
 
-  const pinValid = PIN_REGEX.test(value.pinCode || '');
-  const canConfirm = pinValid && Boolean(value.city?.trim() && value.city.trim().length >= 2);
+  const detectedRegionSummary = [value.city, value.state, value.country].filter(Boolean).join(', ');
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {/* Header + Detect My Location button */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-bold uppercase tracking-wider text-neutral-500">
@@ -638,7 +740,7 @@ export function CommunityLocationPicker({
           type="button"
           onClick={() => detectGpsLocation({ isAuto: false })}
           disabled={detectingGps}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-neutral-300 hover:border-black bg-white text-xs font-bold text-black transition disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-neutral-300 hover:border-black bg-white text-xs font-bold text-black transition disabled:opacity-50"
         >
           {detectingGps ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -649,7 +751,7 @@ export function CommunityLocationPicker({
         </button>
       </div>
 
-      {/* 1. PIN Code (Full-width, First) */}
+      {/* 1. PIN Code + Compact Detected Location Indicator */}
       <div>
         <label
           htmlFor="community-pincode"
@@ -657,195 +759,214 @@ export function CommunityLocationPicker({
         >
           PIN Code <span className="text-red-500">*</span>
         </label>
-        <div className="relative">
-          <input
-            id="community-pincode"
-            type="text"
-            inputMode="numeric"
-            pattern="\d{6}"
-            maxLength={6}
-            required
-            value={value.pinCode || ''}
-            onChange={handlePinInputChange}
-            placeholder="Enter 6-digit Indian PIN code (e.g., 302017)"
-            className={`w-full px-3.5 py-2.5 bg-neutral-50 focus:bg-white border rounded-xl text-sm outline-none transition pr-10 ${
-              fieldErrors.pinCode || pinError
-                ? 'border-red-400 focus:border-red-500'
-                : 'border-neutral-200 focus:border-black'
-            }`}
-          />
-          {lookingUpPin && (
-            <Loader2 className="w-4 h-4 animate-spin text-neutral-500 absolute right-3.5 top-1/2 -translate-y-1/2" />
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="relative w-full sm:w-56 shrink-0">
+            <input
+              id="community-pincode"
+              type="text"
+              inputMode="numeric"
+              pattern="\d{6}"
+              maxLength={6}
+              required
+              value={value.pinCode || ''}
+              onChange={handlePinInputChange}
+              placeholder="Enter 6-digit Indian PIN code (e.g., 302017)"
+              className={`w-full px-3.5 py-2.5 bg-neutral-50 focus:bg-white border rounded-xl text-sm font-medium outline-none transition pr-10 ${
+                fieldErrors.pinCode || pinError
+                  ? 'border-red-400 focus:border-red-500'
+                  : 'border-neutral-200 focus:border-black'
+              }`}
+            />
+            {lookingUpPin && (
+              <Loader2 className="w-4 h-4 animate-spin text-neutral-500 absolute right-3.5 top-1/2 -translate-y-1/2" />
+            )}
+          </div>
+
+          {detectedRegionSummary && (
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-neutral-100 text-xs font-medium text-neutral-800 min-w-0 max-w-full">
+              <span className="w-4 h-4 rounded-full bg-black text-white inline-flex items-center justify-center shrink-0">
+                <Check className="w-2.5 h-2.5" strokeWidth={3} />
+              </span>
+              <span className="truncate">{detectedRegionSummary}</span>
+            </div>
           )}
         </div>
         {(fieldErrors.pinCode || pinError) && (
-          <p className="text-xs text-red-600 mt-1 font-medium">{fieldErrors.pinCode || pinError}</p>
+          <p className="text-xs text-red-600 mt-1.5 font-medium">
+            {fieldErrors.pinCode || pinError}
+          </p>
         )}
       </div>
 
-      {/* 2. Country, State and City in a single horizontal row */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div>
+      {/* 2. Area / Locality and Search Address or Place side by side */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div className="md:col-span-5">
           <label
-            htmlFor="community-country"
+            htmlFor="community-locality"
             className="block text-xs font-bold text-neutral-800 mb-1.5"
           >
-            Country
+            Area / Locality
           </label>
-          <input
-            id="community-country"
-            type="text"
-            maxLength={80}
-            readOnly={pinLookupSucceeded}
-            value={value.country || ''}
-            onChange={(e) => handleFieldChange('country', e.target.value)}
-            placeholder="e.g., India"
-            className={`w-full px-3.5 py-2.5 border border-neutral-200 rounded-xl text-sm outline-none transition ${
-              pinLookupSucceeded
-                ? 'bg-neutral-100 text-neutral-700 cursor-not-allowed'
-                : 'bg-neutral-50 focus:bg-white focus:border-black'
-            }`}
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="community-state"
-            className="block text-xs font-bold text-neutral-800 mb-1.5"
-          >
-            State
-          </label>
-          <input
-            id="community-state"
-            type="text"
-            maxLength={80}
-            readOnly={pinLookupSucceeded}
-            value={value.state || ''}
-            onChange={(e) => handleFieldChange('state', e.target.value)}
-            placeholder="e.g., Rajasthan"
-            className={`w-full px-3.5 py-2.5 border border-neutral-200 rounded-xl text-sm outline-none transition ${
-              pinLookupSucceeded
-                ? 'bg-neutral-100 text-neutral-700 cursor-not-allowed'
-                : 'bg-neutral-50 focus:bg-white focus:border-black'
-            }`}
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="community-city"
-            className="block text-xs font-bold text-neutral-800 mb-1.5"
-          >
-            City <span className="text-red-500">*</span>
-          </label>
-          <input
-            id="community-city"
-            type="text"
-            required
-            minLength={2}
-            maxLength={50}
-            readOnly={pinLookupSucceeded}
-            value={value.city || ''}
-            onChange={(e) => handleFieldChange('city', e.target.value)}
-            placeholder="e.g., Jaipur"
-            className={`w-full px-3.5 py-2.5 border rounded-xl text-sm outline-none transition ${
-              pinLookupSucceeded
-                ? 'bg-neutral-100 text-neutral-700 border-neutral-200 cursor-not-allowed'
-                : fieldErrors.city
-                  ? 'bg-neutral-50 border-red-400 focus:border-red-500'
-                  : 'bg-neutral-50 focus:bg-white border-neutral-200 focus:border-black'
-            }`}
-          />
-          {fieldErrors.city && (
-            <p className="text-xs text-red-600 mt-1 font-medium">{fieldErrors.city}</p>
+          {availableLocalities.length > 1 ? (
+            <select
+              id="community-locality"
+              value={value.locality || ''}
+              onChange={(e) => handleFieldChange('locality', e.target.value)}
+              className="w-full px-3.5 py-2.5 bg-neutral-50 focus:bg-white border border-neutral-200 focus:border-black rounded-xl text-sm outline-none transition"
+            >
+              {availableLocalities.map((loc) => (
+                <option key={loc} value={loc}>
+                  {loc}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              id="community-locality"
+              type="text"
+              maxLength={100}
+              value={value.locality || ''}
+              onChange={(e) => handleFieldChange('locality', e.target.value)}
+              placeholder="e.g., Malviya Nagar"
+              className="w-full px-3.5 py-2.5 bg-neutral-50 focus:bg-white border border-neutral-200 focus:border-black rounded-xl text-sm outline-none transition"
+            />
           )}
         </div>
-      </div>
 
-      {/* 3. Area / Locality below */}
-      <div>
-        <label
-          htmlFor="community-locality"
-          className="block text-xs font-bold text-neutral-800 mb-1.5"
-        >
-          Area / Locality
-        </label>
-        {availableLocalities.length > 1 ? (
-          <select
-            id="community-locality"
-            value={value.locality || ''}
-            onChange={(e) => handleFieldChange('locality', e.target.value)}
-            className="w-full px-3.5 py-2.5 bg-neutral-50 focus:bg-white border border-neutral-200 focus:border-black rounded-xl text-sm outline-none transition"
+        {/* Live Google Places Autocomplete Search */}
+        <div ref={searchContainerRef} className="md:col-span-7 relative">
+          <label
+            htmlFor="community-map-search"
+            className="block text-xs font-bold text-neutral-800 mb-1.5"
           >
-            {availableLocalities.map((loc) => (
-              <option key={loc} value={loc}>
-                {loc}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <input
-            id="community-locality"
-            type="text"
-            maxLength={100}
-            value={value.locality || ''}
-            onChange={(e) => handleFieldChange('locality', e.target.value)}
-            placeholder="e.g., Malviya Nagar"
-            className="w-full px-3.5 py-2.5 bg-neutral-50 focus:bg-white border border-neutral-200 focus:border-black rounded-xl text-sm outline-none transition"
-          />
-        )}
-      </div>
-
-      {/* Address Search Bar */}
-      <div className="relative space-y-1.5">
-        <label htmlFor="community-map-search" className="block text-xs font-bold text-neutral-800">
-          Search Address or Place
-        </label>
-        <div className="flex gap-2">
-          <div className="relative flex-1">
+            Search Address or Place
+          </label>
+          <div className="relative">
             <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               id="community-map-search"
-              ref={searchInputRef}
               type="text"
+              role="combobox"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={handleSearchInputChange}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') {
+                if (e.key === 'ArrowDown') {
+                  if (searchResults.length > 0) {
+                    e.preventDefault();
+                    setActiveIndex((prev) => (prev < searchResults.length - 1 ? prev + 1 : 0));
+                  }
+                } else if (e.key === 'ArrowUp') {
+                  if (searchResults.length > 0) {
+                    e.preventDefault();
+                    setActiveIndex((prev) => (prev > 0 ? prev - 1 : searchResults.length - 1));
+                  }
+                } else if (e.key === 'Escape') {
+                  if (searchResults.length > 0 || searchEmpty) {
+                    e.preventDefault();
+                    setSearchResults([]);
+                    setSearchEmpty(false);
+                    setActiveIndex(-1);
+                  }
+                } else if (e.key === 'Tab') {
+                  setSearchResults([]);
+                  setSearchEmpty(false);
+                  setActiveIndex(-1);
+                } else if (e.key === 'Enter') {
                   e.preventDefault();
-                  handleAddressSearch(e);
+                  if (searchResults.length > 0) {
+                    const targetIdx =
+                      activeIndex >= 0 && activeIndex < searchResults.length ? activeIndex : 0;
+                    handleSelectPlacePrediction(searchResults[targetIdx]);
+                  } else if (searchQuery.trim().length >= 2) {
+                    fetchPlacePredictions(searchQuery);
+                  }
                 }
               }}
-              placeholder="Search neighborhood, landmark, or street..."
-              className="w-full pl-9 pr-3.5 py-2.5 bg-neutral-50 focus:bg-white border border-neutral-200 focus:border-black rounded-xl text-sm outline-none transition"
+              placeholder="Search apartments, universities, streets, or landmarks..."
+              autoComplete="off"
+              aria-autocomplete="list"
+              aria-expanded={searchResults.length > 0 || searchEmpty}
+              aria-controls="community-place-listbox"
+              aria-activedescendant={
+                activeIndex >= 0 && searchResults[activeIndex]
+                  ? `community-place-option-${activeIndex}`
+                  : undefined
+              }
+              className="w-full pl-9 pr-10 py-2.5 bg-neutral-50 focus:bg-white border border-neutral-200 focus:border-black rounded-xl text-sm outline-none transition"
             />
+            {(searching || selectingPlace) && (
+              <Loader2 className="w-4 h-4 animate-spin text-neutral-500 absolute right-3.5 top-1/2 -translate-y-1/2" />
+            )}
           </div>
-          <button
-            type="button"
-            onClick={handleAddressSearch}
-            disabled={searching || searchQuery.trim().length < 2}
-            className="px-4 py-2.5 rounded-xl bg-black hover:bg-neutral-800 text-white text-xs font-bold transition disabled:opacity-40 shrink-0"
-          >
-            {searching ? 'Searching...' : 'Search'}
-          </button>
-        </div>
 
-        {searchResults.length > 0 && (
-          <ul className="absolute z-20 left-0 right-0 mt-1 bg-white border border-neutral-200 rounded-xl shadow-lg max-h-52 overflow-y-auto divide-y divide-neutral-100">
-            {searchResults.map((res, idx) => (
-              <li key={`${res.lat}-${res.lng}-${idx}`}>
-                <button
-                  type="button"
-                  onClick={() => handleSelectSearchResult(res)}
-                  className="w-full text-left px-3.5 py-2.5 text-xs text-neutral-800 hover:bg-neutral-50 flex items-start gap-2 transition"
-                >
-                  <MapPin className="w-3.5 h-3.5 text-neutral-500 mt-0.5 shrink-0" />
-                  <span>{res.label}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+          {searchError && (
+            <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2 mt-1.5 flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{searchError}</span>
+            </p>
+          )}
+
+          {(searchResults.length > 0 || searchEmpty) && (
+            <div className="absolute z-30 left-0 right-0 mt-1 bg-white border border-neutral-200 rounded-xl shadow-lg overflow-hidden">
+              {searchEmpty ? (
+                <div className="px-3.5 py-3 text-xs text-neutral-500">
+                  No matching places found. Try another search or click on the map.
+                </div>
+              ) : (
+                <>
+                  <ul
+                    id="community-place-listbox"
+                    role="listbox"
+                    aria-label="Place suggestions"
+                    className="max-h-56 overflow-y-auto divide-y divide-neutral-100"
+                  >
+                    {searchResults.map((res, idx) => {
+                      const isActive = activeIndex === idx;
+                      return (
+                        <li
+                          key={res.placeId || `${res.fullText}-${idx}`}
+                          id={`community-place-option-${idx}`}
+                          role="option"
+                          aria-selected={isActive}
+                          ref={(el) => {
+                            optionRefs.current[idx] = el;
+                          }}
+                        >
+                          <button
+                            type="button"
+                            tabIndex={-1}
+                            onMouseEnter={() => setActiveIndex(idx)}
+                            onClick={() => handleSelectPlacePrediction(res)}
+                            className={`w-full text-left px-3.5 py-2.5 flex items-start gap-2.5 transition ${
+                              isActive
+                                ? 'bg-neutral-100 ring-1 ring-inset ring-black/15'
+                                : 'hover:bg-neutral-50'
+                            }`}
+                          >
+                            <MapPin className="w-4 h-4 text-neutral-500 mt-0.5 shrink-0" />
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold text-black truncate">
+                                {res.mainText}
+                              </div>
+                              {res.secondaryText && (
+                                <div className="text-[11px] text-neutral-500 truncate">
+                                  {res.secondaryText}
+                                </div>
+                              )}
+                            </div>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <div className="px-3.5 py-1.5 bg-neutral-50 border-t border-neutral-100 text-[10px] text-neutral-400 text-right">
+                    Powered by Google
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Status / Error Banner */}
@@ -862,13 +983,13 @@ export function CommunityLocationPicker({
         </p>
       )}
 
-      {/* Interactive Google Map */}
-      <div className="rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-100 relative">
+      {/* 3. Interactive Google Map */}
+      <div className="rounded-none overflow-hidden border border-neutral-200 bg-neutral-100 relative">
         {useEmbedFallback ? (
           <iframe
             title="Community location on Google Maps"
-            src={`https://maps.google.com/maps?q=${currentLat},${currentLng}&z=15&output=embed`}
-            className="w-full h-64 sm:h-72 border-0"
+            src={`https://maps.google.com/maps?q=${currentLat},${currentLng}&z=${hasCoordinates ? 15 : 5}&output=embed`}
+            className="w-full h-72 sm:h-80 border-0"
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
           />
@@ -876,56 +997,33 @@ export function CommunityLocationPicker({
           <div
             ref={mapContainerRef}
             data-testid="community-google-map"
-            className="w-full h-64 sm:h-72 relative z-0"
+            className="w-full h-72 sm:h-80 relative z-0"
           />
         )}
-        <div className="px-3.5 py-2 bg-neutral-50 border-t border-neutral-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-500">
-          <span>
-            {useEmbedFallback
-              ? 'Enter a PIN code, search, or use Detect My Location to reposition the map.'
-              : 'Drag the pin or click anywhere on the map to adjust location.'}
-          </span>
-          <span className="font-mono">
-            {currentLat.toFixed(4)}, {currentLng.toFixed(4)}
-          </span>
-        </div>
       </div>
 
-      {/* Selected Address & Confirm Location Action */}
-      <div
-        className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition ${
-          value.confirmed
-            ? 'bg-neutral-50 border-black'
-            : fieldErrors.location
-              ? 'bg-red-50/40 border-red-400'
-              : 'bg-neutral-50 border-neutral-200'
-        }`}
-      >
-        <div className="min-w-0 space-y-0.5">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-neutral-500">
-            <MapPin className="w-3.5 h-3.5 text-black" />
-            <span>Selected Address</span>
+      {/* 4. Selected Address & Coordinates below the map */}
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 pt-1">
+        <div className="flex items-start gap-2 min-w-0">
+          <MapPin className="w-4 h-4 text-black shrink-0 mt-0.5" />
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-black break-words">{displayAddress}</p>
+            <p className="text-xs text-neutral-500 mt-0.5">
+              Drag the pin or click the map to adjust.
+            </p>
           </div>
-          <p className="text-xs font-semibold text-black break-words">{displayAddress}</p>
         </div>
-
-        <button
-          type="button"
-          onClick={handleConfirmLocation}
-          disabled={!canConfirm}
-          className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition shrink-0 ${
-            value.confirmed
-              ? 'bg-black text-white'
-              : 'bg-white border border-black text-black hover:bg-black hover:text-white'
-          } disabled:opacity-40`}
-        >
-          <Check className="w-3.5 h-3.5" />
-          <span>{value.confirmed ? 'Location Confirmed' : 'Confirm Location'}</span>
-        </button>
+        <span className="text-xs font-mono text-neutral-400 shrink-0 sm:pt-0.5">
+          {hasCoordinates
+            ? `${currentLat.toFixed(4)}, ${currentLng.toFixed(4)}`
+            : 'No coordinates selected'}
+        </span>
       </div>
 
-      {fieldErrors.location && (
-        <p className="text-xs text-red-600 font-medium">{fieldErrors.location}</p>
+      {(fieldErrors.city || fieldErrors.location) && (
+        <p className="text-xs text-red-600 font-medium">
+          {fieldErrors.location || fieldErrors.city}
+        </p>
       )}
     </div>
   );

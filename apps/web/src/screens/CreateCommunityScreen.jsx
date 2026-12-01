@@ -35,8 +35,7 @@ export function CreateCommunityScreen({ onBack, onCreated }) {
     locality: '',
     formattedAddress: '',
     placeId: '',
-    coordinates: [77.59, 12.97],
-    confirmed: false,
+    coordinates: null,
   });
 
   // Step 2: Cover Image & Settings
@@ -77,8 +76,14 @@ export function CreateCommunityScreen({ onBack, onCreated }) {
       errors.city = 'City is required (at least 2 characters).';
     }
 
-    if (!locationData.confirmed) {
-      errors.location = 'Please confirm your community location on the map before continuing.';
+    if (
+      !Array.isArray(locationData.coordinates) ||
+      locationData.coordinates.length !== 2 ||
+      !Number.isFinite(Number(locationData.coordinates[0])) ||
+      !Number.isFinite(Number(locationData.coordinates[1]))
+    ) {
+      errors.location =
+        'Please detect your GPS location, enter a PIN code, or select a location on the map.';
     }
 
     setFieldErrors(errors);
@@ -125,10 +130,6 @@ export function CreateCommunityScreen({ onBack, onCreated }) {
   const handleSubmit = async () => {
     if (submitting || uploadingImage) return;
     if (!validateStep1() || !validateStep2()) return;
-    if (!locationData.confirmed) {
-      setSubmitError('Please confirm your community location before publishing.');
-      return;
-    }
 
     setSubmitting(true);
     setSubmitError('');

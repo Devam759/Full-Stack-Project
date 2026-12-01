@@ -131,5 +131,40 @@ describe('Web Communities Logic & Distance Bands', () => {
     // Reject non-6-digit PIN codes
     expect(updateCommunitySchema.safeParse({ pinCode: '5600' }).success).toBe(false);
     expect(updateCommunitySchema.safeParse({ pinCode: '56003A' }).success).toBe(false);
+
+    // Missing postal_code in Google Geocoder result returns empty pinCode without inventing one
+    const withoutPostal = parseGoogleAddressResult({
+      formatted_address: 'Jaipur, Rajasthan, India',
+      place_id: 'ChIJ_jaipur',
+      address_components: [
+        { long_name: 'Jaipur', types: ['locality'] },
+        { long_name: 'Rajasthan', types: ['administrative_area_level_1'] },
+        { long_name: 'India', types: ['country'] },
+      ],
+    });
+    expect(withoutPostal.pinCode).toBe('');
+    expect(withoutPostal.city).toBe('Jaipur');
+
+    // Places API (New) addressComponents format (longText/shortText, formattedAddress, id)
+    const placesNewParsed = parseGoogleAddressResult({
+      id: 'ChIJ_jklu_jaipur',
+      formattedAddress: 'JK Lakshmipat University, Mahapura, Jaipur, Rajasthan 302026, India',
+      addressComponents: [
+        { longText: '302026', types: ['postal_code'] },
+        { longText: 'Mahapura', types: ['sublocality_level_1', 'sublocality'] },
+        { longText: 'Jaipur', types: ['locality'] },
+        { longText: 'Rajasthan', types: ['administrative_area_level_1'] },
+        { longText: 'India', types: ['country'] },
+      ],
+    });
+    expect(placesNewParsed).toEqual({
+      pinCode: '302026',
+      country: 'India',
+      state: 'Rajasthan',
+      city: 'Jaipur',
+      locality: 'Mahapura',
+      formattedAddress: 'JK Lakshmipat University, Mahapura, Jaipur, Rajasthan 302026, India',
+      placeId: 'ChIJ_jklu_jaipur',
+    });
   });
 });

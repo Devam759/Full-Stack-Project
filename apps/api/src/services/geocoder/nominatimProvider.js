@@ -28,7 +28,7 @@ export class NominatimProvider extends GeocoderProvider {
     }
 
     try {
-      const url = `${this.baseUrl}/search?format=json&q=${encodeURIComponent(normalized)}&addressdetails=1&limit=5`;
+      const url = `${this.baseUrl}/search?format=json&q=${encodeURIComponent(normalized)}&addressdetails=1&limit=5&accept-language=en`;
       const res = await fetch(url, {
         headers: {
           'User-Agent': 'BorrowLoop-App/1.0 (contact@borrowloop.test)',
@@ -78,23 +78,42 @@ export class NominatimProvider extends GeocoderProvider {
     }
 
     try {
-      const url = `${this.baseUrl}/reverse?format=json&lat=${roundedLat}&lon=${roundedLng}&addressdetails=1`;
+      const url = `${this.baseUrl}/reverse?format=json&lat=${roundedLat}&lon=${roundedLng}&addressdetails=1&accept-language=en`;
       const res = await fetch(url, {
         headers: {
           'User-Agent': 'BorrowLoop-App/1.0 (contact@borrowloop.test)',
         },
       });
 
-      if (!res.ok) return { city: 'Unknown', label: 'Approximate Location' };
+      if (!res.ok) {
+        return {
+          pinCode: '',
+          country: '',
+          state: '',
+          city: 'Unknown',
+          locality: '',
+          label: 'Approximate Location',
+        };
+      }
 
       const item = await res.json();
+      const rawPostcode = String(item.address?.postcode || '').replace(/\D/g, '');
       const result = {
+        pinCode: /^\d{6}$/.test(rawPostcode) ? rawPostcode : '',
+        country: item.address?.country || '',
+        state: item.address?.state || '',
         city:
           item.address?.city ||
           item.address?.town ||
           item.address?.state_district ||
           item.address?.state ||
           'Unknown',
+        locality:
+          item.address?.suburb ||
+          item.address?.neighbourhood ||
+          item.address?.village ||
+          item.address?.road ||
+          '',
         label: item.display_name || 'Approximate Location',
       };
 
@@ -104,7 +123,14 @@ export class NominatimProvider extends GeocoderProvider {
 
       return result;
     } catch {
-      return { city: 'Unknown', label: 'Approximate Location' };
+      return {
+        pinCode: '',
+        country: '',
+        state: '',
+        city: 'Unknown',
+        locality: '',
+        label: 'Approximate Location',
+      };
     }
   }
 }
