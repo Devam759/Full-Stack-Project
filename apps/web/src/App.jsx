@@ -30,6 +30,11 @@ const CommunityDetailScreen = lazy(() =>
     default: m.CommunityDetailScreen,
   })),
 );
+const CommunityManageScreen = lazy(() =>
+  import('./screens/CommunityManageScreen.jsx').then((m) => ({
+    default: m.CommunityManageScreen,
+  })),
+);
 const CreateCommunityScreen = lazy(() =>
   import('./screens/CreateCommunityScreen.jsx').then((m) => ({
     default: m.CreateCommunityScreen,
@@ -124,6 +129,11 @@ function parseRouteFromPath(path, isAuthenticated) {
   const itemMatch = path.match(/^\/items\/([a-zA-Z0-9_-]+)$/);
   if (itemMatch) return { screen: 'item-detail', itemId: itemMatch[1] };
 
+  const communityManageMatch = path.match(/^\/communities\/([a-zA-Z0-9_-]+)\/manage$/);
+  if (communityManageMatch) {
+    return { screen: 'manage-community', communityId: communityManageMatch[1] };
+  }
+
   const communityMatch = path.match(/^\/communities\/([a-zA-Z0-9_-]+)$/);
   if (communityMatch) return { screen: 'community-detail', communityId: communityMatch[1] };
 
@@ -178,6 +188,8 @@ function getPathForScreen(screen, params = {}) {
       return '/communities/new';
     case 'community-detail':
       return params.communityId ? `/communities/${params.communityId}` : '/communities';
+    case 'manage-community':
+      return params.communityId ? `/communities/${params.communityId}/manage` : '/communities';
     case 'booking-request':
       return params.itemId ? `/book/${params.itemId}` : '/book';
     case 'my-bookings':
@@ -769,6 +781,7 @@ function MainAppShell() {
               'communities',
               'create-community',
               'community-detail',
+              'manage-community',
               'items',
               'booking-request',
               'booking-detail',
@@ -802,10 +815,22 @@ function MainAppShell() {
                     onBack={() => {
                       navigateTo('communities');
                     }}
+                    onManageCommunity={(id) => {
+                      navigateTo('manage-community', { communityId: id });
+                    }}
                     onSelectItem={(id) => {
                       navigateTo('item-detail', { itemId: id });
                     }}
                     onCreateItem={() => navigateTo('create-item')}
+                  />
+                )}
+
+                {currentScreen === 'manage-community' && selectedCommunityId && (
+                  <CommunityManageScreen
+                    communityId={selectedCommunityId}
+                    onBack={() => {
+                      navigateTo('community-detail', { communityId: selectedCommunityId });
+                    }}
                   />
                 )}
 
@@ -946,73 +971,76 @@ function MainAppShell() {
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Primary navigation"
-        className="fixed bottom-0 left-0 right-0 z-50 bg-[var(--ink)] text-white border-t border-neutral-800 flex items-center justify-around px-1 pt-2 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-lg md:hidden"
+        className="mobile-bottom-nav fixed bottom-0 left-0 right-0 z-50 bg-[#111111] text-[#FFFFFF] border-t border-neutral-800 flex items-center justify-around px-1 pt-2 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-lg md:hidden"
       >
-        <button
-          type="button"
-          onClick={() => navigateTo('communities')}
-          className={`flex flex-col items-center justify-center gap-1 min-w-[56px] min-h-[44px] rounded-lg transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
-            currentScreen === 'communities' || currentScreen === 'community-detail'
-              ? 'text-[var(--accent)] font-semibold'
-              : 'text-[var(--tab-inactive)] font-medium hover:text-white'
-          }`}
-        >
-          <Users className="w-[22px] h-[22px]" strokeWidth={2} aria-hidden="true" />
-          <span className="text-[11px] leading-none">Communities</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => navigateTo('items')}
-          className={`flex flex-col items-center justify-center gap-1 min-w-[56px] min-h-[44px] rounded-lg transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
-            currentScreen === 'items' ||
-            currentScreen === 'item-detail' ||
-            currentScreen === 'create-item' ||
-            currentScreen === 'edit-item'
-              ? 'text-[var(--accent)] font-semibold'
-              : 'text-[var(--tab-inactive)] font-medium hover:text-white'
-          }`}
-        >
-          <Search className="w-[22px] h-[22px]" strokeWidth={2} aria-hidden="true" />
-          <span className="text-[11px] leading-none">Items</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => navigateTo(user ? 'my-bookings' : 'login')}
-          className={`flex flex-col items-center justify-center gap-1 min-w-[56px] min-h-[44px] rounded-lg transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
-            currentScreen === 'my-bookings' ||
-            currentScreen === 'booking-detail' ||
-            currentScreen === 'booking-request'
-              ? 'text-[var(--accent)] font-semibold'
-              : 'text-[var(--tab-inactive)] font-medium hover:text-white'
-          }`}
-        >
-          <Calendar className="w-[22px] h-[22px]" strokeWidth={2} aria-hidden="true" />
-          <span className="text-[11px] leading-none">Bookings</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => navigateTo(user ? 'wallet' : 'login')}
-          className={`flex flex-col items-center justify-center gap-1 min-w-[56px] min-h-[44px] rounded-lg transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
-            currentScreen === 'wallet'
-              ? 'text-[var(--accent)] font-semibold'
-              : 'text-[var(--tab-inactive)] font-medium hover:text-white'
-          }`}
-        >
-          <Wallet className="w-[22px] h-[22px]" strokeWidth={2} aria-hidden="true" />
-          <span className="text-[11px] leading-none">Wallet</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => navigateTo(user ? 'profile' : 'login')}
-          className={`flex flex-col items-center justify-center gap-1 min-w-[56px] min-h-[44px] rounded-lg transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
-            currentScreen === 'profile'
-              ? 'text-[var(--accent)] font-semibold'
-              : 'text-[var(--tab-inactive)] font-medium hover:text-white'
-          }`}
-        >
-          <UserIcon className="w-[22px] h-[22px]" strokeWidth={2} aria-hidden="true" />
-          <span className="text-[11px] leading-none">Profile</span>
-        </button>
+        {[
+          {
+            id: 'communities',
+            label: 'Communities',
+            icon: Users,
+            active:
+              currentScreen === 'communities' ||
+              currentScreen === 'community-detail' ||
+              currentScreen === 'manage-community',
+            onClick: () => navigateTo('communities'),
+          },
+          {
+            id: 'items',
+            label: 'Items',
+            icon: Search,
+            active:
+              currentScreen === 'items' ||
+              currentScreen === 'item-detail' ||
+              currentScreen === 'create-item' ||
+              currentScreen === 'edit-item',
+            onClick: () => navigateTo('items'),
+          },
+          {
+            id: 'bookings',
+            label: 'Bookings',
+            icon: Calendar,
+            active:
+              currentScreen === 'my-bookings' ||
+              currentScreen === 'booking-detail' ||
+              currentScreen === 'booking-request',
+            onClick: () => navigateTo(user ? 'my-bookings' : 'login'),
+          },
+          {
+            id: 'wallet',
+            label: 'Wallet',
+            icon: Wallet,
+            active: currentScreen === 'wallet',
+            onClick: () => navigateTo(user ? 'wallet' : 'login'),
+          },
+          {
+            id: 'profile',
+            label: 'Profile',
+            icon: UserIcon,
+            active: currentScreen === 'profile',
+            onClick: () => navigateTo(user ? 'profile' : 'login'),
+          },
+        ].map(({ id, label, icon: Icon, active, onClick }) => (
+          <button
+            key={id}
+            type="button"
+            onClick={onClick}
+            aria-current={active ? 'page' : undefined}
+            className={`relative flex flex-col items-center justify-center gap-1 min-w-[56px] min-h-[44px] rounded-lg transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:text-[#FFFFFF] ${
+              active
+                ? 'text-[#FFFFFF] font-semibold'
+                : 'text-[#999999] font-medium hover:text-[#FFFFFF]'
+            }`}
+          >
+            {active && (
+              <span
+                aria-hidden="true"
+                className="absolute -top-2 left-1/2 -translate-x-1/2 w-5 h-[2px] rounded-full bg-[#FFFFFF]"
+              />
+            )}
+            <Icon className="w-[22px] h-[22px]" strokeWidth={2} aria-hidden="true" />
+            <span className="text-[11px] leading-none">{label}</span>
+          </button>
+        ))}
       </nav>
     </div>
   );

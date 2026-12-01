@@ -131,6 +131,20 @@ export async function removeMember(req, res, next) {
   }
 }
 
+export async function updateMemberRole(req, res, next) {
+  try {
+    const result = await communityService.updateMemberRole(
+      req.params.id,
+      req.user._id,
+      req.params.userId,
+      req.body.role,
+    );
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function transferOwnership(req, res, next) {
   try {
     await communityService.transferOwnership(req.params.id, req.user._id, req.body.newOwnerId);

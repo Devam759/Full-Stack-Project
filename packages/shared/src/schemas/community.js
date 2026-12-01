@@ -8,8 +8,13 @@ const coverImageSchema = z
   .refine(
     (val) => {
       if (!val) return true;
-      if (val.startsWith('data:image/')) {
-        return /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(val) && val.length <= 2_000_000;
+      if (val.startsWith('data:')) {
+        const match = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$/i.exec(val);
+        if (!match) return false;
+        const base64 = match[2];
+        const padding = base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0;
+        const decodedBytes = Math.floor((base64.length * 3) / 4) - padding;
+        return decodedBytes > 0 && decodedBytes <= BUSINESS_CONFIG.COMMUNITY_COVER_MAX_BYTES;
       }
       try {
         const parsed = new URL(val);
@@ -18,7 +23,7 @@ const coverImageSchema = z
         return false;
       }
     },
-    { message: 'Cover image must be a valid JPG, PNG, or WebP URL' },
+    { message: 'Cover image must be a valid JPG, PNG, or WebP image (max 5 MB)' },
   )
   .default('');
 
@@ -40,6 +45,13 @@ export const createCommunitySchema = z
     state: z.string().trim().max(80).default(''),
     city: z.string().trim().min(2, 'City is required').max(50),
     locality: z.string().trim().max(100).default(''),
+    pinCode: z
+      .string()
+      .trim()
+      .refine((v) => !v || /^\d{6}$/.test(v), 'PIN code must be a 6-digit number')
+      .default(''),
+    formattedAddress: z.string().trim().max(300).default(''),
+    placeId: z.string().trim().max(200).default(''),
     type: z.enum(['public', 'private']),
     membershipApproval: z.enum(BUSINESS_CONFIG.COMMUNITY_APPROVAL_MODES).optional(),
     rules: z.string().trim().max(2000, 'Rules cannot exceed 2000 characters').default(''),
@@ -75,6 +87,14 @@ export const updateCommunitySchema = z
     state: z.string().trim().max(80).optional(),
     city: z.string().trim().min(2).max(50).optional(),
     locality: z.string().trim().max(100).optional(),
+    pinCode: z
+      .string()
+      .trim()
+      .refine((v) => !v || /^\d{6}$/.test(v), 'PIN code must be a 6-digit number')
+      .optional(),
+    formattedAddress: z.string().trim().max(300).optional(),
+    placeId: z.string().trim().max(200).optional(),
+    location: geoPointSchema.optional(),
     type: z.enum(['public', 'private']).optional(),
     membershipApproval: z.enum(BUSINESS_CONFIG.COMMUNITY_APPROVAL_MODES).optional(),
     rules: z.string().trim().max(2000).optional(),
@@ -109,5 +129,11 @@ export const searchCommunityQuerySchema = z.object({
 export const transferOwnerSchema = z
   .object({
     newOwnerId: z.string().trim().min(1, 'New owner user ID is required'),
+  })
+  .strict();
+
+export const updateMemberRoleSchema = z
+  .object({
+    role: z.enum(['member', 'moderator']),
   })
   .strict();

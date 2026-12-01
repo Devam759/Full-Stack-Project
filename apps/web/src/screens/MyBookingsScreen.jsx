@@ -152,10 +152,10 @@ export function MyBookingsScreen({ onSelectBooking, onNavigate }) {
                         <img
                           src={booking.itemId.photos[0]}
                           alt=""
-                          className="w-16 h-16 object-cover rounded-2xl bg-neutral-100 shrink-0 border border-neutral-100"
+                          className="sharp-image-frame w-16 h-16 object-cover rounded-none bg-neutral-100 shrink-0 border border-neutral-100"
                         />
                       ) : (
-                        <div className="w-16 h-16 rounded-2xl bg-neutral-100 flex items-center justify-center shrink-0">
+                        <div className="sharp-image-frame w-16 h-16 rounded-none bg-neutral-100 flex items-center justify-center shrink-0">
                           <Package className="w-7 h-7 text-neutral-400" />
                         </div>
                       )}

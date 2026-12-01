@@ -32,7 +32,13 @@ const TABS = [
   { id: 'rules', label: 'Community Rules' },
 ];
 
-export function CommunityDetailScreen({ communityId, onBack, onSelectItem, onCreateItem }) {
+export function CommunityDetailScreen({
+  communityId,
+  onBack,
+  onManageCommunity,
+  onSelectItem,
+  onCreateItem,
+}) {
   const { user } = useAuth();
   const [community, setCommunity] = useState(null);
   const [items, setItems] = useState([]);
@@ -92,7 +98,7 @@ export function CommunityDetailScreen({ communityId, onBack, onSelectItem, onCre
         }));
         setMembers(memRes.members || []);
 
-        if (comm.userRole === 'owner') {
+        if (comm.userRole === 'owner' || comm.userRole === 'moderator') {
           const reqRes = await apiRequest(`/communities/${communityId}/requests`).catch(() => ({
             requests: [],
           }));
@@ -292,7 +298,8 @@ export function CommunityDetailScreen({ communityId, onBack, onSelectItem, onCre
 
   const isMember = community.membershipStatus === 'active';
   const isPending = community.membershipStatus === 'pending';
-  const isOwner = community.userRole === 'owner';
+  const isOwner = Boolean(community.isOwner || community.userRole === 'owner');
+  const isAdmin = Boolean(isOwner || community.isAdmin || community.userRole === 'moderator');
   const isPrivateRestricted = community.type === 'private' && !isMember && !isOwner;
   const fullLocation = [community.locality, community.city, community.state, community.country]
     .filter(Boolean)
@@ -308,9 +315,9 @@ export function CommunityDetailScreen({ communityId, onBack, onSelectItem, onCre
       <div
         key={item._id}
         onClick={() => onSelectItem && onSelectItem(item._id)}
-        className="bg-white border border-neutral-200 rounded-2xl overflow-hidden hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col group"
+        className="bg-white border border-neutral-200 rounded-2xl hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col group"
       >
-        <div className="relative aspect-[4/3] w-full bg-neutral-100 overflow-hidden">
+        <div className="sharp-image-frame relative aspect-[4/3] w-full bg-neutral-100 rounded-none overflow-hidden">
           <img
             src={cardImg}
             alt={item.title}
@@ -363,8 +370,8 @@ export function CommunityDetailScreen({ communityId, onBack, onSelectItem, onCre
       </button>
 
       {/* A. Community Header with 3:1 Wide Banner */}
-      <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-xs">
-        <div className="relative aspect-[3/1] w-full bg-neutral-900 overflow-hidden">
+      <div className="bg-white border border-neutral-200 rounded-xl shadow-xs">
+        <div className="sharp-image-frame relative aspect-[3/1] w-full bg-neutral-900 rounded-none overflow-hidden">
           {community.coverImageUrl ? (
             <img
               src={community.coverImageUrl}
@@ -424,14 +431,16 @@ export function CommunityDetailScreen({ communityId, onBack, onSelectItem, onCre
 
             {/* Header Actions */}
             <div className="flex flex-wrap items-center gap-2 shrink-0">
-              {isOwner && (
+              {isAdmin && (
                 <button
                   type="button"
-                  onClick={openEditModal}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-bold text-neutral-800 transition"
+                  onClick={() =>
+                    onManageCommunity ? onManageCommunity(communityId) : openEditModal()
+                  }
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-black bg-white hover:bg-neutral-100 text-xs font-bold text-black transition"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
-                  <span>Edit Community</span>
+                  <span>Manage Community</span>
                 </button>
               )}
 
@@ -504,7 +513,7 @@ export function CommunityDetailScreen({ communityId, onBack, onSelectItem, onCre
           </div>
 
           {!isPrivateRestricted && community.description && (
-            <p className="text-sm text-neutral-600 leading-relaxed pt-2 border-t border-neutral-100">
+            <p className="text-sm text-neutral-600 leading-relaxed pt-2 border-t border-neutral-100 whitespace-pre-line [overflow-wrap:anywhere]">
               {community.description}
             </p>
           )}
@@ -585,7 +594,7 @@ export function CommunityDetailScreen({ communityId, onBack, onSelectItem, onCre
             {/* Community Info */}
             <div className="lg:col-span-2 bg-white border border-neutral-200 rounded-2xl p-6 space-y-4 shadow-xs">
               <h2 className="text-base font-heading font-bold text-black">About this community</h2>
-              <p className="text-sm text-neutral-600 leading-relaxed">
+              <p className="text-sm text-neutral-600 leading-relaxed whitespace-pre-line [overflow-wrap:anywhere]">
                 {isPrivateRestricted
                   ? 'Community description is visible to active members only.'
                   : community.description || 'No description provided yet.'}

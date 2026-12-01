@@ -533,7 +533,7 @@ export function CreateItemScreen({ itemId = null, onBack, onSuccess }) {
                 {photos.map((url, idx) => (
                   <div
                     key={`${url.slice(0, 40)}-${idx}`}
-                    className="relative aspect-[5/4] rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-100 group"
+                    className="sharp-image-frame relative aspect-[5/4] rounded-none overflow-hidden border border-neutral-200 bg-neutral-100 group"
                   >
                     <img
                       src={url}

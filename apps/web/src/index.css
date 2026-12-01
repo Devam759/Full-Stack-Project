@@ -101,6 +101,17 @@ body {
   display: none;
 }
 
+.sharp-image-frame,
+.sharp-image-frame img,
+.sharp-image-frame canvas {
+  border-radius: 0 !important;
+}
+
+.mobile-bottom-nav,
+.mobile-bottom-nav button {
+  -webkit-tap-highlight-color: transparent;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-page-enter,
   .reveal-section,

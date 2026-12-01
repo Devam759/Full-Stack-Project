@@ -393,7 +393,7 @@ export function ProfileScreen({ onNavigate }) {
                     <img
                       src={thumb}
                       alt={it.title}
-                      className="w-14 h-14 rounded-xl object-cover bg-neutral-100 border border-neutral-200 shrink-0"
+                      className="sharp-image-frame w-14 h-14 rounded-none object-cover bg-neutral-100 border border-neutral-200 shrink-0"
                     />
                     <div className="min-w-0 space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">

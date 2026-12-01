@@ -545,6 +545,9 @@ describe('Communities and Location (Phase 2)', () => {
           state: 'Rajasthan',
           city: 'Jaipur',
           locality: 'Mahapura',
+          pinCode: '302026',
+          formattedAddress: 'Mahapura, Jaipur, Rajasthan, India',
+          placeId: 'ChIJTestPlaceId123',
           type: 'public',
           membershipApproval: 'auto',
           rules: '1. Return sensors intact.\n2. Meet at Innovation Lab.',
@@ -568,6 +571,9 @@ describe('Communities and Location (Phase 2)', () => {
         successfulBorrowings: 0,
       });
       expect(detailRes.body.community.rules).toContain('Return sensors intact');
+      expect(detailRes.body.community.pinCode).toBe('302026');
+      expect(detailRes.body.community.formattedAddress).toBe('Mahapura, Jaipur, Rajasthan, India');
+      expect(detailRes.body.community.placeId).toBe('ChIJTestPlaceId123');
 
       // 3. Invalid ID returns 404 gracefully
       const invalidRes = await request(app).get('/v1/communities/not-a-valid-id');
@@ -580,14 +586,27 @@ describe('Communities and Location (Phase 2)', () => {
         .send({ description: 'Unauthorized edit attempt' });
       expect(nonOwnerPatch.status).toBe(403);
 
-      // 5. Owner can edit community
+      // 5. Owner can edit community including location metadata
       const ownerPatch = await request(app)
         .patch(`/v1/communities/${commId}`)
         .set('Authorization', `Bearer ${ownerToken}`)
-        .send({ type: 'private', rules: 'Updated campus lab rules.' });
+        .send({
+          type: 'private',
+          rules: 'Updated campus lab rules.',
+          pinCode: '302017',
+          formattedAddress: 'Malviya Nagar, Jaipur, Rajasthan, India',
+          placeId: 'ChIJUpdatedPlaceId456',
+          location: { type: 'Point', coordinates: [75.814, 26.854] },
+        });
       expect(ownerPatch.status).toBe(200);
       expect(ownerPatch.body.community.type).toBe('private');
       expect(ownerPatch.body.community.rules).toBe('Updated campus lab rules.');
+      expect(ownerPatch.body.community.pinCode).toBe('302017');
+      expect(ownerPatch.body.community.formattedAddress).toBe(
+        'Malviya Nagar, Jaipur, Rajasthan, India',
+      );
+      expect(ownerPatch.body.community.placeId).toBe('ChIJUpdatedPlaceId456');
+      expect(ownerPatch.body.community.location.coordinates).toEqual([75.81, 26.85]);
 
       // 6. Outsider cannot view private community rules or items
       const outsiderDetail = await request(app)
@@ -626,6 +645,96 @@ describe('Communities and Location (Phase 2)', () => {
         .set('Authorization', `Bearer ${thirdToken}`)
         .send({ inviteCode });
       expect(join3.status).toBe(409);
+    });
+  });
+
+  describe('Phase 1 Community Management (Roles, Limits & Admin Permissions)', () => {
+    it('allows creator to promote/demote admin, enforces maxMembers on approval, and protects creator', async () => {
+      const createRes = await request(app)
+        .post('/v1/communities')
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({
+          name: 'Phase 1 Management Circle',
+          description: 'Testing admin roles and approval limits',
+          type: 'public',
+          membershipApproval: 'admin_approval',
+          maxMembers: 2,
+          city: 'Jaipur',
+          locality: 'Bagru',
+          location: { type: 'Point', coordinates: [75.65, 26.83] },
+        });
+      expect(createRes.status).toBe(201);
+      const commId = createRes.body.community._id;
+
+      // Member submits join request and is approved (reaches maxMembers=2)
+      const req1 = await request(app)
+        .post(`/v1/communities/${commId}/join`)
+        .set('Authorization', `Bearer ${memberToken}`)
+        .send({});
+      expect(req1.status).toBe(200);
+      expect(req1.body.status).toBe('pending');
+
+      const approve1 = await request(app)
+        .post(`/v1/communities/${commId}/requests/${memberUser._id}/approve`)
+        .set('Authorization', `Bearer ${ownerToken}`);
+      expect(approve1.status).toBe(200);
+
+      // Creator promotes memberUser to moderator (admin)
+      const promoteRes = await request(app)
+        .patch(`/v1/communities/${commId}/members/${memberUser._id}/role`)
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({ role: 'moderator' });
+      expect(promoteRes.status).toBe(200);
+      expect(promoteRes.body.role).toBe('moderator');
+
+      // Promoted admin cannot remove the original creator (403)
+      const removeCreator = await request(app)
+        .delete(`/v1/communities/${commId}/members/${ownerUser._id}`)
+        .set('Authorization', `Bearer ${memberToken}`);
+      expect(removeCreator.status).toBe(403);
+
+      // Third user requests to join; promoted admin tries to approve when maxMembers=2 -> 409 Conflict
+      const thirdUser = await User.create({
+        name: 'Applicant Three',
+        email: `applicant3_${Date.now()}@test.com`,
+        passwordHash: 'dummyhash',
+        status: 'active',
+        emailVerified: true,
+      });
+      const thirdToken = signAccessToken(
+        { sub: thirdUser._id.toString(), role: 'user' },
+        BUSINESS_CONFIG.TOKEN_AUDIENCES.USER,
+      );
+      const req3 = await request(app)
+        .post(`/v1/communities/${commId}/join`)
+        .set('Authorization', `Bearer ${thirdToken}`)
+        .send({});
+      expect(req3.status).toBe(200);
+      expect(req3.body.status).toBe('pending');
+
+      const approveWhenFull = await request(app)
+        .post(`/v1/communities/${commId}/requests/${thirdUser._id}/approve`)
+        .set('Authorization', `Bearer ${memberToken}`);
+      expect(approveWhenFull.status).toBe(409);
+
+      // Promoted admin can reject request
+      const reject3 = await request(app)
+        .post(`/v1/communities/${commId}/requests/${thirdUser._id}/reject`)
+        .set('Authorization', `Bearer ${memberToken}`);
+      expect(reject3.status).toBe(200);
+
+      // Ordinary member cannot promote anyone (403)
+      const demoteRes = await request(app)
+        .patch(`/v1/communities/${commId}/members/${memberUser._id}/role`)
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({ role: 'member' });
+      expect(demoteRes.status).toBe(200);
+
+      const unauthPromote = await request(app)
+        .patch(`/v1/communities/${commId}/members/${memberUser._id}/role`)
+        .set('Authorization', `Bearer ${memberToken}`)
+        .send({ role: 'moderator' });
+      expect(unauthPromote.status).toBe(403);
     });
   });
 });

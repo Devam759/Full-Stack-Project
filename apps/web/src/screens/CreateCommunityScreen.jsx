@@ -1,21 +1,19 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   Check,
-  ImagePlus,
-  Trash2,
-  RefreshCw,
   Globe,
   Lock,
   Users,
   ShieldCheck,
-  MapPin,
   AlertCircle,
   Loader2,
 } from 'lucide-react';
 import { BUSINESS_CONFIG } from '@borrowloop/shared';
 import { apiRequest, toFriendlyErrorMessage } from '../api/client.js';
+import { CoverImageField } from '../components/CoverImageField.jsx';
+import { CommunityLocationPicker } from '../components/CommunityLocationPicker.jsx';
 
 const STEPS = [
   { id: 1, title: 'Basic Info', subtitle: 'Name, description & location' },
@@ -23,47 +21,27 @@ const STEPS = [
   { id: 3, title: 'Review & Create', subtitle: 'Confirm and publish' },
 ];
 
-function fileToResizedDataUrl(file, maxWidth = 1200) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const scale = Math.min(1, maxWidth / img.width);
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.85));
-      };
-      img.onerror = () => reject(new Error('Could not process selected image'));
-      img.src = reader.result;
-    };
-    reader.onerror = () => reject(new Error('Could not read selected file'));
-    reader.readAsDataURL(file);
-  });
-}
-
 export function CreateCommunityScreen({ onBack, onCreated }) {
   const [step, setStep] = useState(1);
-  const fileInputRef = useRef(null);
 
   // Step 1: Basic Information
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [country, setCountry] = useState('India');
-  const [stateName, setStateName] = useState('');
-  const [city, setCity] = useState('');
-  const [locality, setLocality] = useState('');
-  const [coordinates, setCoordinates] = useState([77.59, 12.97]);
-  const [geoStatus, setGeoStatus] = useState('');
+  const [locationData, setLocationData] = useState({
+    pinCode: '',
+    country: 'India',
+    state: '',
+    city: '',
+    locality: '',
+    formattedAddress: '',
+    placeId: '',
+    coordinates: [77.59, 12.97],
+    confirmed: false,
+  });
 
   // Step 2: Cover Image & Settings
   const [coverImageUrl, setCoverImageUrl] = useState('');
-  const [previewUrl, setPreviewUrl] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
-  const [imageError, setImageError] = useState('');
 
   const [type, setType] = useState('public');
   const [membershipApproval, setMembershipApproval] = useState('auto');
@@ -74,31 +52,6 @@ export function CreateCommunityScreen({ onBack, onCreated }) {
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-
-  const handleUseGps = () => {
-    if (!('geolocation' in navigator)) {
-      setGeoStatus('Geolocation is not supported by your browser.');
-      return;
-    }
-    setGeoStatus('Detecting location...');
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const lat = Number(pos.coords.latitude.toFixed(2));
-        const lng = Number(pos.coords.longitude.toFixed(2));
-        setCoordinates([lng, lat]);
-        try {
-          const rev = await apiRequest(`/locations/reverse?lat=${lat}&lng=${lng}`);
-          if (rev.city && !city) setCity(rev.city);
-          setGeoStatus(`Location detected (${rev.city || `${lat}, ${lng}`})`);
-        } catch {
-          setGeoStatus(`Coordinates set (${lat}, ${lng})`);
-        }
-      },
-      () => {
-        setGeoStatus('Location permission denied. Enter your city manually.');
-      },
-    );
-  };
 
   const validateStep1 = () => {
     const errors = {};
@@ -116,8 +69,16 @@ export function CreateCommunityScreen({ onBack, onCreated }) {
       errors.description = 'Description cannot exceed 500 characters.';
     }
 
-    if (!city.trim() || city.trim().length < 2) {
+    if (!/^\d{6}$/.test((locationData.pinCode || '').trim())) {
+      errors.pinCode = 'Please enter a valid 6-digit PIN code.';
+    }
+
+    if (!locationData.city.trim() || locationData.city.trim().length < 2) {
       errors.city = 'City is required (at least 2 characters).';
+    }
+
+    if (!locationData.confirmed) {
+      errors.location = 'Please confirm your community location on the map before continuing.';
     }
 
     setFieldErrors(errors);
@@ -161,77 +122,13 @@ export function CreateCommunityScreen({ onBack, onCreated }) {
     }
   };
 
-  const handleCoverSelect = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setImageError('');
-
-    if (!BUSINESS_CONFIG.ALLOWED_IMAGE_MIME_TYPES.includes(file.type)) {
-      setImageError('Only JPG, PNG, and WebP images are supported.');
-      return;
-    }
-
-    if (file.size > BUSINESS_CONFIG.MAX_UPLOAD_SIZE_BYTES) {
-      setImageError('Image size must be 10 MB or smaller.');
-      return;
-    }
-
-    const localPreview = URL.createObjectURL(file);
-    setPreviewUrl(localPreview);
-    setUploadingImage(true);
-
-    try {
-      const signData = await apiRequest('/uploads/sign', {
-        method: 'POST',
-        body: JSON.stringify({ type: 'community' }),
-      });
-
-      if (signData && signData.apiKey !== 'demo_key') {
-        const formData = new FormData();
-        formData.append('file', file);
-        formData.append('api_key', signData.apiKey);
-        formData.append('timestamp', signData.timestamp);
-        formData.append('signature', signData.signature);
-        formData.append('folder', signData.folder);
-        formData.append('image_metadata', 'false');
-        formData.append('tags', signData.tags);
-
-        const uploadRes = await fetch(signData.uploadUrl, {
-          method: 'POST',
-          body: formData,
-        });
-
-        if (!uploadRes.ok) {
-          throw new Error('Image upload failed. Please try another file.');
-        }
-
-        const uploadResult = await uploadRes.json();
-        setCoverImageUrl(uploadResult.secure_url);
-      } else {
-        const dataUrl = await fileToResizedDataUrl(file);
-        setCoverImageUrl(dataUrl);
-      }
-    } catch (err) {
-      setImageError(toFriendlyErrorMessage(err, 'Failed to upload cover image.'));
-      setCoverImageUrl('');
-      setPreviewUrl('');
-    } finally {
-      setUploadingImage(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    }
-  };
-
-  const handleRemoveCover = () => {
-    setCoverImageUrl('');
-    setPreviewUrl('');
-    setImageError('');
-    if (fileInputRef.current) fileInputRef.current.value = '';
-  };
-
   const handleSubmit = async () => {
     if (submitting || uploadingImage) return;
     if (!validateStep1() || !validateStep2()) return;
+    if (!locationData.confirmed) {
+      setSubmitError('Please confirm your community location before publishing.');
+      return;
+    }
 
     setSubmitting(true);
     setSubmitError('');
@@ -241,17 +138,20 @@ export function CreateCommunityScreen({ onBack, onCreated }) {
         name: name.trim(),
         description: description.trim(),
         coverImageUrl: coverImageUrl || '',
-        country: country.trim(),
-        state: stateName.trim(),
-        city: city.trim(),
-        locality: locality.trim(),
+        country: locationData.country.trim(),
+        state: locationData.state.trim(),
+        city: locationData.city.trim(),
+        locality: locationData.locality.trim(),
+        pinCode: (locationData.pinCode || '').trim(),
+        formattedAddress: locationData.formattedAddress.trim(),
+        placeId: locationData.placeId.trim(),
         type,
         membershipApproval,
         rules: rules.trim(),
         maxMembers: maxMembers !== '' ? Number(maxMembers) : null,
         location: {
           type: 'Point',
-          coordinates,
+          coordinates: locationData.coordinates,
         },
       };
 
@@ -271,7 +171,12 @@ export function CreateCommunityScreen({ onBack, onCreated }) {
     }
   };
 
-  const locationSummary = [locality, city, stateName, country].filter(Boolean).join(', ');
+  const locationSummary =
+    locationData.formattedAddress ||
+    [locationData.locality, locationData.city, locationData.state, locationData.country]
+      .filter(Boolean)
+      .join(', ') ||
+    locationData.city;
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 pb-24 space-y-6">
@@ -418,77 +323,17 @@ export function CreateCommunityScreen({ onBack, onCreated }) {
               )}
             </div>
 
-            {/* Location Grid */}
-            <div className="pt-2 border-t border-neutral-100 space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-neutral-800">Location Details</span>
-                <button
-                  type="button"
-                  onClick={handleUseGps}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-neutral-700 hover:text-black transition"
-                >
-                  <MapPin className="w-3.5 h-3.5" />
-                  <span>Use my GPS location</span>
-                </button>
-              </div>
-              {geoStatus && <p className="text-[11px] text-neutral-500">{geoStatus}</p>}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-neutral-800 mb-1.5">Country</label>
-                  <input
-                    type="text"
-                    value={country}
-                    onChange={(e) => setCountry(e.target.value)}
-                    placeholder="e.g., India"
-                    className="w-full px-3.5 py-2.5 bg-neutral-50 focus:bg-white border border-neutral-200 focus:border-black rounded-xl text-sm outline-none transition"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-neutral-800 mb-1.5">State</label>
-                  <input
-                    type="text"
-                    value={stateName}
-                    onChange={(e) => setStateName(e.target.value)}
-                    placeholder="e.g., Rajasthan"
-                    className="w-full px-3.5 py-2.5 bg-neutral-50 focus:bg-white border border-neutral-200 focus:border-black rounded-xl text-sm outline-none transition"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-neutral-800 mb-1.5">
-                    City <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={city}
-                    onChange={(e) => {
-                      setCity(e.target.value);
-                      setFieldErrors((prev) => ({ ...prev, city: undefined }));
-                    }}
-                    placeholder="e.g., Jaipur"
-                    className={`w-full px-3.5 py-2.5 bg-neutral-50 focus:bg-white border rounded-xl text-sm outline-none transition ${
-                      fieldErrors.city
-                        ? 'border-red-400 focus:border-red-500'
-                        : 'border-neutral-200 focus:border-black'
-                    }`}
-                  />
-                  {fieldErrors.city && (
-                    <p className="text-xs text-red-600 mt-1 font-medium">{fieldErrors.city}</p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-neutral-800 mb-1.5">
-                    Area / Locality
-                  </label>
-                  <input
-                    type="text"
-                    value={locality}
-                    onChange={(e) => setLocality(e.target.value)}
-                    placeholder="e.g., Mahapura, Indiranagar"
-                    className="w-full px-3.5 py-2.5 bg-neutral-50 focus:bg-white border border-neutral-200 focus:border-black rounded-xl text-sm outline-none transition"
-                  />
-                </div>
-              </div>
+            {/* Interactive Location Picker */}
+            <div className="pt-2 border-t border-neutral-100">
+              <CommunityLocationPicker
+                value={locationData}
+                onChange={setLocationData}
+                autoDetectOnMount
+                fieldErrors={fieldErrors}
+                onClearFieldError={(field) =>
+                  setFieldErrors((prev) => ({ ...prev, [field]: undefined }))
+                }
+              />
             </div>
           </div>
         )}
@@ -504,79 +349,19 @@ export function CreateCommunityScreen({ onBack, onCreated }) {
               </p>
             </div>
 
-            {/* Cover Image Upload (3:1 aspect ratio) */}
+            {/* Cover Image Upload (3:1 aspect ratio with cropping) */}
             <div>
               <label className="block text-xs font-bold text-neutral-800 mb-1.5">
                 Community Cover Image{' '}
-                <span className="text-neutral-400 font-normal">(Recommended 3:1 aspect ratio)</span>
+                <span className="text-neutral-400 font-normal">(Fixed 3:1 aspect ratio)</span>
               </label>
 
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={handleCoverSelect}
-                className="hidden"
-                aria-label="Upload community cover image"
+              <CoverImageField
+                value={coverImageUrl}
+                onChange={setCoverImageUrl}
+                onUploadingChange={setUploadingImage}
               />
 
-              {previewUrl || coverImageUrl ? (
-                <div className="space-y-2.5">
-                  <div className="relative aspect-[3/1] w-full rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-100">
-                    <img
-                      src={previewUrl || coverImageUrl}
-                      alt="Community cover preview"
-                      className="w-full h-full object-cover"
-                    />
-                    {uploadingImage && (
-                      <div className="absolute inset-0 bg-black/50 flex items-center justify-center text-white text-xs font-semibold gap-2">
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Uploading cover image...</span>
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={uploadingImage}
-                      onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-semibold text-neutral-800 transition disabled:opacity-50"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      <span>Replace Image</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={uploadingImage}
-                      onClick={handleRemoveCover}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-semibold text-red-700 transition disabled:opacity-50"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>Remove</span>
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="w-full aspect-[3/1] rounded-2xl border-2 border-dashed border-neutral-300 hover:border-black bg-neutral-50 hover:bg-neutral-100/70 flex flex-col items-center justify-center gap-2 transition p-4 text-center"
-                >
-                  <ImagePlus className="w-7 h-7 text-neutral-500" />
-                  <div>
-                    <p className="text-xs font-bold text-neutral-800">
-                      Click to upload a community cover banner
-                    </p>
-                    <p className="text-[11px] text-neutral-500 mt-0.5">
-                      JPG, PNG, or WebP up to 10 MB • Ideal aspect ratio 3:1
-                    </p>
-                  </div>
-                </button>
-              )}
-
-              {imageError && (
-                <p className="text-xs text-red-600 mt-1.5 font-medium">{imageError}</p>
-              )}
               {fieldErrors.cover && (
                 <p className="text-xs text-red-600 mt-1.5 font-medium">{fieldErrors.cover}</p>
               )}
@@ -738,14 +523,10 @@ export function CreateCommunityScreen({ onBack, onCreated }) {
             </div>
 
             {/* Cover Preview */}
-            <div className="rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-900">
-              {previewUrl || coverImageUrl ? (
+            <div className="sharp-image-frame rounded-none overflow-hidden border border-neutral-200 bg-neutral-900">
+              {coverImageUrl ? (
                 <div className="aspect-[3/1] w-full">
-                  <img
-                    src={previewUrl || coverImageUrl}
-                    alt={name}
-                    className="w-full h-full object-cover"
-                  />
+                  <img src={coverImageUrl} alt={name} className="w-full h-full object-cover" />
                 </div>
               ) : (
                 <div className="aspect-[3/1] w-full flex items-center justify-center text-neutral-400 text-xs">
@@ -755,31 +536,33 @@ export function CreateCommunityScreen({ onBack, onCreated }) {
             </div>
 
             {/* Details Summary */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-neutral-50 p-5 rounded-2xl border border-neutral-200 text-xs">
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-neutral-50 p-5 rounded-2xl border border-neutral-200 text-xs overflow-hidden">
+              <div className="min-w-0">
                 <span className="text-neutral-400 font-semibold uppercase tracking-wider text-[10px]">
                   Community Name
                 </span>
-                <p className="text-sm font-bold text-black mt-0.5">{name}</p>
+                <p className="text-sm font-bold text-black mt-0.5 [overflow-wrap:anywhere]">
+                  {name}
+                </p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="text-neutral-400 font-semibold uppercase tracking-wider text-[10px]">
                   Location
                 </span>
-                <p className="text-sm font-medium text-neutral-800 mt-0.5">
-                  {locationSummary || city}
+                <p className="text-sm font-medium text-neutral-800 mt-0.5 [overflow-wrap:anywhere]">
+                  {locationSummary || locationData.city || '—'}
                 </p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="text-neutral-400 font-semibold uppercase tracking-wider text-[10px]">
                   Privacy & Membership
                 </span>
-                <p className="text-sm font-medium text-neutral-800 mt-0.5">
+                <p className="text-sm font-medium text-neutral-800 mt-0.5 [overflow-wrap:anywhere]">
                   {type === 'public' ? 'Public' : 'Private'} •{' '}
                   {membershipApproval === 'auto' ? 'Anyone Can Join' : 'Admin Approval Required'}
                 </p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="text-neutral-400 font-semibold uppercase tracking-wider text-[10px]">
                   Max Members
                 </span>
@@ -787,18 +570,22 @@ export function CreateCommunityScreen({ onBack, onCreated }) {
                   {maxMembers ? `${maxMembers} members` : 'Unlimited'}
                 </p>
               </div>
-              <div className="sm:col-span-2">
+              <div className="sm:col-span-2 min-w-0">
                 <span className="text-neutral-400 font-semibold uppercase tracking-wider text-[10px]">
                   Description
                 </span>
-                <p className="text-sm text-neutral-700 mt-0.5 whitespace-pre-line">{description}</p>
+                <p className="text-sm text-neutral-700 mt-0.5 whitespace-pre-line [overflow-wrap:anywhere]">
+                  {description}
+                </p>
               </div>
               {rules.trim() && (
-                <div className="sm:col-span-2">
+                <div className="sm:col-span-2 min-w-0">
                   <span className="text-neutral-400 font-semibold uppercase tracking-wider text-[10px]">
                     Community Rules
                   </span>
-                  <p className="text-sm text-neutral-700 mt-0.5 whitespace-pre-line">{rules}</p>
+                  <p className="text-sm text-neutral-700 mt-0.5 whitespace-pre-line [overflow-wrap:anywhere]">
+                    {rules}
+                  </p>
                 </div>
               )}
             </div>

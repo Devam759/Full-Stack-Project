@@ -96,6 +96,21 @@ const CommunitySchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    pinCode: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    formattedAddress: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    placeId: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     memberCount: {
       type: Number,
       default: 1,

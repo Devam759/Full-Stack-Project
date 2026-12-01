@@ -188,7 +188,7 @@ export function BookingRequestScreen({
           <img
             src={item.photos[0]}
             alt={item.title}
-            className="w-20 h-20 object-cover rounded-2xl bg-neutral-100 shrink-0 border border-neutral-200"
+            className="sharp-image-frame w-20 h-20 object-cover rounded-none bg-neutral-100 shrink-0 border border-neutral-200"
           />
         )}
         <div className="flex-1 min-w-0">

@@ -340,6 +340,8 @@ export async function getCommunityDetail(communityId, userId) {
     updatedAt: community.updatedAt,
     membershipStatus: membership ? membership.status : 'none',
     userRole: membership?.role || null,
+    isOwner: Boolean(isOwner),
+    isAdmin: Boolean(isOwner || (isMember && membership?.role === 'moderator')),
   };
 
   if (isOwner) {
@@ -355,6 +357,9 @@ export async function getCommunityDetail(communityId, userId) {
     ...baseDetail,
     description: community.description,
     rules: community.rules || '',
+    pinCode: community.pinCode || '',
+    formattedAddress: community.formattedAddress || '',
+    placeId: community.placeId || '',
     location: {
       type: 'Point',
       coordinates: [
@@ -378,6 +383,9 @@ export async function createCommunity({
   state = '',
   city,
   locality = '',
+  pinCode = '',
+  formattedAddress = '',
+  placeId = '',
   type,
   membershipApproval,
   rules = '',
@@ -430,6 +438,9 @@ export async function createCommunity({
             state,
             city,
             locality,
+            pinCode,
+            formattedAddress,
+            placeId,
             type,
             membershipApproval: effectiveApproval,
             rules,
@@ -654,18 +665,36 @@ export async function cancelJoinRequest(communityId, userId) {
   return true;
 }
 
-/**
- * Lists pending join requests (owner only).
- */
-export async function getPendingRequests(communityId, ownerId) {
-  const community = await Community.findById(communityId);
-  if (!community || community.ownerId.toString() !== ownerId.toString()) {
+async function assertCommunityAdminOrOwner(community, userId, session = null) {
+  if (!community || community.status === 'deleted') {
+    throw new AppError(ERROR_CODES.NOT_FOUND, 'Community not found', 404);
+  }
+  const isOwner = community.ownerId.toString() === userId.toString();
+  if (isOwner) return { isOwner: true, isAdmin: true };
+
+  const adminMembership = await Membership.findOne({
+    communityId: community._id,
+    userId,
+    status: 'active',
+    role: 'moderator',
+  }).session(session);
+
+  if (!adminMembership) {
     throw new AppError(
       ERROR_CODES.FORBIDDEN,
-      'Only the community owner can view join requests',
+      'Only community administrators can perform this action',
       403,
     );
   }
+  return { isOwner: false, isAdmin: true };
+}
+
+/**
+ * Lists pending join requests (owner or admin only).
+ */
+export async function getPendingRequests(communityId, actorUserId) {
+  const community = await Community.findById(communityId);
+  await assertCommunityAdminOrOwner(community, actorUserId);
 
   const requests = await Membership.find({ communityId, status: 'pending' })
     .populate('userId', 'name photoUrl trustScore createdAt')
@@ -679,19 +708,25 @@ export async function getPendingRequests(communityId, ownerId) {
 }
 
 /**
- * Approves a pending join request (owner only). Runs in a transaction.
+ * Approves a pending join request (owner or admin). Enforces maxMembers inside transaction.
  */
-export async function approveRequest(communityId, ownerId, targetUserId) {
+export async function approveRequest(communityId, actorUserId, targetUserId) {
   const session = await mongoose.startSession();
   session.startTransaction();
 
   try {
     const community = await Community.findById(communityId).session(session);
-    if (!community || community.ownerId.toString() !== ownerId.toString()) {
+    await assertCommunityAdminOrOwner(community, actorUserId, session);
+
+    if (
+      community.maxMembers !== null &&
+      community.maxMembers !== undefined &&
+      community.memberCount >= community.maxMembers
+    ) {
       throw new AppError(
-        ERROR_CODES.FORBIDDEN,
-        'Only the community owner can approve requests',
-        403,
+        ERROR_CODES.CONFLICT,
+        'Community has reached its maximum member limit',
+        409,
       );
     }
 
@@ -723,13 +758,11 @@ export async function approveRequest(communityId, ownerId, targetUserId) {
 }
 
 /**
- * Rejects a pending join request (owner only). Sets rejectedAt for 24h cooldown.
+ * Rejects a pending join request (owner or admin). Sets rejectedAt for 24h cooldown.
  */
-export async function rejectRequest(communityId, ownerId, targetUserId) {
+export async function rejectRequest(communityId, actorUserId, targetUserId) {
   const community = await Community.findById(communityId);
-  if (!community || community.ownerId.toString() !== ownerId.toString()) {
-    throw new AppError(ERROR_CODES.FORBIDDEN, 'Only the community owner can reject requests', 403);
-  }
+  await assertCommunityAdminOrOwner(community, actorUserId);
 
   const membership = await Membership.findOne({
     communityId,
@@ -749,10 +782,11 @@ export async function rejectRequest(communityId, ownerId, targetUserId) {
 }
 
 /**
- * Removes a member (owner only). Sets status='removed' and blocks self-rejoin.
+ * Removes a member (owner or admin). Creator cannot be removed; moderators cannot remove other moderators.
+ * Never alters existing booking records.
  */
-export async function removeMember(communityId, ownerId, targetUserId) {
-  if (ownerId.toString() === targetUserId.toString()) {
+export async function removeMember(communityId, actorUserId, targetUserId) {
+  if (actorUserId.toString() === targetUserId.toString()) {
     throw new AppError(
       ERROR_CODES.BAD_REQUEST,
       'Owner cannot be removed. Transfer ownership instead.',
@@ -765,8 +799,14 @@ export async function removeMember(communityId, ownerId, targetUserId) {
 
   try {
     const community = await Community.findById(communityId).session(session);
-    if (!community || community.ownerId.toString() !== ownerId.toString()) {
-      throw new AppError(ERROR_CODES.FORBIDDEN, 'Only the community owner can remove members', 403);
+    const { isOwner } = await assertCommunityAdminOrOwner(community, actorUserId, session);
+
+    if (community.ownerId.toString() === targetUserId.toString()) {
+      throw new AppError(
+        ERROR_CODES.FORBIDDEN,
+        'The original community creator cannot be removed',
+        403,
+      );
     }
 
     const membership = await Membership.findOne({
@@ -777,6 +817,14 @@ export async function removeMember(communityId, ownerId, targetUserId) {
 
     if (!membership) {
       throw new AppError(ERROR_CODES.NOT_FOUND, 'Active membership not found', 404);
+    }
+
+    if (membership.role === 'moderator' && !isOwner) {
+      throw new AppError(
+        ERROR_CODES.FORBIDDEN,
+        'Only the community creator can remove an administrator',
+        403,
+      );
     }
 
     membership.status = 'removed';
@@ -796,6 +844,47 @@ export async function removeMember(communityId, ownerId, targetUserId) {
   } finally {
     await session.endSession();
   }
+}
+
+/**
+ * Promotes or demotes an active community member between 'member' and 'moderator' (creator only).
+ */
+export async function updateMemberRole(communityId, ownerId, targetUserId, newRole) {
+  const community = await Community.findOne({ _id: communityId, status: { $ne: 'deleted' } });
+  if (!community) {
+    throw new AppError(ERROR_CODES.NOT_FOUND, 'Community not found', 404);
+  }
+  if (community.ownerId.toString() !== ownerId.toString()) {
+    throw new AppError(
+      ERROR_CODES.FORBIDDEN,
+      'Only the community creator can manage administrator roles',
+      403,
+    );
+  }
+  if (community.ownerId.toString() === targetUserId.toString()) {
+    throw new AppError(
+      ERROR_CODES.BAD_REQUEST,
+      'Creator ownership role cannot be changed here',
+      400,
+    );
+  }
+
+  const membership = await Membership.findOne({
+    communityId,
+    userId: targetUserId,
+    status: 'active',
+  });
+  if (!membership) {
+    throw new AppError(ERROR_CODES.NOT_FOUND, 'Active membership not found', 404);
+  }
+
+  membership.role = newRole;
+  await membership.save();
+
+  return {
+    userId: membership.userId,
+    role: membership.role,
+  };
 }
 
 /**
@@ -1009,13 +1098,7 @@ export async function updateCommunity(communityId, ownerId, updateData) {
     throw new AppError(ERROR_CODES.NOT_FOUND, 'Community not found', 404);
   }
 
-  if (community.ownerId.toString() !== ownerId.toString()) {
-    throw new AppError(
-      ERROR_CODES.FORBIDDEN,
-      'Only the community administrator can edit community settings',
-      403,
-    );
-  }
+  await assertCommunityAdminOrOwner(community, ownerId);
 
   const allowedFields = [
     'name',
@@ -1026,6 +1109,9 @@ export async function updateCommunity(communityId, ownerId, updateData) {
     'state',
     'city',
     'locality',
+    'pinCode',
+    'formattedAddress',
+    'placeId',
     'type',
     'membershipApproval',
     'rules',
@@ -1036,6 +1122,14 @@ export async function updateCommunity(communityId, ownerId, updateData) {
     if (updateData[field] !== undefined) {
       community[field] = updateData[field];
     }
+  }
+
+  if (updateData.location?.coordinates) {
+    const [lng, lat] = updateData.location.coordinates;
+    community.location = {
+      type: 'Point',
+      coordinates: [Math.round(lng * 100) / 100, Math.round(lat * 100) / 100],
+    };
   }
 
   if (updateData.type === 'private' && !community.inviteCode) {

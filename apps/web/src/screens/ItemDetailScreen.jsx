@@ -407,7 +407,7 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
 
         {/* 2. Item Image */}
         <div className="mx-4">
-          <div className="relative h-[270px] w-full overflow-hidden bg-[var(--placeholder)]">
+          <div className="sharp-image-frame relative h-[270px] w-full rounded-none overflow-hidden bg-[var(--placeholder)]">
             {photos.length > 0 && !imageError ? (
               <img
                 src={photos[activePhotoIdx]}
@@ -439,7 +439,7 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
                     setImageError(false);
                   }}
                   aria-label={`View photo ${idx + 1}`}
-                  className={`relative aspect-[4/3] w-full overflow-hidden border-2 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] ${
+                  className={`sharp-image-frame relative aspect-[4/3] w-full rounded-none overflow-hidden border-2 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] ${
                     activePhotoIdx === idx
                       ? 'border-[var(--ink)]'
                       : 'border-[var(--line)] opacity-75 hover:opacity-100'
@@ -482,7 +482,7 @@ export function ItemDetailScreen({ itemId, onBack, onRequestBooking, onEditItem,
           <h1 className="font-heading font-bold text-[30px] leading-[1.1] tracking-tight text-[var(--ink)]">
             {item.title}
           </h1>
-          <p className="text-[15px] leading-[1.5] text-[var(--muted)] whitespace-pre-line">
+          <p className="text-[15px] leading-[1.5] text-[var(--muted)] whitespace-pre-line [overflow-wrap:anywhere]">
             {item.description}
           </p>
         </section>

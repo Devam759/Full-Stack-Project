@@ -49,6 +49,11 @@ export function generateUploadSignature(type, userId, options = {}) {
     .update(serialized + config.IMAGE_API_SECRET)
     .digest('hex');
 
+  const maxSizeBytes =
+    type === 'community'
+      ? BUSINESS_CONFIG.COMMUNITY_COVER_MAX_BYTES
+      : BUSINESS_CONFIG.MAX_UPLOAD_SIZE_BYTES;
+
   return {
     uploadUrl: `https://api.cloudinary.com/v1_1/${config.IMAGE_CLOUD_NAME}/image/upload`,
     apiKey: config.IMAGE_API_KEY,
@@ -56,7 +61,7 @@ export function generateUploadSignature(type, userId, options = {}) {
     signature,
     folder,
     allowedFormats: ALLOWED_IMAGE_EXTENSIONS,
-    maxSizeBytes: BUSINESS_CONFIG.MAX_UPLOAD_SIZE_BYTES,
+    maxSizeBytes,
     tags: paramsToSign.tags,
   };
 }

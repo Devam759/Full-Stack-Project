@@ -315,6 +315,7 @@ export const BUSINESS_CONFIG = Object.freeze({
   MAX_PROFILE_PHOTOS: 1,
   MAX_HANDOVER_PHOTOS: 6,
   MAX_UPLOAD_SIZE_BYTES: 10 * 1024 * 1024, // 10 MB
+  COMMUNITY_COVER_MAX_BYTES: 5 * 1024 * 1024, // 5 MB
   ALLOWED_IMAGE_MIME_TYPES: Object.freeze(['image/jpeg', 'image/png', 'image/webp']),
   ALLOWED_IMAGE_EXTENSIONS: Object.freeze(['jpg', 'jpeg', 'png', 'webp']),
   UPLOAD_FOLDERS: Object.freeze({

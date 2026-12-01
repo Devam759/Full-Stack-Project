@@ -1,6 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { formatDistanceBand } from '../../api/src/modules/communities/communityService.js';
-import { createCommunitySchema, joinCommunitySchema } from '@borrowloop/shared';
+import {
+  createCommunitySchema,
+  updateCommunitySchema,
+  joinCommunitySchema,
+  BUSINESS_CONFIG,
+} from '@borrowloop/shared';
+import { parseGoogleAddressResult } from '../src/components/CommunityLocationPicker.jsx';
 
 describe('Web Communities Logic & Distance Bands', () => {
   it('formats distance bands for location privacy', () => {
@@ -30,5 +36,100 @@ describe('Web Communities Logic & Distance Bands', () => {
     expect(joinCommunitySchema.safeParse({}).success).toBe(true);
     expect(joinCommunitySchema.safeParse({ inviteCode: 'ABCDEF1234' }).success).toBe(true);
     expect(joinCommunitySchema.safeParse({ inviteCode: 'short' }).success).toBe(false); // min 8
+  });
+
+  it('validates coverImageUrl format and 5 MB size limit', () => {
+    const base = {
+      name: 'Indiranagar Circle',
+      description: 'Neighborhood sharing',
+      type: 'public',
+      city: 'Bengaluru',
+      location: { type: 'Point', coordinates: [77.64, 12.98] },
+    };
+
+    expect(
+      createCommunitySchema.safeParse({
+        ...base,
+        coverImageUrl: 'https://res.cloudinary.com/demo/image/upload/v1/cover.jpg',
+      }).success,
+    ).toBe(true);
+
+    expect(
+      createCommunitySchema.safeParse({
+        ...base,
+        coverImageUrl: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
+      }).success,
+    ).toBe(true);
+
+    expect(
+      createCommunitySchema.safeParse({
+        ...base,
+        coverImageUrl: 'data:image/png;base64,iVBORw0KGgo=',
+      }).success,
+    ).toBe(true);
+
+    expect(
+      createCommunitySchema.safeParse({
+        ...base,
+        coverImageUrl: 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4',
+      }).success,
+    ).toBe(true);
+
+    // Reject unsupported formats like SVG
+    expect(
+      createCommunitySchema.safeParse({
+        ...base,
+        coverImageUrl: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=',
+      }).success,
+    ).toBe(false);
+
+    // Reject base64 data URLs exceeding 5 MB decoded size
+    const overLimitBase64Len = Math.ceil(((BUSINESS_CONFIG.COMMUNITY_COVER_MAX_BYTES + 1024) * 4) / 3);
+    const oversizedPayload = 'A'.repeat(overLimitBase64Len + (4 - (overLimitBase64Len % 4)) % 4);
+    expect(
+      createCommunitySchema.safeParse({
+        ...base,
+        coverImageUrl: `data:image/jpeg;base64,${oversizedPayload}`,
+      }).success,
+    ).toBe(false);
+  });
+
+  it('parses Google Geocoder address_components and validates location metadata schemas', () => {
+    const parsed = parseGoogleAddressResult({
+      formatted_address: 'Indiranagar, Bengaluru, Karnataka 560038, India',
+      place_id: 'ChIJ_indiranagar',
+      address_components: [
+        { long_name: '560038', types: ['postal_code'] },
+        { long_name: 'Indiranagar', types: ['sublocality_level_1', 'sublocality'] },
+        { long_name: 'Bengaluru', types: ['locality'] },
+        { long_name: 'Karnataka', types: ['administrative_area_level_1'] },
+        { long_name: 'India', types: ['country'] },
+      ],
+    });
+
+    expect(parsed).toEqual({
+      pinCode: '560038',
+      country: 'India',
+      state: 'Karnataka',
+      city: 'Bengaluru',
+      locality: 'Indiranagar',
+      formattedAddress: 'Indiranagar, Bengaluru, Karnataka 560038, India',
+      placeId: 'ChIJ_indiranagar',
+    });
+
+    expect(
+      updateCommunitySchema.safeParse({
+        pinCode: parsed.pinCode,
+        city: 'Bengaluru',
+        locality: 'Indiranagar',
+        formattedAddress: parsed.formattedAddress,
+        placeId: parsed.placeId,
+        location: { type: 'Point', coordinates: [77.64, 12.98] },
+      }).success,
+    ).toBe(true);
+
+    // Reject non-6-digit PIN codes
+    expect(updateCommunitySchema.safeParse({ pinCode: '5600' }).success).toBe(false);
+    expect(updateCommunitySchema.safeParse({ pinCode: '56003A' }).success).toBe(false);
   });
 });

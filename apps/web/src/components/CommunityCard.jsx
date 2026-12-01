@@ -149,7 +149,7 @@ export function CommunityCard({ community, onOpen, onJoin, joiningId }) {
       className="group bg-white rounded-2xl border border-[#E4E4E1] hover:border-[#171717] p-2.5 sm:p-4 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 motion-reduce:transition-none motion-reduce:transform-none cursor-pointer flex flex-col lg:flex-row gap-2.5 sm:gap-4 items-stretch h-full"
     >
       {/* LEFT SIDE: Cover Image + Public/Private Badge */}
-      <div className="relative w-full lg:w-44 aspect-[4/3] min-h-[96px] sm:min-h-[136px] shrink-0 rounded-xl bg-[#F0F0EE] overflow-hidden">
+      <div className="sharp-image-frame relative w-full lg:w-44 aspect-[4/3] min-h-[96px] sm:min-h-[136px] shrink-0 rounded-none bg-[#F0F0EE] overflow-hidden">
         {community.coverImageUrl && !imgError ? (
           <img
             src={community.coverImageUrl}

@@ -16,13 +16,13 @@ export function MarketplaceItemCard({ item, viewMode = 'grid', onSelect }) {
     return (
       <div
         onClick={() => onSelect(item._id)}
-        className="bg-white border border-neutral-200 rounded-2xl overflow-hidden hover:border-neutral-400 hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col sm:flex-row group"
+        className="bg-white border border-neutral-200 rounded-2xl hover:border-neutral-400 hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col sm:flex-row group"
       >
-        <div className="relative aspect-[5/4] sm:w-56 shrink-0 bg-neutral-100 overflow-hidden">
+        <div className="sharp-image-frame relative aspect-[5/4] sm:w-56 shrink-0 bg-neutral-100 rounded-none overflow-hidden">
           <img
             src={cardImg}
             alt={item.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+            className="w-full h-full object-cover rounded-none group-hover:scale-105 transition duration-300"
             loading="lazy"
           />
           <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-black/75 text-white backdrop-blur-md capitalize">
@@ -83,14 +83,14 @@ export function MarketplaceItemCard({ item, viewMode = 'grid', onSelect }) {
   return (
     <div
       onClick={() => onSelect(item._id)}
-      className="bg-white border border-neutral-200 rounded-2xl overflow-hidden hover:border-neutral-400 hover:shadow-lg transition-all duration-200 cursor-pointer flex flex-col group"
+      className="bg-white border border-neutral-200 rounded-2xl hover:border-neutral-400 hover:shadow-lg transition-all duration-200 cursor-pointer flex flex-col group"
     >
       {/* 5:4 Image Container */}
-      <div className="relative aspect-[5/4] w-full bg-neutral-100 overflow-hidden">
+      <div className="sharp-image-frame relative aspect-[5/4] w-full bg-neutral-100 rounded-none overflow-hidden">
         <img
           src={cardImg}
           alt={item.title}
-          className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+          className="w-full h-full object-cover rounded-none group-hover:scale-105 transition duration-300"
           loading="lazy"
         />
 

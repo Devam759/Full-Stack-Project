@@ -6,6 +6,7 @@ import {
   nearbyCommunityQuerySchema,
   searchCommunityQuerySchema,
   transferOwnerSchema,
+  updateMemberRoleSchema,
 } from '@borrowloop/shared';
 import validate from '../../common/validate.js';
 import { authenticate, requireVerifiedEmail } from '../../common/authMiddleware.js';
@@ -125,6 +126,12 @@ communityRouter.post(
 
 // Member management
 communityRouter.delete('/:id/members/:userId', authenticate(), communityController.removeMember);
+communityRouter.patch(
+  '/:id/members/:userId/role',
+  authenticate(),
+  validate({ body: updateMemberRoleSchema }),
+  communityController.updateMemberRole,
+);
 
 // Owner administration
 communityRouter.post(

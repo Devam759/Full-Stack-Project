@@ -46,8 +46,8 @@ export function ListingPreview({
           </span>
         </div>
 
-        <div className="border border-neutral-200 rounded-2xl overflow-hidden bg-white">
-          <div className="relative aspect-[5/4] w-full bg-neutral-100 flex items-center justify-center overflow-hidden">
+        <div className="border border-neutral-200 rounded-2xl bg-white">
+          <div className="sharp-image-frame relative aspect-[5/4] w-full bg-neutral-100 rounded-none flex items-center justify-center overflow-hidden">
             {primaryPhoto ? (
               <img
                 src={primaryPhoto}
